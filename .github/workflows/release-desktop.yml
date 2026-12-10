@@ -102,7 +102,7 @@ jobs:
             ubuntu-22.04)
               url="https://github.com/RenderKit/oidn/releases/download/v2.3.3/oidn-2.3.3.x86_64.linux.tar.gz"
               sha="3c385230d9e6f63527ba72f2229594dbac5051674219d72e0044b5d0b841796f"
-              curl -fsSL "$url" -o "$stage/oidn.tar.gz"
+              curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors "$url" -o "$stage/oidn.tar.gz"
               echo "$sha  $stage/oidn.tar.gz" | sha256sum -c -
               tar -xzf "$stage/oidn.tar.gz" -C "$stage"
               # Só o que o app usa (mesma disposição do AppImage local): libtbbbind* exige libhwloc e quebra o linuxdeploy.
@@ -118,7 +118,7 @@ jobs:
             windows-latest)
               url="https://github.com/RenderKit/oidn/releases/download/v2.3.3/oidn-2.3.3.x64.windows.zip"
               sha="30e41f6fe648536ef5657b45bccd2b27c6caed6461c832bde4949b0f965be0e0"
-              curl -fsSL "$url" -o "$stage/oidn.zip"
+              curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors "$url" -o "$stage/oidn.zip"
               echo "$sha  $stage/oidn.zip" | sha256sum -c -
               unzip -q "$stage/oidn.zip" -d "$stage/ext"
               find "$stage/ext" -type f \( -iname 'OpenImageDenoise.dll' -o -iname 'OpenImageDenoise_core.dll' -o -iname 'OpenImageDenoise_device_cpu.dll' -o -iname 'tbb12.dll' \) -exec cp {} "$dest/" \;
