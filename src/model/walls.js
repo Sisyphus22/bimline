@@ -235,6 +235,7 @@ export function framesToGeometry(frames, extraGaps) {
       axis: { a: f.a, b: f.b, dir: f.d, normal: f.n, length: f.L },
       width: f.width, offsets: f.offsets,
       start: Math.max(...s0), end: Math.min(...s1), // the clear, fully-built length along the axis
+      startJoined: !!f.cutStart, endJoined: !!f.cutEnd,
     });
   }
   return out;
