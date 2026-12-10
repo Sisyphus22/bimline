@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Bimline",
+  "version": "0.3.0",
+  "identifier": "com.bimline.app",
+  "build": {
+    "frontendDist": "../../apps/web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Bimline",
+        "width": 1400,
+        "height": 900,
+        "resizable": true,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://pub-8902f5770d27459b9c9a712765874108.r2.dev https://engdennylsonsantos-cloud.github.io; connect-src 'self' blob: data: https: ws://127.0.0.1:* ws://localhost:*; font-src 'self' data: https://fonts.gstatic.com",
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": false,
+    "externalBin": [
+      "binaries/hestia-renderer"
+    ],
+    "resources": [
+      "resources/oidn/*"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-"
+    },
+    "publisher": "Valeria",
+    "copyright": "© 2026 Valeria. Based on Hestia © 2026 Dennylson Santos and contributors (MIT).",
+    "shortDescription": "BIM for architecture"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk5N0RERTJGM0I3MzBFQTgKUldTb0RuTTdMOTU5bVFlbFFkRXM1ZndmWGJMUUQva0ZxM214VFZ2VnpwaXNhOFpFbnh5eGhUSlQK",
+      "endpoints": [
+        "https://github.com/Sisyphus22/bimline/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

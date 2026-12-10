@@ -1,0 +1,148 @@
+export * from './types.ts';
+export * from './infer.ts';
+export * from './snapCad.ts';
+export * from './numeric.ts';
+export { perpendicularNeighbors, type PerpendicularWall } from './openingPlacement.ts';
+export * from './openingGrips.ts';
+export * from './pick.ts';
+export * from './edit.ts';
+export * from './alignFeatures.ts';
+export * from './alignSolve.ts';
+export * from './alignApply.ts';
+export { AlignTool } from './alignTool.ts';
+export * from './registry.ts';
+export * from './pluginTool.ts'; // SUPLEMENTOS (fase H)
+export * from './guardaCorpoTool.ts';
+export * from './guardaCorpoGrips.ts';
+export { MassTool } from './massTool.ts';
+export { ALTURA_PADRAO, LADOS_MAX, LADOS_MIN, LADOS_PADRAO, MODOS_MASSA, PERFIS_MASSA, type ModoMassa, type PerfilTipo } from './massToolOpcoes.ts';
+export * from './railingPick.ts';
+export * from './terrainPick.ts';
+export * from './terrainTool.ts';
+export * from './terrainToolCurva.ts';
+export * from './terrainHandles.ts';
+export * from './terrainEditPick.ts';
+export * from './terrainEditGestos.ts';
+export * from './terrainItensPick.ts';
+export * from './terrainEditTool.ts';
+export * from './terrainEditPonto.ts';
+export * from './terrainFormaGeom.ts';
+export * from './terrainFormaCurva.ts';
+export * from './terrainLabelTool.ts';
+export * from './terrainRegionTool.ts';
+export * from './terrainRegionHandles.ts';
+export * from './terrainRegionPick.ts';
+export * from './lotTool.ts';
+export * from './lotHandles.ts';
+export * from './lotPick.ts';
+export { ToolBase } from './base.ts';
+export { LevelTool, nextLevelName, LEVEL_Z_TOLERANCE, LEVEL_MIN_EXTENT } from './levelTool.ts';
+export * from './wallGeom.ts';
+export { WallTool } from './wallTool.ts';
+export { effectiveWallTop, resetWallPlacementOptions, type EffectiveWallTop } from './wallPlacement.ts';
+export * from './clipboard.ts';
+export * from './pasteTool.ts';
+export * from './furnitureTool.ts';
+export * from './furnitureFootprint.ts';
+export * from './pasteLevels/types.ts';
+export * from './pasteLevels/command.ts';
+export * from './lengthEdit.ts';
+export * from './hostedLoss.ts';
+export * from './hostedGuard.ts';
+export * from './selectionFilters.ts';
+export { registrarAlcasDeElemento, type GripHold, type GripProvider } from './selectGrips.ts';
+export { encaixeNaGradeDaParede } from './curtainGridLineTool.ts';
+export * from './enclosed.ts';
+export * from './roomPick.ts';
+export * from './floorPick.ts';
+export * from './openingSnapPoints.ts';
+export * from './componentSnap.ts';
+export { FloorTool } from './floorTool.ts';
+export * from './roomCreate.ts';
+export * from './ceilingRoom.ts';
+export { RoomTool, ROOM_PROBLEM_TEXT } from './roomTool.ts';
+export * from './slabPick.ts';
+export * from './slabSlope.ts';
+export { SlabTool } from './slabTool.ts';
+export { SlopeTool } from './slabSlopeTool.ts';
+export * from './roofGeom.ts';
+export * from './roofPick.ts';
+export { RoofTool } from './roofTool.ts';
+export * from './roofEdges.ts';
+export * from './roofCheck.ts';
+export * from './roofFreeConvert.ts';
+export * from './annotationPick.ts';
+export * from './northArrowRotate.ts';
+export { DimensionTool } from './dimensionTool.ts';
+export { TextTool, TEXT_DEFAULT_HEIGHT_MM } from './textTool.ts';
+export { RoofArrowTool } from './roofArrowTool.ts';
+export * from './attachRoofTool.ts';
+export * from './stairSketchState.ts';
+export * from './stairRunEdit.ts';
+export * from './stairStroke.ts';
+export * from './stairPick.ts';
+export * from './componentEdge.ts';
+export * from './componentOps.ts';
+export * from './componentGhost.ts';
+export * from './componentGroupActions.ts';
+export { ComponentTool } from './componentTool.ts';
+// `offsetEdge` do componente colide com o de roofEdges; no barrel ele sai como `offsetEdgeCommand`.
+export {
+  commitComponentEdge,
+  moveEdge,
+  offsetEdge as offsetEdgeCommand,
+  splitEdge,
+  trimEdge,
+  alignEdge,
+  type ComponentEditResult,
+} from './componentEdit.ts';
+export * from './stairCommands.ts';
+export { StairTool, isStairTool, type StairStatus } from './stairTool.ts';
+export * from './stairRunPlan.ts';
+export * from './stairLiveMessages.ts';
+export * from './stairLiveSession.ts';
+export * from './rampOptions.ts';
+export * from './rampCommands.ts';
+export * from './rampPick.ts';
+export * from './rampPreview.ts';
+export * from './rampLiveMessages.ts';
+export * from './rampLiveSession.ts';
+export { RampTool } from './rampTool.ts';
+export { rampGripAt, rampHandlePreview, rampHold, type RampGrip } from './rampGrips.ts';
+export { StairRunTool } from './stairRunTool.ts';
+export { applyStairGrip, arcApex, stairGripAt, stairHandlePreview, stairHold, type StairChainKey, type StairGrip } from './stairGrips.ts';
+export { stairFreeGripAt, stairFreeHandlePreview, stairFreeHold, type StairFreeGrip } from './stairFreeGrips.ts';
+export * from './stairRunTypes.ts';
+export {
+  discardSpiralOnEdit,
+  planSpiralRun,
+  regenSpiralComponents,
+  SPIRAL_DEFAULT_INNER,
+  SPIRAL_MIN_SWEEP,
+  spiralInfo,
+  spiralOfStair,
+  type SpiralInfo,
+  type SpiralPlan,
+  type SpiralPlanInput,
+  type StairComponent,
+} from './stairSpiralRun.ts';
+export { spiralGripAt, spiralHandles, spiralHandlePoints, spiralHold, type SpiralGrip, type SpiralHandle } from './stairSpiralGrips.ts';
+export * from './shortcutDefaults.ts';
+export * from './perimeterSession.ts';
+export * from './sketchShapes.ts';
+export * from './sketchPickFace.ts';
+export * from './sketchByPerimeter.ts';
+export * from './perimeterModify.ts';
+export * from './perimeterTool.ts';
+export * from './perimeterCommit.ts';
+export * from './perimeterModifyKind.ts';
+export * from './dims/index.ts';
+export { sectionInferContext, type SectionInferOptions } from './sectionContext.ts';
+export { sectionSnapIndex, type SectionSnapIndex } from './sectionSnapIndex.ts';
+export { sectionSnapIndexDoProjeto } from './sectionSnapComGuardaCorpo.ts';
+export { resolveSectionAnnotations, resolveSectionDimensions, resolveSectionDimRef, sectionDimRefAt } from './sectionDimRefs.ts';
+export * from './columnTool.ts';
+export * from './beamTool.ts';
+export * from './footingTool.ts';
+export * from './structuralPresets.ts';
+export * from './wallShapes.ts';

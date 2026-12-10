@@ -1,10 +1,24 @@
-node_modules/
-/build/
-*.exe
-.superpowers/
-App/
-.claude/
+node_modules
+dist
+*.log
+.DS_Store
+test-results
+playwright-report
+.reasonix
 
-# desktop app build output
-desktop/dist/
-desktop/app/
+# Alvo de compilação das crates Rust (kernel experimental): não entra no repositório.
+crates/*/target/
+
+# Alvo de compilacao Rust em qualquer pasta e temporarios de trabalho (regra 5 do contrato de agentes).
+target/
+tmp-*
+
+# Saída gerada do benchmark de render (docs/render/BENCHMARK.md §6): relatórios/JSONs de run, fora do git.
+tests/render/out/
+
+# Binários e licença do Intel OIDN 2.3.3 baixados no empacotamento (mantém NOTICE-OIDN.txt versionado).
+desktop/src-tauri/resources/oidn/*.so
+desktop/src-tauri/resources/oidn/*.so.*
+desktop/src-tauri/resources/oidn/*.dll
+desktop/src-tauri/resources/oidn/*.dylib
+desktop/src-tauri/resources/oidn/LICENSE.txt

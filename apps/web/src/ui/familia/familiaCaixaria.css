@@ -1,0 +1,345 @@
+/* Painel de Caixaria 3D por Vãos e badge flutuante do visualizador 3D. */
+
+.fam3d-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: var(--shadow);
+  font-size: 11.5px;
+  color: var(--fg);
+  pointer-events: auto;
+}
+
+/* Aviso da marcação do modo Frente: fica no canto superior, longe das outras etiquetas do canto inferior. */
+.fam3d-badge-aviso {
+  top: 10px;
+  bottom: auto;
+  color: #b91c1c;
+}
+
+.fam3d-badge-modo {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.fam3d-badge-medida {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+}
+
+.fam3d-badge-voltar {
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--ribbon);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.fam3d-badge-voltar:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fam-cx-sub {
+  padding: 3px 8px;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--fg-soft);
+  background: color-mix(in srgb, var(--ribbon) 65%, var(--panel));
+  border-top: 1px solid var(--line);
+}
+
+.fam-cx-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+.fam-cx-pill {
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--ribbon);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.fam-cx-pill:hover {
+  background: var(--accent-soft);
+}
+
+.fam-cx-pill.on {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+
+.fam-cx-checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  padding: 4px 8px 6px;
+}
+
+.fam-cx-check {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.fam-cx-div-item {
+  margin: 4px 8px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--sheet);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fam-cx-div-topo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+}
+
+.fam-cx-acoes-lin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 8px 6px;
+}
+
+.fam-cx-desvinc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 4px 8px;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--warn) 14%, var(--sheet));
+  color: var(--fg);
+  font-size: 11.5px;
+}
+
+.fam-cx-vazio {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fam-cx-voltar-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--ribbon) 60%, var(--panel));
+  border-bottom: 1px solid var(--line);
+}
+
+.fam-cx-voltar-nome {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fam-cx-status {
+  padding: 3px 8px 0;
+  font-size: 11px;
+  color: var(--fg-soft);
+}
+
+.fam-cx-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 4px;
+  font-size: 10.5px;
+  color: var(--fg-soft);
+}
+
+.fam-cx-slider-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Cota ao vivo do arraste de peça e última medida clicável: acima da etiqueta do espaço. */
+.fam3d-badge-cota {
+  bottom: 44px;
+}
+
+.fam3d-badge-cota input {
+  width: 72px;
+  font: inherit;
+  font-family: var(--font-mono);
+  padding: 1px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--sheet);
+  color: var(--fg);
+}
+
+/* Grade de ferragens por imagem (E10): miniaturas SVG geradas por código, escolhidas por porta/gaveta e padrão do móvel. */
+.fam-fer-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 4px;
+  padding: 2px 0 4px;
+}
+.fam-fer-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 9.5px;
+  line-height: 1.15;
+}
+.fam-fer-item:hover {
+  border-color: var(--accent);
+}
+.fam-fer-item.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.fam-fer-img {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fam-fer-nome {
+  text-align: center;
+}
+.fam-fer-semimg {
+  width: 64px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  color: var(--fg-soft);
+}
+
+/* Seletor visual de materiais (esferas PBR) e diagrama dos 4 lados da fita de borda (E9). */
+.fam-mat-bloco {
+  padding: 2px 0 4px;
+}
+.fam-mat-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 5px;
+  padding: 2px 0;
+}
+.fam-mat-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.fam-mat-btn:hover {
+  border-color: var(--accent);
+}
+.fam-mat-btn.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.fam-mat-btn .rp-sphere-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+}
+.fam-mat-btn .rp-sphere-css {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  opacity: var(--rp-mat-alpha, 1);
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / calc(0.25 + var(--rp-mat-spec, 0.4) * 0.65)) 0%, rgb(255 255 255 / 0) 38%),
+    radial-gradient(circle at 68% 72%, rgb(0 0 0 / calc(0.35 + var(--rp-mat-metal, 0) * 0.25)) 0%, transparent 58%),
+    var(--rp-mat-color, #9aa0a6);
+  box-shadow: inset -4px -5px 10px rgb(0 0 0 / 38%), 0 2px 5px rgb(0 0 0 / 22%);
+}
+.fam-fita-cruz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 6px;
+}
+.fam-fita-top,
+.fam-fita-bot {
+  display: flex;
+  justify-content: center;
+}
+.fam-fita-meio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fam-fita-miolo {
+  width: 56px;
+  height: 32px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+}
+.fam-fita-borda {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.fam-fita-borda.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}

@@ -1,0 +1,188 @@
+import { isDiscipline } from '../planView.ts';
+import { FAMILIA_VERSAO, LIMITES, PARAMETROS_PADRAO, type Familia } from './tipos.ts';
+import { listarCamposDeExpressao } from './validarCampos.ts';
+import { comoArray, criarProblema, ehObjeto, texto } from './validarComum.ts';
+import type { Problema } from './validar.ts';
+
+/*
+ * Regras 1 a 4 da ficha E1-validar: obrigatórios, limites, formato/reserva de id e ids duplicados. Tudo defensivo:
+ * `comoArray` e `ehObjeto` tratam entrada estranha como lista/objeto vazio, e cada divergência vira `Problema`.
+ */
+
+const ID_VALIDO = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const RESERVADOS = new Set(['i', 'n', 'min', 'max', 'abs', 'floor', 'ceil', 'round', 'clamp', 'sqrt']);
+
+// ───────────────────────── regra 1: obrigatorios ─────────────────────────
+
+export function validarObrigatorios(f: Familia): Problema[] {
+  const out: Problema[] = [];
+  const parametros = comoArray<unknown>(f.parametros);
+
+  for (const id of PARAMETROS_PADRAO) {
+    const p = parametros.find((x): x is Record<string, unknown> => ehObjeto(x) && x.id === id);
+    if (!p) {
+      out.push(criarProblema('obrigatorio', `required parameter “${id}” is missing`, `parametro:${id}`));
+    } else if (p.tipo !== 'comprimento' || p.escopo !== 'instancia') {
+      out.push(criarProblema('obrigatorio', `parameter “${id}” must be a length with “instance” scope`, `parametro:${id}`));
+    }
+  }
+
+  if (f.unidade !== 'mm') {
+    out.push(criarProblema('obrigatorio', `the family unit must be “mm” (received “${texto(f.unidade)}”)`, 'familia'));
+  }
+  if (f.versao !== FAMILIA_VERSAO) {
+    out.push(criarProblema('obrigatorio', `the family version must be ${FAMILIA_VERSAO} (received “${texto(f.versao)}”)`, 'familia'));
+  }
+
+  return out;
+}
+
+// ───────────────────────── regra 2: limite ─────────────────────────
+
+export function validarLimites(f: Familia): Problema[] {
+  const out: Problema[] = [];
+
+  const contagens: ReadonlyArray<readonly [string, unknown, number]> = [
+    ['parâmetros', f.parametros, LIMITES.parametros],
+    ['parts', f.pecas, LIMITES.pecas],
+    ['planos', f.planos, LIMITES.planos],
+    ['aninhados', f.aninhados, LIMITES.aninhados],
+    ['ferragens', f.ferragens, LIMITES.ferragens],
+    ['tipos', f.tipos, LIMITES.tipos],
+  ];
+  for (const [nome, valor, limite] of contagens) {
+    if (comoArray<unknown>(valor).length > limite) {
+      out.push(criarProblema('limite', `the family is larger than ${limite} ${nome}`, 'familia'));
+    }
+  }
+
+  const grupos: ReadonlyArray<readonly [string, unknown]> = [
+    ['parametro', f.parametros],
+    ['plano', f.planos],
+    ['peca', f.pecas],
+    ['aninhado', f.aninhados],
+    ['ferragem', f.ferragens],
+    ['tipo', f.tipos],
+  ];
+  for (const [categoria, valor] of grupos) {
+    for (const item of comoArray<unknown>(valor)) {
+      if (ehObjeto(item) && typeof item.nome === 'string' && item.nome.length > LIMITES.nome) {
+        out.push(criarProblema('limite', `the name is longer than ${LIMITES.nome} caracteres`, `${categoria}:${texto(item.id)}.nome`));
+      }
+    }
+  }
+
+  for (const [categoria, valor] of [['peca', f.pecas], ['aninhado', f.aninhados]] as const) {
+    for (const item of comoArray<unknown>(valor)) {
+      if (!ehObjeto(item) || typeof item.repetir !== 'string') continue;
+      const literal = item.repetir.trim();
+      if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(literal) && Number(literal) > LIMITES.repeticao) {
+        out.push(criarProblema('limite', `the literal repetition is larger than ${LIMITES.repeticao}`, `${categoria}:${texto(item.id)}.repetir`));
+      }
+    }
+  }
+
+  for (const campo of listarCamposDeExpressao(f)) {
+    if (typeof campo.valor === 'string' && campo.valor.length > LIMITES.formula) {
+      out.push(criarProblema('limite', `the formula is longer than ${LIMITES.formula} caracteres`, campo.onde));
+    }
+  }
+
+  return out;
+}
+
+// ───────────────────────── regra 3: id_invalido ─────────────────────────
+
+export function validarIds(f: Familia): Problema[] {
+  const out: Problema[] = [];
+
+  const categorias: ReadonlyArray<readonly [string, unknown, boolean]> = [
+    ['parametro', f.parametros, true],
+    ['plano', f.planos, true],
+    ['peca', f.pecas, false],
+    ['aninhado', f.aninhados, false],
+    ['ferragem', f.ferragens, false],
+    ['tipo', f.tipos, false],
+  ];
+  for (const [categoria, valor, reservado] of categorias) {
+    for (const item of comoArray<unknown>(valor)) {
+      const id = ehObjeto(item) ? item.id : undefined;
+      const onde = `${categoria}:${texto(id)}`;
+      if (typeof id !== 'string' || !ID_VALIDO.test(id)) {
+        out.push(criarProblema('id_invalido', `id not in the allowed format: “${texto(id)}”`, onde));
+        continue;
+      }
+      if (reservado && RESERVADOS.has(id)) {
+        out.push(criarProblema('id_invalido', `id reserved for the formula language: “${id}”`, onde));
+      }
+    }
+  }
+
+  for (const peca of comoArray<unknown>(f.pecas)) {
+    if (!ehObjeto(peca)) continue;
+    for (const usinagem of comoArray<unknown>(peca.usinagens)) {
+      const id = ehObjeto(usinagem) ? usinagem.id : undefined;
+      if (typeof id !== 'string' || !ID_VALIDO.test(id)) {
+        out.push(criarProblema('id_invalido', `machining id not in the allowed format: “${texto(id)}”`, `peca:${texto(peca.id)}.usinagem:${texto(id)}`));
+      }
+    }
+  }
+
+  return out;
+}
+
+// ───────────────────────── regra 4: id_duplicado ─────────────────────────
+
+export function validarDuplicados(f: Familia): Problema[] {
+  const out: Problema[] = [];
+  const apontar = (vistos: Set<string>, categoria: string, item: unknown): void => {
+    const id = ehObjeto(item) ? item.id : undefined;
+    if (typeof id !== 'string') return;
+    if (vistos.has(id)) {
+      out.push(criarProblema('id_duplicado', `id repeated in the same category: “${id}”`, `${categoria}:${id}`));
+    } else {
+      vistos.add(id);
+    }
+  };
+
+  // Parâmetros e planos dividem o mesmo espaço de nomes porque as fórmulas chamam os dois pelo id.
+  const nomes = new Set<string>();
+  for (const item of comoArray<unknown>(f.parametros)) apontar(nomes, 'parametro', item);
+  for (const item of comoArray<unknown>(f.planos)) apontar(nomes, 'plano', item);
+
+  for (const [categoria, valor] of [
+    ['peca', f.pecas],
+    ['aninhado', f.aninhados],
+    ['ferragem', f.ferragens],
+    ['tipo', f.tipos],
+  ] as const) {
+    const vistos = new Set<string>();
+    for (const item of comoArray<unknown>(valor)) apontar(vistos, categoria, item);
+  }
+
+  // Usinagens repetem id dentro da própria peça.
+  for (const peca of comoArray<unknown>(f.pecas)) {
+    if (!ehObjeto(peca)) continue;
+    const vistos = new Set<string>();
+    for (const usinagem of comoArray<unknown>(peca.usinagens)) {
+      const id = ehObjeto(usinagem) ? usinagem.id : undefined;
+      if (typeof id !== 'string') continue;
+      if (vistos.has(id)) {
+        out.push(criarProblema('id_duplicado', `machining id repeated: “${id}”`, `peca:${texto(peca.id)}.usinagem:${id}`));
+      } else {
+        vistos.add(id);
+      }
+    }
+  }
+
+  return out;
+}
+
+// ───────────────────────── regra 9: disciplina (adendo 1 do ADR 0060) ─────────────────────────
+
+/** A `disciplina` é opcional; presente, tem de ser uma das cinco das plantas. Ausente = `arquitetura`. */
+export function validarDisciplina(f: Familia): Problema[] {
+  if (f.disciplina === undefined) return [];
+  if (isDiscipline(f.disciplina)) return [];
+  return [criarProblema('tipo', `the family discipline must be one of the five disciplines (received “${texto(f.disciplina)}”)`, 'familia')];
+}

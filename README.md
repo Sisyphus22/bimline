@@ -1,66 +1,72 @@
+<div align="center">
+
+<img src="docs/bimline/icon.png" alt="Bimline" width="96" height="96">
+
 # Bimline
 
-A fast BIM app for work and study: draw the building, and the plans and 3D follow by themselves.
-Change a wall type once and every wall of that type updates, layer by layer.
+**A BIM app for architecture, in English, with Revit-style ribbons.**
+Model the building once and get plans, 3D, sections, elevations, schedules and sheets from the same model.
 
-![Bimline: a floor plan and the live 3D view side by side](docs/screenshot.png)
+**[Download the latest version →](https://github.com/Sisyphus22/bimline/releases/latest)**
+
+<img src="docs/bimline/3d.png" alt="A small building modelled in Bimline, shown in 3D" width="820">
+
+</div>
 
 ## Download
 
-**[Get the latest version →](https://github.com/Sisyphus22/bimline/releases/latest)**
-
 | Your computer | File to download |
 |---|---|
-| Windows 10 / 11 | `Bimline-…-win-x64.exe` |
-| Mac with Apple Silicon (M1 and later) | `Bimline-…-mac-arm64.dmg` |
-| Mac with Intel | `Bimline-…-mac-x64.dmg` |
-| Ubuntu / Debian | `Bimline-…-linux-amd64.deb` |
-| Any other Linux | `Bimline-…-linux-x86_64.AppImage` |
+| Windows 10 / 11 | `Bimline_…_x64-setup.exe` |
+| Ubuntu / Debian | `Bimline_…_amd64.deb` |
+| Fedora / openSUSE | `Bimline-…x86_64.rpm` |
+| Any other Linux | `Bimline_…_amd64.AppImage` |
+| Mac (experimental, not yet tested on a real Mac) | `Bimline_…_universal.dmg` |
 
-### Installing
+**Windows:** run the `.exe`. The app is not code-signed yet, so if Windows SmartScreen says
+"Windows protected your PC", click **More info → Run anyway**.
 
-**Windows** — run the `.exe` and follow the steps. If Windows SmartScreen says "Windows protected
-your PC", click **More info → Run anyway** (the app is not code-signed yet).
+**Mac:** open the `.dmg`, drag Bimline into Applications, then the first time **right-click Bimline → Open**.
 
-**macOS** — open the `.dmg` and drag Bimline into Applications. The first time, macOS says the app
-is from an *unidentified developer*: **right-click Bimline → Open**, then **Open** again. After that
-it opens normally.
+## What it does
 
-**Ubuntu / Debian** — in the folder you downloaded to:
+- **Walls that behave like real walls:** wall types made of layers (function, material, thickness and priority),
+  clean L, T and X junctions resolved layer by layer, curved walls, walls by rectangle, top profiles, sweeps and bands.
+- **Doors and windows** hosted in walls, with a large catalogue of door and window types.
+- **Floors, slabs, roofs and ceilings**, stairs, ramps, railings, columns, beams, footings, rooms and areas.
+- **Views from one model:** floor plans, roof and ceiling plans, 3D, sections, elevations and schedules.
+- **Documentation:** dimensions (including automatic dimensions), tags, text, detail lines, revision clouds, sheets and PDF.
+- **Massing & site:** conceptual masses, toposurface, building pads, property lines and cut-and-fill.
+- **Furniture and components:** a library of parametric furniture plus a component creator.
+- **Open formats:** IFC, DXF, PDF and CSV export; IFC, DXF, glTF, OBJ, FBX, COLLADA and SketchUp import.
 
-```bash
-sudo apt install ./Bimline-*-linux-amd64.deb
-```
+## The ribbons
 
-**Other Linux (AppImage)**:
+The tabs follow the Revit layout: **Architecture, Structure, Concrete, Steel, Systems, Insert, Annotate,
+Analyze, Massing & Site, Collaborate, View, Manage, Add-Ins and Modify**.
 
-```bash
-chmod +x Bimline-*.AppImage
-./Bimline-*.AppImage
-```
+Tools with coloured icons work. Tools that are **greyed out** are placeholders for things that are not
+built yet (for example most of Systems/MEP, Steel and Concrete detailing). Hover over a greyed-out tool
+and it says it is planned for a later version.
 
-## Using it
-
-| Key | Does |
-|---|---|
-| `V` | Modify: click or drag a box to select |
-| `W` | Wall: click, click, click… `Esc` ends the chain; type a length in mm and press `Enter` |
-| `D` / `N` | Door / Window: click a wall; `Space` flips |
-| `M` | Move the selection: base point, then destination |
-| `Delete` | Delete the selection |
-| `F` | Zoom to fit |
-| `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
-| `Ctrl+S` / `Ctrl+O` / `Ctrl+N` | Save / Open / New |
-
-Wheel zooms, middle-drag pans. In 3D, left-drag orbits. Projects save as `.bimline` files; an
-autosave brings back unsaved work after a crash.
+<img src="docs/bimline/ribbons.png" alt="All Bimline ribbon tabs" width="820">
 
 ## For developers
 
-- `npm install`, then `npm run build` makes `App/Bimline.html` (one offline file).
-- `npm test` runs the tests.
-- `cd desktop && npm install && npm start` runs the desktop app.
-- Pushing a `v*` tag builds the Windows, macOS and Linux installers on GitHub Actions and
-  attaches them to that release.
+- `npm ci`, then `npm run build` builds the web app into `apps/web/dist`.
+- `npm run dev` runs it locally.
+- `npm run typecheck` checks the TypeScript.
+- The desktop app is in `desktop/` (Tauri). Pushing a tag like `v0.3.0` builds the Windows, Linux and
+  macOS installers on GitHub Actions and attaches them to a release.
 
-© 2026 Valeria · All rights reserved
+## Credits and licence
+
+Bimline is built on **[Hestia](https://github.com/engdennylsonsantos-cloud/Hestia)** by Dennylson Santos and
+contributors, an open-source BIM project released under the MIT licence. Bimline adds its own name, logo,
+colours and icon style, an English interface and the Revit-style ribbon layout.
+Bimline is not affiliated with or endorsed by the Hestia project.
+
+The code is under the MIT licence: see [LICENSE](LICENSE). Third-party components and their licences are
+listed in [NOTICE](NOTICE). Some of the inherited technical documents in `docs/` are still in Portuguese.
+
+"Revit" is a trademark of Autodesk, Inc. Bimline is not affiliated with Autodesk.

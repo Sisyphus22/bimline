@@ -1,0 +1,180 @@
+//! Casca desktop do Hestia: abre a janela com o app web já gerado em
+//! `apps/web/dist`. A interface web decide quando verificar/instalar atualizações;
+//! aqui ficam só os comandos que falam com o `tauri_plugin_updater` e com a pasta
+//! de projetos (`biblioteca`, um projeto por pasta).
+
+use tauri::AppHandle;
+use tauri_plugin_updater::UpdaterExt;
+
+mod biblioteca;
+mod collab;
+// F1.8: sidecar `hestia-renderer` (spawn sob demanda, token, prévia).
+mod render;
+// 0.2.8: renderizacao externa com Blender Cycles em segundo plano a partir de .glb.
+mod blender_render;
+// 0.2.8 (F1): prévia do render numa superfície nativa dentro da janela do app (feature `render-nativo`).
+mod render_nativo;
+// G-ia-denoise + G-video: gerenciador unificado de componentes opcionais (OIDN + FFmpeg LGPL).
+mod optional_components;
+// G-ia-denoise: fachada legada de comandos Intel OIDN sobre `optional_components`.
+mod oidn_component;
+// G-video: codificador MP4 via FFmpeg (componente opcional > PATH > somente PNG).
+mod video_encode;
+// G-materiais-vivo: cache em disco das esferas PBR.
+mod material_cache;
+// SUPLEMENTOS (Fase D): leitura de pasta de suplemento em desenvolvimento.
+mod suplementos;
+
+/// Consulta o updater e devolve a versão nova com as notas (`notes` do latest.json).
+/// `null` significa que já estamos na versão mais recente.
+#[tauri::command]
+async fn verificar_atualizacao(app: AppHandle) -> Result<Option<serde_json::Value>, String> {
+    let atualizador = app
+        .updater()
+        .map_err(|e| format!("atualizador indisponível: {e}"))?;
+
+    let Some(atualizacao) = atualizador
+        .check()
+        .await
+        .map_err(|e| format!("falha ao verificar atualização: {e}"))?
+    else {
+        return Ok(None);
+    };
+
+    Ok(Some(serde_json::json!({
+        "versao": atualizacao.version,
+        "notas": atualizacao.body,
+    })))
+}
+
+/// Baixa, confere a assinatura, instala e reinicia. O app web chama isto apenas
+/// depois da confirmação do usuário no diálogo "Sobre" ou no aviso de abertura.
+#[tauri::command]
+async fn instalar_atualizacao(app: AppHandle) -> Result<(), String> {
+    let atualizador = app
+        .updater()
+        .map_err(|e| format!("atualizador indisponível: {e}"))?;
+
+    let Some(atualizacao) = atualizador
+        .check()
+        .await
+        .map_err(|e| format!("falha ao verificar atualização: {e}"))?
+    else {
+        return Ok(());
+    };
+
+    atualizacao
+        .download_and_install(|_bytes, _total| {}, || {})
+        .await
+        .map_err(|e| format!("falha ao baixar ou instalar a atualização: {e}"))?;
+
+    // O plugin de processo expõe reinício por `restart`; no Tauri 2.4 o reinício
+    // ordenado é `request_restart` (o mesmo que o comando do plugin usa).
+    app.request_restart();
+    Ok(())
+}
+
+pub fn run() {
+    let app = tauri::Builder::default()
+        .setup(|app| {
+            // Bancada manual da prévia nativa (só com a feature e `HESTIA_NATIVO_BANCO`); no-op no app normal.
+            render_nativo::banco_se_pedido(app.handle().clone());
+            Ok(())
+        })
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .invoke_handler(tauri::generate_handler![
+            verificar_atualizacao,
+            instalar_atualizacao,
+            biblioteca::biblioteca_escolher_raiz,
+            biblioteca::biblioteca_escolher_destino,
+            biblioteca::biblioteca_renomear,
+            biblioteca::biblioteca_raiz_lembrada,
+            biblioteca::biblioteca_esquecer,
+            biblioteca::biblioteca_ler_indice,
+            biblioteca::biblioteca_listar,
+            biblioteca::biblioteca_ler,
+            biblioteca::biblioteca_gravar,
+            biblioteca::biblioteca_gravar_indice,
+            collab::collab_iniciar_servidor,
+            collab::collab_parar_servidor,
+            collab::collab_status_servidor,
+            // F1.8 — sidecar de render (o processo só sobe quando a view chama `render_spawn`).
+            render::render_spawn,
+            render::render_stop,
+            render::render_status,
+            render::render_auth_proof,
+            render::render_preview_frame,
+            render::render_pasta_saida_padrao,
+            // W71 — cria/valida a pasta de saída antes do still (fallback para a pasta padrão).
+            render::render_preparar_pasta_saida,
+            // W8 — cache local de texturas baixadas pelo front (nunca lê arquivo arbitrário).
+            render::render_gravar_textura,
+            // W10c — galeria da pasta de saída (só metadados/bytes de .png/.exr dentro da pasta).
+            render::render_listar_capturas,
+            render::render_ler_captura,
+            render::render_ler_miniatura,
+            render::render_gerar_miniaturas_faltantes,
+            render::render_excluir_captura,
+            // W35b — pasta do projeto, metadados ao lado, salvar como, abrir pasta e mover antigas.
+            render::render_pasta_capturas,
+            render::render_gravar_metadados,
+            render::render_ler_metadados,
+            render::render_preferencias_ler,
+            render::render_preferencias_gravar,
+            render::render_salvar_captura_como,
+            render::render_abrir_pasta,
+            render::render_mover_capturas_do_padrao,
+            render::render_diag,
+            // 0.2.8 (F1) — `viewport.rect` da interface e estado da prévia nativa (no-op sem a feature).
+            render_nativo::render_viewport_rect,
+            render_nativo::render_nativo_status,
+            // 0.2.8 (r14) — ponteiro sobre a imagem (soltar material) e miniatura da vista nativa.
+            render_nativo::render_ponteiro_na_area,
+            render_nativo::render_miniatura_vista,
+            // G-ia-denoise + G-video — componentes opcionais + codificador MP4
+            optional_components::optional_components_list,
+            optional_components::optional_component_status,
+            optional_components::optional_component_install,
+            optional_components::optional_component_install_from_file,
+            optional_components::optional_component_cancel,
+            optional_components::optional_component_remove,
+            oidn_component::oidn_component_status,
+            oidn_component::oidn_component_install,
+            oidn_component::oidn_component_cancel,
+            oidn_component::oidn_component_remove,
+            video_encode::render_ffmpeg_status,
+            video_encode::render_encode_video_mp4,
+            // G-materiais-vivo — cache em disco das esferas PBR
+            material_cache::render_sphere_cache_get,
+            material_cache::render_sphere_cache_put,
+            // 0.2.8 — Renderizar com Blender
+            blender_render::blender_status,
+            blender_render::blender_set_path,
+            blender_render::blender_pick_executable,
+            blender_render::blender_pick_output_dir,
+            blender_render::blender_render_start,
+            blender_render::blender_render_poll,
+            blender_render::blender_render_cancel,
+            // SUPLEMENTOS (Fase D)
+            suplementos::suplementos_ler_pasta
+        ])
+        .build(tauri::generate_context!())
+        .expect("failed to start Bimline");
+
+    app.run(|_app, evento| match evento {
+        // A janela filha da prévia nativa tem de sumir antes do toplevel ser destruído.
+        tauri::RunEvent::WindowEvent {
+            event: tauri::WindowEvent::CloseRequested { .. },
+            ..
+        } => render_nativo::encerrar(),
+        // `Drop` do supervisor: nada de filho órfão ao fechar o app (`ARQUITETURA-RUST §3.2`).
+        tauri::RunEvent::Exit => {
+            render_nativo::encerrar();
+            render::encerrar_no_exit();
+            blender_render::encerrar_no_exit();
+        }
+        _ => {}
+    });
+}

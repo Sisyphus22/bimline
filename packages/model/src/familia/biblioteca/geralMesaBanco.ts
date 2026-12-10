@@ -1,0 +1,81 @@
+import { FAMILIA_FORMATO, FAMILIA_VERSAO, type Familia } from '../tipos.ts';
+import { conectoresDe } from './conectores.ts';
+import { chapa, comprimento, derivado, FITA_PVC, material } from './geralApoio.ts';
+
+export const FAMILIA_MESA: Familia = {
+  formato: FAMILIA_FORMATO,
+  versao: FAMILIA_VERSAO,
+  id: 'fam_mesa',
+  nome: 'Table',
+  categoria: 'mobiliario',
+  descricao: 'Table with a board top and four solid legs set back from the edges, in dining or desk sizes.',
+  unidade: 'mm',
+  hospedagem: 'nivel',
+  origem: 'canto',
+  parametros: [
+    comprimento('L', 'Width', 1600, 500, 2800),
+    comprimento('A', 'Height', 740, 550, 1100),
+    comprimento('P', 'Depth', 900, 400, 1400),
+    comprimento('espPe', 'Leg thickness', 60, 30, 100, 5),
+    comprimento('recuoPe', 'Leg setback', 40, 0, 100, 5),
+    chapa('tampoChapa', 'Top board', 'mdf25', ['mdf18', 'mdf25']),
+    material('materialPe', 'Leg material', 'madeira_macica'),
+    derivado('espTampo', 'Top thickness', 'tampoChapa.esp'),
+    derivado('alturaPe', 'Leg height', 'A - espTampo'),
+  ],
+  planos: [],
+  pecas: [
+    { id: 'tampo', nome: 'Top', papel: 'tampo', eixo: 'z', origem: ['0', '0', 'alturaPe'], tamanho: ['L', 'P'], espessura: 'espTampo', material: 'tampoChapa', fita: { n: FITA_PVC }, veio: 'a' },
+    { id: 'peEF', nome: 'Front left leg', papel: 'bloco', eixo: 'z', origem: ['recuoPe', 'recuoPe', '0'], tamanho: ['espPe', 'espPe'], espessura: 'alturaPe', material: 'materialPe', veio: 'a' },
+    { id: 'peET', nome: 'Back left leg', papel: 'bloco', eixo: 'z', origem: ['recuoPe', 'P - recuoPe - espPe', '0'], tamanho: ['espPe', 'espPe'], espessura: 'alturaPe', material: 'materialPe', veio: 'a' },
+    { id: 'peDF', nome: 'Front right leg', papel: 'bloco', eixo: 'z', origem: ['L - recuoPe - espPe', 'recuoPe', '0'], tamanho: ['espPe', 'espPe'], espessura: 'alturaPe', material: 'materialPe', veio: 'a' },
+    { id: 'peDT', nome: 'Back right leg', papel: 'bloco', eixo: 'z', origem: ['L - recuoPe - espPe', 'P - recuoPe - espPe', '0'], tamanho: ['espPe', 'espPe'], espessura: 'alturaPe', material: 'materialPe', veio: 'a' },
+  ],
+  aninhados: [],
+  ferragens: [],
+  conectores: conectoresDe('movel'),
+  tipos: [
+    { id: 'jantar', nome: 'Dining table (1600 × 900)', valores: { L: 1600, A: 740, P: 900 } },
+    { id: 'escritorio', nome: 'Desk (1200 × 600)', valores: { L: 1200, A: 740, P: 600 } },
+  ],
+  tipoPadrao: 'jantar',
+};
+
+export const FAMILIA_BANCO: Familia = {
+  formato: FAMILIA_FORMATO,
+  versao: FAMILIA_VERSAO,
+  id: 'fam_banco',
+  nome: 'Stool',
+  categoria: 'mobiliario',
+  descricao: 'Stool with a board seat and four solid legs, in a low or tall version.',
+  unidade: 'mm',
+  hospedagem: 'nivel',
+  origem: 'canto',
+  parametros: [
+    comprimento('L', 'Width', 400, 250, 1800),
+    comprimento('A', 'Seat height', 450, 300, 950),
+    comprimento('P', 'Depth', 350, 250, 800),
+    comprimento('espPerna', 'Leg thickness', 40, 25, 80, 5),
+    comprimento('recuoPerna', 'Leg setback', 25, 0, 60, 5),
+    chapa('assentoChapa', 'Seat board', 'mdf25', ['mdf18', 'mdf25']),
+    material('materialPerna', 'Leg material', 'madeira_macica'),
+    derivado('espAssento', 'Seat thickness', 'assentoChapa.esp'),
+    derivado('alturaPerna', 'Leg height', 'A - espAssento'),
+  ],
+  planos: [],
+  pecas: [
+    { id: 'assento', nome: 'Seat', papel: 'tampo', eixo: 'z', origem: ['0', '0', 'alturaPerna'], tamanho: ['L', 'P'], espessura: 'espAssento', material: 'assentoChapa', fita: { n: FITA_PVC }, veio: 'a' },
+    { id: 'pernaEF', nome: 'Front left leg', papel: 'bloco', eixo: 'z', origem: ['recuoPerna', 'recuoPerna', '0'], tamanho: ['espPerna', 'espPerna'], espessura: 'alturaPerna', material: 'materialPerna', veio: 'a' },
+    { id: 'pernaET', nome: 'Back left leg', papel: 'bloco', eixo: 'z', origem: ['recuoPerna', 'P - recuoPerna - espPerna', '0'], tamanho: ['espPerna', 'espPerna'], espessura: 'alturaPerna', material: 'materialPerna', veio: 'a' },
+    { id: 'pernaDF', nome: 'Front right leg', papel: 'bloco', eixo: 'z', origem: ['L - recuoPerna - espPerna', 'recuoPerna', '0'], tamanho: ['espPerna', 'espPerna'], espessura: 'alturaPerna', material: 'materialPerna', veio: 'a' },
+    { id: 'pernaDT', nome: 'Back right leg', papel: 'bloco', eixo: 'z', origem: ['L - recuoPerna - espPerna', 'P - recuoPerna - espPerna', '0'], tamanho: ['espPerna', 'espPerna'], espessura: 'alturaPerna', material: 'materialPerna', veio: 'a' },
+  ],
+  aninhados: [],
+  ferragens: [],
+  conectores: conectoresDe('movel'),
+  tipos: [
+    { id: 'baixo', nome: 'Low stool (450)', valores: { A: 450 } },
+    { id: 'alto', nome: 'Tall stool (650)', valores: { A: 650 } },
+  ],
+  tipoPadrao: 'baixo',
+};

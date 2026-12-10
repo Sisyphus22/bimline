@@ -1,0 +1,34 @@
+[package]
+name = "render-raster"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Rasterização do renderizador Hestia: GpuContext, pipelines, GBuffer, uploads e culling."
+
+[features]
+default = ["desktop"]
+# Limites altos (8K, mais VRAM) — ARQUITETURA-RUST §2.5.
+desktop = []
+# Limites conservadores (4K, buffers menores) — ARQUITETURA-RUST §2.5.
+web = []
+
+[dependencies]
+render-core = { path = "../render-core" }
+# GPU portátil (Vulkan/GLES no desktop, WebGPU no worker) — ARQUITETURA-RUST §4.2.
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "gles", "webgpu", "wgsl"] }
+# `Pod` dos uniforms/vértices; nenhum layout manual duplicado.
+bytemuck = { version = "1", features = ["derive"] }
+# Decode PNG 8-bit no lado CPU das texturas (SPEC-COLOR-MANAGEMENT §1.2); mesma versão do render-post.
+png = "0.17"
+# Decode JPEG baseline/progressivo 8-bit das texturas do catálogo (W8, CONTRATO-CENA §3.5).
+# Sem SIMD (`x86`/`neon`) de propósito: o mesmo arquivo decodifica igual no desktop e no worker web.
+zune-jpeg = { version = "0.4", default-features = false, features = ["std"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# `block_on` do `GpuContext::new_blocking` no sidecar nativo.
+pollster = "1"
+
+[dev-dependencies]
+# Leitura do grafo canônico no teste de ordem (sem dependência nova de produção).
+serde_json = { version = "1", features = ["float_roundtrip"] }

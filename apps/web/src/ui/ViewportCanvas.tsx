@@ -1,0 +1,2175 @@
+/* eslint-disable max-lines -- a vista reúne planta, 3D, corte e o editor da cota; extrair depois. */
+import * as THREE from 'three';
+import { vperf } from '../editor/vperf.ts';
+import { alvoDoPickDaMalha, corposDoNivel, idDoProjetoDoPick, pegadaDoComponente, lerIdEsquadriaCortina, servicoCortina, servicoGuardaCorpo, servicoTerreno, subelementoDaCortinaEm, subelementoDaEsquadriaCortina } from '@hestia/engine';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as RDragEvent, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
+import { texturas3d } from '../editor/texturas3d.ts';
+import { DARK, LIGHT, CamadaFantasmas, GizmoComponente3D, ModelScene, PickGpu3d, PlanFrame, PlanScene, PreviaComponente3D, SectionFrame, aplicarCameraNaOrbita, criarControladorGpu, drawPlanOnCanvas, faceHighlightMesh, idsNaCaixaDaTela, pickDimension, pickElement, pickFace, pickModelPoint, planFrameUpdateOf, comEixosDaOrigem, reiniciarEstadoGpu, sameView, screenToWorld, sectionLiveOps, previewOverlay, sectionOpeningHandles, type AlcaGizmoComponente, type AlvoComponente3D, type ControladorGpu, type GpuContext, type HitGizmoComponente, type LabelOp, type PlanDrawList, type PreferenciaGpu, type SectionHandle, type Viewport, sectionLabelsAt, sectionLevelHighlightOps } from '@hestia/render';
+import { cotaExibida, findExactFacePaint, formatQuantity, isComponent, isFacePaintableElement, levelElevation, unitsOf, view3dOf, view3dViewOf, type Component, type Id, type Project, type SectionLevelExtent, type SectionLevelHead } from '@hestia/model';
+import { useShallow } from 'zustand/react/shallow';
+import { editor } from '../editor/controller.ts';
+import { useT } from '../editor/i18n.ts';
+import { openFaceStudioTab } from '../editor/viewTabActions.ts';
+import { transfer } from '../editor/transfer.ts';
+import { consumirManterCameraDaPrevia, guardarCamera, limparPreviaPreparada, montarPrevia, previaPreparada, restaurarCamera, type CameraDaPrevia } from '../editor/pastePreview.ts';
+import { visibilityKeyOf, visibilityOf } from '../editor/viewVisibility.ts';
+import { usePerimeter } from '../editor/perimeter.ts';
+import { hoverSectionAt, sectionPickAt } from '../editor/sectionPick.ts';
+import { LEVEL_DRAG_MIN_PX, LEVEL_GRIP_PX, levelBreakToggleHead, levelDragElevation, levelExtentAfterGrip, levelHeadAfterDrag, resolveSectionClick, resolveSectionLevelHover, sectionLevelAt, sectionLevelExtentCommand, sectionLevelGripAt, sectionLevelHeadCommand, sectionLevelHeadHandleAt } from '../editor/sectionLevel.ts';
+import { levelChipTransform, sectionLevelDragPreview } from '../editor/sectionLevelPreview.ts';
+import { commitLevelElevation } from '../editor/commitLevelElevation.ts';
+import { anotacoesNaCaixaDoCorte, gestoDoBotaoNoCorte, guardaCorposNaCaixaDoCorteDoProjeto, idsNaCaixaDoCorte, massasNaCaixaDoCorteDoProjeto, modoDaCaixa, selecaoComCaixa, terrenosNaCaixaDoCorteDoProjeto } from '../editor/sectionBoxSelect.ts';
+import { sectionDimensionGripAt, sectionDimensionGripCommand, sectionHandleAt, sectionHandleCommand, sectionOpeningValues } from '../editor/sectionHandles.ts';
+import { cotaParaEditar, ehDuploClique, type CliqueAnterior } from '../editor/dimDoubleClick.ts';
+import { comEdicaoDoTerreno, edicaoParaAVista, entrarPorDuploClique } from '../editor/terrenoEdicao.ts';
+import { ligarRepinturaDoTerreno } from '../editor/terrenoVista.ts';
+import { ponteiroEmControle } from './controlesDaVista.ts';
+import { dimensionFormatStyle, dimensionGeometry, dimensionStyleFor, dimensionText, sectionAnnotationsOf } from '@hestia/model';
+import { dimLeaderPath } from '@hestia/tools';
+import { sectionDimensionPoints, type SectionDimensionGrip } from '@hestia/render';
+import { clickSelect3d, selectLevel, useUi } from '../editor/state.ts';
+import { usePanes } from '../editor/paneStore.ts';
+import { estiloDoPainelAgora } from './paneEstilo.ts';
+import { projetoDoPainel } from '../editor/paneStyle.ts';
+import { ownViewport } from '../editor/paneCamera2d.ts';
+import { usePaneCameras, usePaneCanvas } from './usePaneCanvas.ts';
+import type { PaneId } from '../editor/panes.ts';
+
+/** Tolerância (m) para escolher a linha de cortina sob o cursor na 3D (metade de um montante, com folga). */
+const TOLERANCIA_SUB_3D = 0.08;
+import { consumirCameraPendente, registrarCena3D, registrarOrbita3D, registrarPreparoCena3D } from '../editor/vista3dAoVivo.ts';
+import { cameraOrbitaDaSalva, cameraSalvaDaOrbita, view3dViewIdAtivo } from '../editor/vista3dSalva.ts';
+import { gravarCameraDaVista3dAction } from '../editor/vista3dSalvaAcoes.ts';
+import { thinLinesOn } from '../editor/graphicsActions.ts';
+import { planViewIdDe } from '../editor/viewIdentity.ts';
+import { buildSectionFrame } from './SectionCanvas.tsx';
+import { cursorForView } from './cursor.ts';
+import { selecionarNivelNoClique } from './nivelPick3d.ts';
+import { NivelCotaEditor, type NivelCotaEditorHandle } from './NivelCotaEditor.tsx';
+import { PlanLabels, type PlanLabelsHandle } from './PlanLabels';
+import { ViewportOverlays } from './ViewportOverlays.tsx';
+import { abrirMenuDeContexto, viewDoMenu } from './useCanvasContextMenu.ts';
+import { useDark } from './useDark.ts';
+import { encerrarGesto, iniciarGesto, interacaoAtiva, marcarInteracao, msAteLiberar } from '../editor/interacaoAtiva.ts';
+import { criarMontagemVista3d, type Montagem3dProgressiva } from './montagem3dProgressiva.ts';
+import { QuadroPlanta } from './quadroPlanta.ts';
+import { medirQuadro, useContarCommitPerf, usePerfDaUrl } from '../debug/perf/index.ts';
+import { iniciarBenchOrbita, type ControleBenchOrbita } from '../debug/perf/bench.ts';
+import { lerModoBench, type ModoBench } from '../debug/perf/opcoes.ts';
+import { eventosDeSolta, gestosComShift, passouDoLimiar } from './planGestos.ts';
+import { Progresso3D } from './Progresso3D.tsx';
+import { ProgressoAbertura } from './ProgressoAbertura.tsx';
+import { registrarPreparo3d } from './preparo3d.ts';
+import { cliqueAdiadoInicial, decidirCliqueAdiado, type EstadoCliqueAdiado } from './cliqueAdiado.ts';
+import { criarCoalescedorDeDeltas, criarPedidoDeQuadro, memoizarVisibilidade, resumoDeVisibilidade, type AgendadorDeQuadro, type CoalescedorDeDeltas, type MemoDeVisibilidade, type PedidoDeQuadro } from './quadroRaf.ts';
+import { armarArrastoNoPonto, cancelarArrasto3d, cancelarArrastoComEsc, girarArrasto3d, girarComponentesSelecionados, moverArrastoNoPonto, ndcDoPonto, type ArrastoComponente3D } from './viewport/arrastoComponente3d.ts';
+import { chaveDicaGizmo, sincronizarModoGizmo, useModoGizmo } from '../editor/modoGizmo.ts';
+import { alvoComponente3D, calcularNovaMedidaGizmoMm, calcularRotacaoGizmo, centroComponenteMundo, compensarPosicaoAoAlterarMedida, deslocamentoGizmoNoEixoM, eixoDoGizmo, limitesParametroComponente, snapProfundidadeNoVizinho } from './viewport/gizmoComponenteOps.ts';
+import { GizmoInput3D, type GizmoInput3DHandle } from './viewport/gizmoInput3d.tsx';
+import { pontoNoPlanoHorizontal } from './viewport/planoHorizontal.ts';
+import { pontoNoMelhorPlanoDoEixo } from './viewport/planoEixo.ts';
+import { idDaFamiliaArrastada, prepararArrastoDeFamilia, soltarDaPaleta } from '../editor/soltarFamilia.ts';
+import {
+  cancelarInsercaoBloco,
+  confirmarInsercaoBloco,
+  girarInsercaoBloco,
+  moverInsercaoBloco,
+  useInsercaoBloco,
+} from './viewport/inserirBloco.ts';
+import { useFamilia } from './familia/familiaStore.ts';
+import { cotasComTextoOculto } from './dims/dimsView.ts';
+
+interface Pt {
+  x: number;
+  y: number;
+}
+
+/** Modificadores capturados no evento: o `down` adiado (D1) sai depois, quando o evento original já não existe. */
+interface Mods {
+  shift: boolean;
+  ctrl: boolean;
+  alt: boolean;
+}
+
+/** Down guardado enquanto a vista não existe (ver `adiarDown`): ponto, modificadores e a solta que porventura chegue antes. */
+interface DownAdiado {
+  estado: EstadoCliqueAdiado;
+  ponto: Pt;
+  mods: Mods;
+  frame: number;
+  soltura: { ponto: Pt; mods: Mods } | null;
+}
+
+/** Rótulos vazios com referência fixa: a planta compara por identidade para não atualizar o estado à toa. */
+const NO_LABELS: LabelOp[] = [];
+
+/** Agendador dos gestos da vista: o mesmo `requestAnimationFrame` do desenho (WP-A1, ver `quadroRaf.ts`). */
+const AGENDADOR_RAF: AgendadorDeQuadro = {
+  agendar: (fn) => requestAnimationFrame(fn),
+  cancelar: (id) => cancelAnimationFrame(id),
+};
+
+/**
+ * Rótulos do desenho do corte no zoom corrente (mm de papel → px), com cache por lista e zoom. É o equivalente do
+ * `PlanFrame.labels` da planta: sem resolver, o valor da cota cai no estilo de "chip" da interface em vez do texto de cota.
+ */
+function baseLabelsAtZoom(labels: readonly LabelOp[], zoom: number, cache: { current: { labels: readonly LabelOp[]; zoom: number; resolvidos: LabelOp[] } | null }): LabelOp[] {
+  const cur = cache.current;
+  if (cur && cur.labels === labels && cur.zoom === zoom) return cur.resolvidos;
+  const resolvidos = sectionLabelsAt(labels, zoom);
+  cache.current = { labels, zoom, resolvidos };
+  return resolvidos;
+}
+/** Retângulo da caixa de seleção do corte; começa oculto e o gesto só muda posição, tamanho e traço. */
+const CAIXA_DE_SELECAO_STYLE: CSSProperties = {position: 'absolute', display: 'none', pointerEvents: 'none', zIndex: 2, border: '1.5px solid var(--accent)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)', boxSizing: 'border-box' };
+const DRAG_STATUS_COMPONENTE = 'Drag in 3D · R rotates 90° · Alt releases snapping · Esc cancels';
+
+type AlcaGizmoAtiva = Exclude<AlcaGizmoComponente, 'mover_xy'>;
+
+interface ArrastoGizmo3D {
+  alvo: AlvoComponente3D;
+  alca: AlcaGizmoAtiva;
+  eixo: { x: number; y: number; z: number };
+  posInicial: { x: number; y: number };
+  pontoInicio: { x: number; y: number; z: number };
+  rotacaoInicial: number;
+  medidaInicialMm: number;
+  sessao: object;
+  aplicou: boolean;
+  hitGizmo: HitGizmoComponente;
+}
+
+/** Ganchos da vista 3D para a prévia do Colar alinhado. */
+export interface ViewportCanvasProps {
+  /**
+   * Rascunho da prévia já montado pelo integrador. Quando presente, a cena só o desenha; quando ausente, o
+   * canvas monta o rascunho a partir do clipboard (`montarPrevia`) enquanto `useUi.pastePreview` existir.
+   */
+  projetoDePrevia?: Project | null;
+  /** Painel que o canvas mostra; ausente = o painel ativo (ou o do `PaneContext`). */
+  paneId?: PaneId;
+  /** Chamado quando o usuário clica num painel inativo; o clique só ativa, não executa a ferramenta. */
+  onActivate?: (paneId: PaneId) => void;
+  /** Falso: o painel está oculto (maximizado outro, aba escondida) e não renderiza quadros. Padrão: true. */
+  visible?: boolean;
+}
+
+/** Desenha o plano (GPU ou CPU) e o 3D, e traduz o ponteiro em chamadas ao editor. */
+export function ViewportCanvas({ projetoDePrevia, paneId, onActivate, visible = true }: ViewportCanvasProps = {}): ReactElement {
+  const { t, lang } = useT();
+  const pane = usePaneCanvas(paneId);
+  const { state: paneState, isActiveRef, ownCamera, saved2d } = pane;
+  // Cache da lista do corte deste painel quando inativo (o ativo usa o global): dois cortes não disputam o mesmo cache.
+  const ownSectionFrame = useRef<SectionFrame | null>(null);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const host = useRef<HTMLDivElement>(null);
+  const labelLayer = useRef<PlanLabelsHandle>(null);
+  const gpuRef = useRef<{ gpu: GpuContext; canvas: HTMLCanvasElement } | null>(null);
+  const cpuRef = useRef<HTMLCanvasElement | null>(null);
+  const pickGpu = useRef<PickGpu3d | null>(null);
+  const pickSize = useRef({ w: 0, h: 0 });
+  const plan = useRef(new PlanScene());
+  const model = useRef(new ModelScene());
+  model.current.texturas = texturas3d;
+  const gizmoComp = useRef<GizmoComponente3D | null>(null);
+  const previaBlocoRef = useRef<PreviaComponente3D | null>(null);
+  // Móveis (texturas e malhas leves chegam aos poucos): pede um quadro quando a cena de móveis termina de atualizar.
+  useEffect(() => { const m = model.current; m.moveis.aoAtualizar = () => useUi.setState((x) => ({ previewTick: x.previewTick + 1 })); return () => { m.moveis.aoAtualizar = null; }; }, []);
+  // Prévia do Colar alinhado: camada de fantasmas, rascunho em cache e a câmera de antes do comando.
+  const fantasmas = useRef<CamadaFantasmas | null>(null);
+  const faceHighlightRef = useRef<THREE.Mesh | null>(null);
+  const faceHighlightKeyRef = useRef('');
+  const clearFaceHighlight = useCallback((): void => {
+    const prev = faceHighlightRef.current;
+    if (!prev) return;
+    prev.removeFromParent();
+    prev.geometry.dispose();
+    if (Array.isArray(prev.material)) prev.material.forEach((mat) => mat.dispose());
+    else prev.material.dispose();
+    faceHighlightRef.current = null;
+    faceHighlightKeyRef.current = '';
+  }, []);
+  const previaProjeto = useRef<{ chave: string; projeto: Project } | null>(null);
+  const previaRascunho = useRef<Project | null>(null);
+  const cameraAntesDaPrevia = useRef<CameraDaPrevia | null>(null);
+  // Ganchos de depuração (?debug=1): câmera orbital do 3D e a cena 3D (o e2e conta as peças do modelo).
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug')) Object.assign(window, { __hestia3d: model.current.orbit, __hestia3dModel: model.current });
+  const modelKey = useRef('');
+  const geracaoMontagem = useRef(0);
+  /** Redesenho agendado para refazer a sombra depois do gesto de câmera (ver `renderQuadro`). */
+  const sombraAdiada = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const montagem = useRef<Montagem3dProgressiva | null>(null);
+  // WP-A0: bench de órbita (`?bench=orbit`, ver debug/perf/bench.ts). O modo é lido uma vez; sem o
+  // parâmetro nada aqui roda — `benchModo` fica null e o caminho de desenho é exatamente o de antes.
+  const benchModo = useRef<ModoBench>(lerModoBench(new URLSearchParams(typeof location === 'undefined' ? '' : location.search)));
+  const bench = useRef<ControleBenchOrbita | null>(null);
+  // A prancha lê a câmera da MESMA vista 3D (decisão 0040) por `vista3dAoVivo`.
+  useEffect(() => {
+    const m = model.current;
+    // Só o painel ativo é a "vista 3D ao vivo" do app (catálogo de pontos de vista e prancha).
+    if (!pane.isActive) return;
+    registrarOrbita3D(m.orbit);
+    registrarCena3D({ scene: m.scene, camera: m.orbit.camera });
+    const gizmo = new GizmoComponente3D();
+    gizmoComp.current = gizmo;
+    m.scene.add(gizmo.group);
+    const previaBloco = new PreviaComponente3D();
+    previaBlocoRef.current = previaBloco;
+    m.scene.add(previaBloco.grupo);
+    return () => {
+      registrarOrbita3D(null);
+      registrarCena3D(null);
+      gizmo.group.removeFromParent();
+      gizmo.destruir();
+      if (gizmoComp.current === gizmo) gizmoComp.current = null;
+      previaBloco.grupo.removeFromParent();
+      previaBloco.destruir();
+      if (previaBlocoRef.current === previaBloco) previaBlocoRef.current = null;
+    };
+  }, [pane.isActive]);
+  usePaneCameras(pane, model);
+  // Vista 3D salva: ao entrar, aplica a câmera guardada; ao sair (outra vista 3D ou outra aba), grava a câmera viva de
+  // volta na vista com `updateView3d`. Só o painel ativo grava: os demais são retratos da mesma vista.
+  const vista3dEmUso = useRef<{ ativa: boolean; id: Id | null }>({ ativa: false, id: null });
+  // Câmera do 3D padrão enquanto outra vista 3D está aberta (a órbita é uma só e é trocada ao entrar numa salva).
+  const camera3dPadrao = useRef<CameraDaPrevia | null>(null);
+  useEffect(() => {
+    const orbit = model.current.orbit;
+    const campos = pane.fields;
+    const agora = campos.view === '3d';
+    const idAgora = agora ? (campos.view3dViewId ?? null) : null;
+    const antes = vista3dEmUso.current;
+    const entrando = !antes.ativa || antes.id !== idAgora;
+    if (antes.ativa && entrando && isActiveRef.current) {
+      if (antes.id) gravarCameraDaVista3dAction(editor.store, antes.id, cameraSalvaDaOrbita(guardarCamera(orbit)));
+      else camera3dPadrao.current = guardarCamera(orbit);
+    }
+    if (agora && entrando) {
+      if (idAgora) {
+        const salva = view3dViewOf(editor.project, idAgora);
+        if (salva) {
+          restaurarCamera(orbit, cameraOrbitaDaSalva(salva.camera));
+          // A câmera da vista salva substitui o enquadramento automático da primeira abertura do 3D.
+          if (isActiveRef.current && !useUi.getState().seen3d) useUi.setState({ seen3d: true });
+        }
+      } else if (camera3dPadrao.current) {
+        restaurarCamera(orbit, camera3dPadrao.current);
+      }
+    }
+    vista3dEmUso.current = { ativa: agora, id: idAgora };
+  }, [pane.fields, isActiveRef]);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  // Rótulos da planta e a vista deles: o estado só troca quando o conteúdo ou a vista muda (`publish`).
+  const [labels, setLabels] = useState<LabelOp[]>(NO_LABELS);
+  const [labelView, setLabelView] = useState<Viewport | null>(null);
+  const [ready, setReady] = useState(false);
+  const cotaRef = useRef<NivelCotaEditorHandle>(null);
+  const gizmoInputRef = useRef<GizmoInput3DHandle>(null);
+  const dark = useDark();
+  // Esboço do perímetro em edição: só a planta o desenha; o quadro refaz a sobreposição quando ele muda.
+  const perim = usePerimeter();
+  const sketch = useMemo(
+    () => (perim.active && perim.draft && perim.result ? { draft: perim.draft, result: perim.result, hover: perim.hoverId, box: perim.selectionBox } : null),
+    [perim.active, perim.draft, perim.result, perim.hoverId, perim.selectionBox],
+  );
+  // Só o que a própria tela lê: a mudança de outros campos não re-renderiza a planta (o redesenho sai do agendamento abaixo).
+  const uiBase = useUi(useShallow((s) => ({ gpu: s.gpu, prompt: s.prompt, typed: s.typed, hover: s.hover, tool: s.tool, selectedLevel: s.selectedLevel })));
+  const ui = useMemo(() => ({ ...uiBase, view: pane.fields.view }), [uiBase, pane.fields.view]);
+  const selection = useUi((s) => s.selection);
+  const facePaintMode = useUi((s) => (s.facePaint.active ? s.facePaint.mode : null));
+  const revealing = useUi((s) => { const k = visibilityKeyOf(s); return k ? s.viewTemp[k]?.reveal === true : false; });
+  /** Prévia do Colar alinhado (só reage ao estado; quem o preenche é o controlador). */
+  const previewState = useUi((s) => s.pastePreview);
+  /** Cursor "não permitido": a ferramenta ativa não tem alvo sob o ponteiro. Só re-renderiza quando muda. */
+  const [semAlvo, setSemAlvo] = useState(false);
+  const frame = useRef(0);
+  const dprRef = useRef(1);
+  const planFrame = useRef<PlanFrame | null>(null);
+  const secDl = useRef<PlanDrawList | null>(null); // R4: última lista BASE de corte escrita na cena
+  const secVazia = useRef<{ bg: string; dl: PlanDrawList } | null>(null); // lista vazia estável quando não há resultado de corte
+  const secLive = useRef(false); // as camadas vivas do corte têm conteúdo na cena
+  // Rótulos do corte já convertidos do papel para pixels; refeitos só quando a lista base ou o zoom mudam (como no PlanFrame).
+  const secBaseLabels = useRef<{ labels: readonly LabelOp[]; zoom: number; resolvidos: LabelOp[] } | null>(null);
+  const quadroRef = useRef<QuadroPlanta | null>(null); // provisório na hora, exato depois da pintura (quadroPlanta.ts)
+  const shownLabels = useRef<LabelOp[]>(NO_LABELS);
+  const shownView = useRef<Viewport | null>(null);
+  /** Último tamanho entregue à GPU: `setSize` só quando w, h ou dpr mudam (WP-A1). */
+  const ultimoTamanho = useRef({ w: 0, h: 0, dpr: 0 });
+  /** Visibilidade da vista memoizada (projeto + campos + `viewTemp`): fora isso não há o que recalcular (WP-A1). */
+  const visMemo = useRef<MemoDeVisibilidade<ReturnType<typeof visibilityOf>> | null>(null);
+
+  /** `visibilityOf` com memo: identidade do projeto, chave/campos da vista e identidade do `viewTemp` da vista. */
+  const visibilidadeDaVista = useCallback((p: Project, st: ReturnType<typeof useUi.getState>): ReturnType<typeof visibilityOf> => {
+    const key = visibilityKeyOf(st);
+    const memo = memoizarVisibilidade(
+      visMemo.current,
+      { projeto: p, campos: `${key ?? ''}|${resumoDeVisibilidade(st)}`, temp: key ? st.viewTemp[key] : undefined },
+      () => visibilityOf(p, st),
+    );
+    visMemo.current = memo;
+    return memo.valor;
+  }, []);
+
+  /** Entrega w/h/dpr à GPU só quando algum mudou: `setSize` do three.js realoca buffers e não é trabalho de quadro. */
+  const ajustarTamanhoGpu = useCallback((g: { gpu: GpuContext }, w: number, h: number, dpr: number): void => {
+    const u = ultimoTamanho.current;
+    if (u.w === w && u.h === h && u.dpr === dpr) return;
+    g.gpu.setSize(w, h, dpr);
+    ultimoTamanho.current = { w, h, dpr };
+  }, []);
+
+  // Instrumentação de desempenho (Fase 0.2): só liga com `?perf=1`; sem o parâmetro não há medição nem overlay.
+  // Os hooks rodam antes do boot para que o contexto criado em seguida já saia instrumentado.
+  usePerfDaUrl();
+  useContarCommitPerf();
+
+  // ---- inicialização: GPU primeiro, CPU só sem suporte ----
+  const controlador = useRef<ControladorGpu | null>(null);
+  useEffect(() => {
+    const el = host.current!;
+    const qs = new URLSearchParams(location.search);
+    // WebGPU só quando pedido (?gpu=webgpu) até ser validado em GPU real; o padrão é WebGL2 (docs/decisoes/0003).
+    const preferencia: PreferenciaGpu = qs.get('cpu') === '1' ? 'cpu' : qs.get('gpu') === 'webgpu' ? 'auto' : 'webgl2';
+    reiniciarEstadoGpu(preferencia);
+    // Troca de backend ou restauração do contexto: os recursos de GPU sumiram, então a cena e o picking são refeitos.
+    const limpar = (): void => {
+      pickGpu.current?.dispose();
+      pickGpu.current = null;
+      pickSize.current = { w: 0, h: 0 };
+      gpuRef.current = null;
+      cpuRef.current = null;
+      modelKey.current = '';
+      planFrame.current?.reset();
+      quadroRef.current?.invalidar();
+      secDl.current = null;
+      secLive.current = false;
+      // Contexto novo: o próximo quadro precisa mandar o tamanho de novo (WP-A1).
+      ultimoTamanho.current = { w: 0, h: 0, dpr: 0 };
+    };
+    const c = criarControladorGpu({
+      host: el,
+      preferencia,
+      lang,
+      aoLimpar: limpar,
+      aoStatus: (status) => useUi.setState({ status }),
+      aoMontar: ({ gpu, canvas }) => {
+        if (gpu) {
+          gpu.gpu.renderer.shadowMap.enabled = true;
+          gpuRef.current = gpu;
+          useUi.setState({ gpu: gpu.gpu.backend });
+        } else {
+          cpuRef.current = canvas;
+          useUi.setState({ gpu: 'cpu' });
+        }
+        setSize({ w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) });
+        setReady(true);
+        useUi.setState((s) => ({ previewTick: s.previewTick + 1 }));
+      },
+    });
+    controlador.current = c;
+    void c.iniciar();
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect();
+      setSize({ w: Math.round(r.width), h: Math.round(r.height) });
+    });
+    ro.observe(el);
+    return () => {
+      montagem.current?.cancelar();
+      ro.disconnect();
+      c.dispose();
+      controlador.current = null;
+      fantasmas.current?.dispose();
+      fantasmas.current = null;
+      clearFaceHighlight();
+    };
+  }, [lang, clearFaceHighlight]);
+
+  const safeRender = (g: { gpu: GpuContext }, scene: Parameters<GpuContext['render']>[0], camera: Parameters<GpuContext['render']>[1]): void => {
+    try { g.gpu.render(scene, camera); } catch { controlador.current?.falhouRender(); }
+  };
+
+  /** Publica os rótulos e a vista só quando mudam: a planta não re-renderiza a cada quadro (`null`: sem planta). */
+  const publish = (next: LabelOp[], vw: Viewport | null): void => {
+    if (next !== shownLabels.current) setLabels((shownLabels.current = next));
+    if (!sameView(shownView.current, vw)) setLabelView((shownView.current = vw && { ...vw }));
+  };
+
+  /**
+   * Rascunho da prévia: o `projetoDePrevia` do integrador, quando vier; senão monta a partir do clipboard.
+   * O cache evita remontar (e sortear ids novos) a cada quadro do rAF.
+   */
+  const rascunhoDaPrevia = useCallback((levelIds: readonly Id[], link: boolean): Project | null => {
+    if (projetoDePrevia) return projetoDePrevia;
+    // O controlador já calculou o rascunho antes de trocar para o 3D: usa o mesmo (e os mesmos ids do "Colar").
+    const pronta = previaPreparada();
+    if (pronta && pronta.link === link && pronta.levelIds.length === levelIds.length && pronta.levelIds.every((id, i) => id === levelIds[i])) return pronta.draft;
+    const chave = `${editor.store.version}|${levelIds.join(',')}|${link}`;
+    const guardado = previaProjeto.current;
+    if (guardado && guardado.chave === chave) return guardado.projeto;
+    const clip = transfer.clipBuffer();
+    if (!clip) return null;
+    const projeto = montarPrevia(editor.project, clip, levelIds, link);
+    previaProjeto.current = projeto ? { chave, projeto } : null;
+    return projeto;
+  }, [projetoDePrevia]);
+
+  // Montagem da vista 3D: inicia (ou reinicia, se a chave mudou) a montagem em fatias. Serve ao quadro da aba 3D e ao preparo
+  // do projeto em segundo plano, que a adianta com a planta na tela (ver `preparo3d.ts`). Devolve true se (re)começou.
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
+  const iniciarMontagem3d = useCallback((darkAgora: boolean, st: ReturnType<typeof useUi.getState>): boolean => {
+    const p = projetoDoPainel(editor.project, estiloDoPainelAgora(paneId), { kind: '3d', viewId: view3dViewIdAtivo(st) ?? undefined });
+    const vis = visibilidadeDaVista(p, st);
+    // Sombras e arestas são da vista 3D ativa (padrão ou salva; decisão 0015 §1): a chave inclui a versão do projeto.
+    const v3 = view3dOf(p);
+    // A visibilidade temporária/Reveal não muda a versão do projeto: ela precisa entrar na chave para a cena
+    // receber `hidden`/`revealed` (sem isto HH/RH mudavam o estado, mas o modelo continuava na tela).
+    // O tom por categoria (disciplina de trabalho) também muda a cena: entra na chave para o mapa novo chegar à montagem.
+    const tonsKey = Object.entries(vis.toneCategories).sort(([a], [b]) => a.localeCompare(b)).map(([c, tom]) => `${c}:${tom}`).join(',');
+    const apsKey = JSON.stringify(vis.apresentacoes);
+    const visKey = `${[...vis.hidden].sort().join(',')}|${[...vis.revealed].sort().join(',')}|${tonsKey}|${apsKey}`;
+    const key = `${editor.store.version}|${view3dViewIdAtivo(st) ?? ''}|${darkAgora}|${v3.shadows}|${v3.edges}|${v3.style}|${v3.background ?? ''}|${v3.openOpenings === true}|${v3.showLevels !== false}|${visKey}|${texturas3d.versao}`;
+    if (key === modelKey.current) return false;
+    modelKey.current = key;
+    const m = model.current;
+    // Projeto novo ou aberto: a montagem não herda os níveis do anterior (o nível "antigo" iria para a cena com a chave nova).
+    if (geracaoMontagem.current !== editor.geracaoDoProjeto) {
+      geracaoMontagem.current = editor.geracaoDoProjeto;
+      montagem.current?.cancelar();
+    }
+    // Os níveis entram em fatias (ver montagem3dProgressiva.ts): a tela não espera o projeto inteiro. Depois da
+    // primeira montagem, `atualizar` só re-resolve os níveis que a edição alcançou — e nada no tema/visibilidade.
+    montagem.current ??= criarMontagemVista3d(m, (id) => editor.resolved(id), (id) => editor.resolucaoPronta(id));
+    // Gancho de depuração (`?debug=1`): o e2e de perf espera `montados` chegar ao total de níveis. O autopreparo do
+    // bench (`?bench=orbit`, WP-A0) observa o mesmo gancho para saber a hora de soltar os 300 quadros.
+    if (typeof location !== 'undefined' && (new URLSearchParams(location.search).has('debug') || benchModo.current === 'orbit')) Object.assign(window, { __hestia3dMontagem: montagem.current });
+    montagem.current.atualizar(p, { edges: v3.edges, shadows: v3.shadows, dark: darkAgora, hidden: vis.hidden, revealed: vis.revealed, toneCategories: vis.toneCategories, apresentacoes: vis.apresentacoes }, st.levelId);
+    return true;
+  }, [paneId, visibilidadeDaVista]);
+  // Kernel Rust carregado depois da primeira montagem: o que foi desenhado sem os guarda-corpos (3D, planta, corte) é invalidado e refeito
+  // (mesmo padrão do "calculando…" das paredes). A chave do nível na cena 3D também muda (marca `gc0` -> `gc1`).
+  useEffect(
+    () =>
+      servicoGuardaCorpo().aoMudarPronto(() => {
+        modelKey.current = '';
+        planFrame.current?.reset();
+        quadroRef.current?.invalidar();
+        useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+      }),
+    [],
+  );
+  // Textura do catálogo terminou de baixar: os materiais do 3D são refeitos com ela.
+  useEffect(
+    () =>
+      texturas3d.aoMudar(() => {
+        modelKey.current = '';
+        quadroRef.current?.invalidar();
+        useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+      }),
+    [],
+  );
+  // Idem para a parede cortina: sem o kernel só o eixo aparece; quando ele chega, 3D e planta são refeitos.
+  useEffect(
+    () =>
+      servicoCortina().aoMudarPronto(() => {
+        modelKey.current = '';
+        planFrame.current?.reset();
+        quadroRef.current?.invalidar();
+        useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+      }),
+    [],
+  );
+  // Idem para o terreno: sem o kernel só a borda de reserva aparece; quando ele chega, 3D e planta são refeitos.
+  useEffect(
+    () =>
+      ligarRepinturaDoTerreno(servicoTerreno(), {
+        zerarChaveDoModelo: () => { modelKey.current = ''; },
+        reiniciarPlanta: () => planFrame.current?.reset(),
+        invalidarQuadro: () => quadroRef.current?.invalidar(),
+        pedirDesenho: () => useUi.setState((x) => ({ previewTick: x.previewTick + 1 })),
+      }),
+    [],
+  );
+  useEffect(() => {
+    registrarPreparo3d(() => {
+      iniciarMontagem3d(darkRef.current, paneState());
+      return montagem.current ? { montados: montagem.current.montados, total: montagem.current.total } : null;
+    });
+    return () => registrarPreparo3d(null);
+  }, [iniciarMontagem3d, paneState]);
+
+  // Miniatura do projeto (salvar na biblioteca): a cena 3D precisa estar montada mesmo com a planta na tela. Monta o que
+  // faltar agora e enquadra a câmera se ela nunca foi enquadrada — senão o quadro sai só com o fundo.
+  useEffect(() => {
+    registrarPreparoCena3D(() => {
+      if (!editor.project) return false;
+      iniciarMontagem3d(darkRef.current, paneState());
+      montagem.current?.montarTudo();
+      if (!montagem.current || montagem.current.montados === 0) return false;
+      if (!paneState().seen3d) {
+        model.current?.fit();
+        useUi.setState({ seen3d: true });
+      }
+      return true;
+    });
+    return () => registrarPreparoCena3D(null);
+  }, [iniciarMontagem3d, paneState]);
+
+  // ---- desenho ----
+  const renderQuadro = useCallback(() => {
+    const st = paneState();
+    const { w, h } = size;
+    if (!ready || w < 10 || h < 10 || !visibleRef.current) return;
+    // Saiu da prévia do Colar alinhado: tira os fantasmas e devolve a câmera de antes do comando.
+    if (!st.pastePreview && fantasmas.current) {
+      fantasmas.current.limpar();
+      fantasmas.current.grupo.removeFromParent();
+      previaProjeto.current = null;
+      previaRascunho.current = null;
+      limparPreviaPreparada();
+      if (!consumirManterCameraDaPrevia() && restaurarCamera(model.current.orbit, cameraAntesDaPrevia.current)) cameraAntesDaPrevia.current = null;
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dprRef.current = dpr;
+    const g = gpuRef.current;
+    const p = editor.project;
+    // Estilo visual do PRÓPRIO painel (`pane.style`) sobre o da vista (3D salva ou projeto); painel sem estilo usa a vista como está.
+    const estilo = estiloDoPainelAgora(paneId);
+    const pEstilo = projetoDoPainel(
+      p,
+      estilo,
+      st.view === '3d'
+        ? { kind: '3d', viewId: view3dViewIdAtivo(st) ?? undefined }
+        : st.view === 'section'
+          ? { kind: 'section' }
+          : { kind: 'plan', levelId: st.levelId, planId: planViewIdDe(st) },
+    );
+    const vis = visibilidadeDaVista(pEstilo, st);
+    const theme = dark ? DARK : LIGHT;
+    if (st.view === '3d') {
+      secDl.current = null;
+      secLive.current = false;
+      if (!g) return;
+      const m = model.current;
+      // Na prévia do Colar alinhado não há realce de cursor (os cliques de edição estão desligados).
+      if (st.pastePreview && st.hover) useUi.setState({ hover: null });
+      // Picking por ID buffer na GPU (R3): WebGL2 com MRT. No WebGPU (ou sem suporte) o BVH continua respondendo.
+      const picker =
+        g.gpu.backend === 'webgl2'
+          ? (pickGpu.current ??= new PickGpu3d({
+              renderer: g.gpu.renderer,
+              raiz: m.scene,
+              aoResolver: () => useUi.setState((x) => ({ previewTick: x.previewTick + 1 })),
+            }))
+          : null;
+      const pw = Math.round(w * dpr);
+      const ph = Math.round(h * dpr);
+      if (picker && (pickSize.current.w !== pw || pickSize.current.h !== ph)) {
+        picker.redimensionar(pw, ph);
+        pickSize.current = { w: pw, h: ph };
+      }
+      if (iniciarMontagem3d(dark, st)) {
+        // Prévia do Colar alinhado: a cena precisa aparecer completa no mesmo quadro, não pavimento por pavimento.
+        if (st.pastePreview && montagem.current && montagem.current.montados < p.levels.length) montagem.current.montarTudo();
+        picker?.invalidar();
+      }
+      // Montagem concluída em segundo plano (preparo do projeto, com a planta na tela): o enquadramento inicial fica para
+      // a primeira vez que a aba 3D aparece.
+      if (!st.seen3d && montagem.current && montagem.current.total > 0 && montagem.current.montados >= montagem.current.total) {
+        m.fit();
+        useUi.setState({ seen3d: true });
+      }
+      // WP-A0: cena 3D montada — é aqui (e só com `?bench=orbit`) que o bench começa. Cada passo gira a
+      // câmera com o `orbit.orbit` do arrasto e pede o próximo quadro; o resumo vai para o título da janela.
+      if (benchModo.current === 'orbit' && !bench.current && montagem.current && montagem.current.total > 0 && montagem.current.montados >= montagem.current.total) {
+        bench.current = iniciarBenchOrbita(m.orbit, (titulo) => { document.title = titulo; });
+      }
+      if (bench.current?.passo(performance.now())) useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+      // O nível selecionado no datum (clique no 3D) é aplicado à cena a cada quadro; sem mudança, não refaz nada.
+      m.selecionarNivel(p, st.selectedLevel);
+        // Realce da seleção, do elemento sob o cursor e do aviso de conflito (decisão 0044, amarelo).
+        m.eixosOrigem.definir(st.showOrigemEixos);
+        m.highlight(st.selection, st.hover, st.avisoParede ? [st.avisoParede] : []);
+        m.highlightSubelemento(p, st.subElemento);
+        if (st.facePaint.active && st.facePaint.hoverHit) {
+          const hit = st.facePaint.hoverHit;
+          const hlKey = `${editor.store.version}|${st.facePaint.mode}|${st.facePaint.layerMode}|${hit.elementId}|${hit.face}|${hit.layerIndex}`;
+          if (hlKey !== faceHighlightKeyRef.current) {
+            clearFaceHighlight();
+            faceHighlightKeyRef.current = hlKey;
+            const color = st.facePaint.mode === 'studioPick' ? 0x10b981 : 0x3b82f6;
+            const hlMesh = faceHighlightMesh(p, hit, st.facePaint.layerMode, color);
+            if (hlMesh) {
+              m.scene.add(hlMesh);
+              faceHighlightRef.current = hlMesh;
+            }
+          } else if (faceHighlightRef.current && faceHighlightRef.current.parent !== m.scene) {
+            m.scene.add(faceHighlightRef.current);
+          }
+        } else {
+          clearFaceHighlight();
+        }
+        // Prévia do Colar alinhado: fantasmas violeta do rascunho, enquadrados uma vez por rascunho.
+        const camada = (fantasmas.current ??= new CamadaFantasmas());
+        if (st.pastePreview) {
+          if (!cameraAntesDaPrevia.current) cameraAntesDaPrevia.current = guardarCamera(m.orbit);
+          const rascunho = rascunhoDaPrevia(st.pastePreview.levelIds, st.pastePreview.link);
+          if (rascunho) {
+            camada.atualizar(rascunho, p);
+            if (camada.grupo.parent !== m.scene) m.scene.add(camada.grupo);
+            if (previaRascunho.current !== rascunho) {
+              previaRascunho.current = rascunho;
+              // Enquadra a origem e os destinos: a caixa do modelo mais a dos fantasmas.
+              const caixa = camada.caixa.union(m.bounds());
+              if (!caixa.isEmpty()) m.orbit.fit(caixa);
+            }
+          } else {
+            camada.limpar();
+            camada.grupo.removeFromParent();
+          }
+        }
+      g.gpu.renderer.shadowMap.enabled = view3dOf(pEstilo).shadows;
+      ajustarTamanhoGpu(g, w, h, dpr);
+      // Animação da câmera (ViewCube, Início): avança a cada quadro e pede o próximo enquanto anima.
+      if (m.orbit.step(performance.now())) {
+        marcarInteracao();
+        useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+      }
+      // "Ir para o ponto de vista": aplica a câmera pedida no primeiro quadro depois de abrir a aba 3D.
+      const pendente = consumirCameraPendente();
+      if (pendente) aplicarCameraNaOrbita(m.orbit, pendente);
+      m.orbit.setAspect(w, h);
+      // Sombra suja (edição) e gesto de câmera ativo: o mapa novo espera o fim do gesto; a órbita desenha com o anterior.
+      const adiarSombra = view3dOf(pEstilo).shadows && interacaoAtiva();
+      m.sombra.aplicar(g.gpu.renderer, adiarSombra);
+      if (adiarSombra && m.sombra.sujo && sombraAdiada.current === null) {
+        sombraAdiada.current = setTimeout(() => {
+          sombraAdiada.current = null;
+          useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+        }, msAteLiberar() + 20);
+      }
+      const alvoGizmo = !st.pastePreview && st.selection.length === 1 ? alvoComponente3D(p, st.selection[0]!) : null;
+      gizmoComp.current?.atualizar(alvoGizmo, m.orbit.camera.position, sincronizarModoGizmo(alvoGizmo?.id ?? null));
+      const blocoAtivo = useInsercaoBloco.getState().ativo;
+      previaBlocoRef.current?.atualizar(
+        blocoAtivo ? blocoAtivo.projetoPrevia : null,
+        blocoAtivo && blocoAtivo.ultimoPonto ? blocoAtivo.rascunho : null,
+      );
+      safeRender(g, m.scene, m.orbit.camera);
+      publish(NO_LABELS, null);
+      return;
+    }
+    clearFaceHighlight();
+    // Painel inativo: câmera 2D própria do canvas, enquadrando a vista dele; o ativo usa a do controlador (como sempre).
+    const ativo = isActiveRef.current;
+    const antes = ativo ? editor.viewport() : (ownCamera.current?.v ?? null);
+    const v = ativo ? editor.ensureViewport(w, h) : ownViewport(ownCamera, st, w, h, saved2d());
+    // O tamanho do canvas mudou: as cotas (HTML) recalculam a posição com a vista nova (C07).
+    if (antes && antes !== v) useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+    const pf = (planFrame.current ??= new PlanFrame(plan.current));
+    // Vista de corte: a cena é refeita por inteiro (ver `PlanFrame`).
+    if (st.view === 'section') {
+      pf.reset(); quadroRef.current?.invalidar();
+      // Lista BASE do corte: muda só com projeto/vista/tema/seleção/hover/gráficos/anotações/extensões. Fica em `secDl`
+      // e só é reenviada quando a referência muda — prévia, inferência e alças vão para as camadas vivas, abaixo.
+      vperf?.mark('b_ini');
+      const built = buildSectionFrame(v, dark, vis.hidden, vis.revealed, vis.toneCategories, vis.apresentacoes, lang, pEstilo, st, ativo ? undefined : (ownSectionFrame.current ??= new SectionFrame()), ativo ? cotasComTextoOculto(st.dimValorEditandoKey, st.dimEditId) : undefined);
+      vperf?.mark('b_fim');
+      if (!built && secVazia.current?.bg !== theme.bg) secVazia.current = { bg: theme.bg, dl: { background: theme.bg, fills: [], strokes: [], labels: [] } };
+      const baseDl = built ?? secVazia.current!.dl;
+      // Camada viva (t,z): prévia das ferramentas, alças da abertura selecionada e a inferência (marcador/guias/tooltip).
+      // Ela não entra na lista base para o hover não reenviar a seção inteira.
+      const liveFills: PlanDrawList['fills'] = [];
+      const liveStrokes: PlanDrawList['strokes'] = [];
+      const liveLabels: PlanDrawList['labels'] = [];
+      for (const it of ativo ? editor.activeTool.preview() : []) {
+        // Linha de destaque (halo): o MESMO desenho da planta (`previewOverlay`), para o Alinhar ficar igual nas duas vistas.
+        if (it.kind === 'line' && it.halo) liveStrokes.push(...previewOverlay([it], theme, () => []).strokes);
+        else if (it.kind === 'line') liveStrokes.push({ pts: [it.a, it.b], closed: false, widthPx: 1, color: theme.ink, alpha: 1, ...(it.dashed ? { dash: [4, 3] } : {}) });
+        else if (it.kind === 'polygon') liveStrokes.push({ pts: it.ring, closed: true, widthPx: 1, color: theme.ink, alpha: 1, ...(it.dashed ? { dash: [4, 3] } : {}) });
+        else if (it.kind === 'label' && it.dimensionStyle) {
+          // Prévia de cota no corte: texto de papel com a fonte da família (sem a caixa do rótulo de interface).
+          const estilo = dimensionStyleFor(p.settings, { familyId: st.options.dimensionFamilyId ?? undefined });
+          for (const l of sectionLabelsAt([{ at: it.at, text: it.text, center: true, rotation: it.rotation, color: theme.ink, papel: { escala: editor.viewScale(st), fontMm: estilo.textHeight > 0 ? estilo.textHeight : 2.5 } }], v.zoom)) liveLabels.push(l);
+        } else if (it.kind === 'label') liveLabels.push({ at: it.at, text: it.text, tone: 'info' });
+        else if (it.kind === 'point') {
+          const r = 3 / Math.max(v.zoom, 1);
+          liveStrokes.push({ pts: [{ x: it.at.x - r, y: it.at.y }, { x: it.at.x + r, y: it.at.y }], closed: false, widthPx: 1, color: theme.select, alpha: 1 });
+          liveStrokes.push({ pts: [{ x: it.at.x, y: it.at.y - r }, { x: it.at.x, y: it.at.y + r }], closed: false, widthPx: 1, color: theme.select, alpha: 1 });
+        }
+      }
+      const secResult = st.sectionId ? editor.sectionOf(st.sectionId) : null;
+      const selectedOpening = st.selection.find((id) => secResult?.openings.some((o) => o.openingId === id));
+      if (secResult && selectedOpening) {
+        const handles = sectionOpeningHandles(secResult, selectedOpening).filter((h) => h.kind === 'sill' || h.kind === 'head');
+        const values = sectionOpeningValues(p, selectedOpening);
+        const previewZ = sectionHandlePreview.current;
+        const atOf = (h: SectionHandle): Pt => (previewZ !== null && (h.kind === 'sill' || h.kind === 'head') ? { x: h.at.x, y: previewZ } : h.at);
+        const r = 3 / Math.max(v.zoom, 1);
+        for (const h of handles) {
+          const at = atOf(h);
+          liveStrokes.push({ pts: [{ x: at.x - r, y: at.y - r }, { x: at.x + r, y: at.y - r }, { x: at.x + r, y: at.y + r }, { x: at.x - r, y: at.y + r }], closed: true, widthPx: 1, color: theme.select, alpha: 1 });
+        }
+        const sill = handles.find((h) => h.kind === 'sill');
+        const head = handles.find((h) => h.kind === 'head');
+        if (sill && head && values) {
+          const a = atOf(sill);
+          const b = atOf(head);
+          liveStrokes.push({ pts: [a, b], closed: false, widthPx: 1, color: theme.select, alpha: 0.8, dash: [3, 2] });
+          liveLabels.push({ at: { x: a.x, y: a.y }, text: t('cvv_preview_sill', { value: formatQuantity(unitsOf(p), 'length', values.sill, { lang }) }), dx: 6, dy: -8, tone: 'info' });
+          liveLabels.push({ at: { x: b.x, y: b.y }, text: t('cvv_preview_height', { value: formatQuantity(unitsOf(p), 'length', values.height, { lang }) }), dx: 6, dy: -8, tone: 'info' });
+        }
+      }
+      if (secResult && st.hover && st.hover !== st.selectedLevel) {
+        // Nível sob o cursor (antes do clique): traço leve na cor de hover, sem as alças da seleção.
+        if (secResult.levels.some((l) => l.levelId === st.hover)) {
+          const view = p.views.find((x) => x.id === st.sectionId);
+          liveStrokes.push(...sectionLevelHighlightOps(secResult, view?.levelExtents, st.hover, editor.viewScale(st), theme.selectHover, { heads: view?.levelHeads, zoom: v.zoom, style: 'hover' }));
+        }
+      }
+      // Arrasto do nível: prévia barata (só desloca realce e rótulo; o corte e a lista base não são refeitos). A cota nova sai
+      // num rótulo atualizado direto no DOM, sem passar pela lista de rótulos do React (que reconciliaria todos os rótulos do
+      // corte a cada quadro). Fora do arrasto, o rótulo some.
+      let arrastoNivel: ReturnType<typeof sectionLevelDragPreview> | null = null;
+      if (secResult && st.selectedLevel) {
+        // Nível selecionado: linha cheia, cabeça e alças das pontas na cor de seleção (na cota/extensão da prévia, se arrastando).
+        const ld = sectionLevelDrag.current;
+        const gd = sectionLevelGripDrag.current;
+        const hd = sectionLevelHeadDrag.current;
+        const view = p.views.find((x) => x.id === st.sectionId);
+        if (ld) {
+          const nome = p.levels.find((l) => l.id === ld.levelId)?.name ?? '';
+          arrastoNivel = sectionLevelDragPreview({ result: secResult, extents: view?.levelExtents, heads: view?.levelHeads, levelId: st.selectedLevel, z: ld.z, scale: editor.viewScale(st), zoom: v.zoom, color: theme.select, text: `${nome} ${formatQuantity(unitsOf(p), 'length', cotaExibida(p, ld.z), { lang })}` });
+          liveStrokes.push(...arrastoNivel.strokes);
+        } else liveStrokes.push(...sectionLevelHighlightOps(secResult, view?.levelExtents, st.selectedLevel, editor.viewScale(st), theme.select, { ...(gd?.extent ? { extentOverride: gd.extent } : {}), heads: view?.levelHeads, ...(hd ? { headOverride: hd.head ?? null } : {}), zoom: v.zoom }));
+      }
+      const chipNivel = levelChipRef.current;
+      if (chipNivel) {
+        if (arrastoNivel) {
+          const { chip } = arrastoNivel;
+          if (chipNivel.textContent !== chip.text) chipNivel.textContent = chip.text;
+          chipNivel.style.transform = levelChipTransform(v, chip.at);
+          chipNivel.style.display = 'block';
+        } else if (chipNivel.style.display !== 'none') chipNivel.style.display = 'none';
+      }
+      const dimDrag = sectionDimDrag.current;
+      if (dimDrag && st.sectionId) {
+        const cmd = sectionDimensionGripCommand(p, st.sectionId, dimDrag.grip, dimDrag.at, editor.viewScale(st));
+        const ann = sectionAnnotationsOf(p.views.find((x) => x.id === st.sectionId));
+        const r = 3 / Math.max(v.zoom, 1);
+        if (dimDrag.grip.kind === 'noteText') {
+          // Texto de anotação arrastado: mostra o bloco na posição nova (o desenho base só tem o antigo).
+          const t = ann.texts.find((x) => x.id === dimDrag.grip.id);
+          if (t) {
+            liveLabels.push({ at: { ...dimDrag.at }, text: t.text, tone: 'info', ...(t.rotation ? { rotation: t.rotation } : {}) });
+            liveStrokes.push({ pts: [{ x: dimDrag.at.x - r, y: dimDrag.at.y }, { x: dimDrag.at.x + r, y: dimDrag.at.y }], closed: false, widthPx: 1, color: theme.select, alpha: 1 });
+            liveStrokes.push({ pts: [{ x: dimDrag.at.x, y: dimDrag.at.y - r }, { x: dimDrag.at.x, y: dimDrag.at.y + r }], closed: false, widthPx: 1, color: theme.select, alpha: 1 });
+          }
+        } else {
+          const dim = ann.dimensions.find((x) => x.id === dimDrag.grip.id);
+          const patch = cmd && cmd.type === 'updateDimension' ? cmd.patch : {};
+          const next = dim ? { ...dim, ...patch } : undefined;
+          if (next && !next.angular) {
+            const style = dimensionStyleFor(p.settings, next);
+            const pts = sectionDimensionPoints(next);
+            const gd = dimensionGeometry(pts.a, pts.b, next.offset, editor.viewScale(st) / 1000, next.textHeight ?? style.textHeight, next.textAt, {
+              extensionGapMm: style.extensionGap,
+              extensionOvershootMm: style.extensionOvershoot,
+              tickHalfMm: style.tickSize / 2,
+              textGapMm: style.textGap,
+              centered: style.textPlacement === 'centered',
+              readConvention: style.readConvention,
+            });
+            for (const [a1, b1] of [gd.line, ...gd.extensions]) liveStrokes.push({ pts: [a1, b1], closed: false, widthPx: 1, color: theme.select, alpha: 0.9, dash: [4, 3] });
+            liveLabels.push({ at: gd.textAt, text: dimensionText(p, next, unitsOf(p), dimensionFormatStyle(style)), tone: 'info' });
+            // Chamada do valor na posição nova (com o cotovelo arrastado).
+            const cam = dimLeaderPath(p, { ...next, refs: undefined }, pts.a, pts.b, editor.viewScale(st));
+            if (cam) for (let i = 0; i + 1 < cam.length; i++) liveStrokes.push({ pts: [cam[i]!, cam[i + 1]!], closed: false, widthPx: 1, color: theme.select, alpha: 0.9, dash: [4, 3] });
+          }
+        }
+      }
+      const live = sectionLiveOps({ project: p, inference: ativo ? editor.activeTool.inference() : null, theme });
+      liveFills.push(...live.fills);
+      liveStrokes.push(...live.strokes);
+      liveLabels.push(...live.labels);
+      // Rótulos do desenho base no zoom corrente (mm de papel × escala → px), como o `PlanFrame` faz na planta: sem esta
+      // passagem o valor da cota chegava à camada HTML sem `fontPx` e saía no estilo de "chip" (`dim-label`), em caixa.
+      const baseLabels = baseLabelsAtZoom(baseDl.labels, v.zoom, secBaseLabels);
+      const labels = liveLabels.length > 0 ? [...baseLabels, ...liveLabels] : baseLabels;
+      const hasLive = liveFills.length > 0 || liveStrokes.length > 0;
+      if (g) {
+        ajustarTamanhoGpu(g, w, h, dpr);
+        plan.current.setViewport(v);
+        if (baseDl !== secDl.current) {
+          // A lista base mudou: `setDrawList` limpa TODAS as camadas (inclusive as vivas), que são reaplicadas no mesmo quadro.
+          plan.current.setDrawList(baseDl, v);
+          vperf?.mark('dl_fim');
+          secDl.current = baseDl;
+          secLive.current = false;
+        }
+        if (hasLive || secLive.current) {
+          plan.current.setSlot('fillsLive', liveFills, [], v);
+          plan.current.setSlot('strokesLive', [], liveStrokes, v);
+          secLive.current = hasLive;
+        }
+        safeRender(g, plan.current.scene, plan.current.camera);
+        vperf?.mark('r_fim');
+      } else if (cpuRef.current) {
+        // Sem GPU, o Canvas2D recebe base + viva juntas numa lista só.
+        drawPlanOnCanvas(cpuRef.current, { ...baseDl, fills: [...baseDl.fills, ...liveFills], strokes: [...baseDl.strokes, ...liveStrokes], labels }, v, dpr);
+      }
+      publish(labels, v);
+      labelLayer.current?.syncView(v);
+      return;
+    }
+    secDl.current = null;
+    secLive.current = false;
+    if (levelChipRef.current && levelChipRef.current.style.display !== 'none') levelChipRef.current.style.display = 'none';
+    // Planta: pan e zoom mudam a câmera; geometria, sobreposição e grade só são refeitas quando a chave muda (PlanFrame).
+    const quadro = (quadroRef.current ??= new QuadroPlanta({ provisorios: editor.provisorios, resolverReferencia: (id) => editor.resolved(id, false), pendente: (id) => editor.fluxo.pendente(id), pedirQuadro: () => useUi.setState((x) => ({ previewTick: x.previewTick + 1 })) }));
+    // Grade visível quando o botão de grade está ligado ou quando a captura por grade está ativa (o que se captura, se vê).
+    const gridOn = st.showGrid || (st.options.snap?.enabled !== false && !!st.options.snap?.grid);
+    const areaPlan = st.planKind === 'area' && st.areaPlanId ? (p.areaPlans ?? []).find((x) => x.id === st.areaPlanId) : undefined;
+    const visKey = `${[...vis.hidden].sort().join(',')}|${[...vis.revealed].sort().join(',')}|${[...vis.halftone].sort().join(',')}|${JSON.stringify(vis.apresentacoes)}`;
+    // Cota com o campo de valor aberto: a planta não desenha o texto dela (o campo mostra por cima). Só o painel ativo tem
+    // o campo; o inativo mostra a mesma cota com o texto. Entra na chave.
+    const textoCotaOculto = isActiveRef.current ? cotasComTextoOculto(st.dimValorEditandoKey, st.dimEditId) : new Set<Id>();
+    const textoCotaKey = [...textoCotaOculto].sort().join(',');
+    const blocoPlan = useInsercaoBloco.getState().ativo;
+    const previasBloco = blocoPlan && blocoPlan.ultimoPonto
+      ? pegadaDoComponente(blocoPlan.projetoPrevia, blocoPlan.rascunho)
+          .map((poly) => poly[0])
+          .filter((ring): ring is NonNullable<typeof ring> => Boolean(ring && ring.length >= 3))
+          .map((ring) => ({ kind: 'polygon' as const, ring, dashed: true }))
+      : [];
+    const blocoPlanKey = blocoPlan && blocoPlan.ultimoPonto
+      ? `${blocoPlan.familiaId}:${blocoPlan.rascunho.x}:${blocoPlan.rascunho.y}:${blocoPlan.rascunho.rotation}`
+      : '';
+    const extra = quadro.desenhar({ quadro: pf, cena: g ? plan.current : null, v, tema: theme, nivel: st.levelId, versao: editor.store.version, contexto: [dark, !!g, v.zoom, st.showOrigemEixos, st.showUnderlay, st.underlayLevel, st.showRoofProjection, st.mapaCorteAterro, gridOn, st.gridStep, st.planKind, planViewIdDe(st) ?? '', areaPlan ? JSON.stringify(areaPlan) : '', st.tagDrag ? st.tagDrag.roomId : '', visKey, JSON.stringify(estilo), blocoPlanKey, textoCotaKey].join('|'), atualizar: () => { const estado = { project: pEstilo, version: editor.store.version, levelId: st.levelId, v, theme, dark, gpu: !!g, showGrid: gridOn, showUnderlay: st.showUnderlay, underlayLevel: st.underlayLevel, showRoofProjection: st.showRoofProjection, roofPlanMode: st.planKind === 'roof', areaPlan, planId: planViewIdDe(st), tagGhost: st.tagDrag ? { roomId: st.tagDrag.roomId, at: st.tagDrag.at } : undefined, thinLines: thinLinesOn(pEstilo, { levelId: st.levelId, planId: planViewIdDe(st) }), selection: st.selection, hover: st.hover, aviso: st.avisoParede, preview: previasBloco.length ? [...(ativo ? editor.activeTool.preview() : []), ...previasBloco] : ativo ? editor.activeTool.preview() : [], inference: ativo ? editor.activeTool.inference() : null, resolve: quadro.resolver, sketch, hidden: vis.hidden, halftone: vis.halftone, revealed: vis.revealed, apresentacoes: vis.apresentacoes, lang, subelemento: st.subElemento, textoCotaOculto }; return comEixosDaOrigem(comEdicaoDoTerreno(planFrameUpdateOf(estado), { project: pEstilo, levelId: st.levelId, v, theme, dark, hidden: vis.hidden }, ativo ? edicaoParaAVista(st, editor.activeTool, v) : null), st.showOrigemEixos, v); } });
+    if (g) {
+      ajustarTamanhoGpu(g, w, h, dpr);
+      plan.current.setViewport(v);
+      safeRender(g, plan.current.scene, plan.current.camera);
+    } else if (cpuRef.current) drawPlanOnCanvas(cpuRef.current, QuadroPlanta.comProvisorio(pf.drawList(theme), extra), v, dpr);
+    publish(pf.labels, v);
+    // Alinha a camada HTML de texto no mesmo requestAnimationFrame do canvas da planta.
+    // Isso evita o atraso de um render React entre a câmera e o texto da cota durante pan/zoom.
+    labelLayer.current?.syncView(v);
+  }, [size, ready, dark, sketch, paneId, rascunhoDaPrevia, iniciarMontagem3d, ajustarTamanhoGpu, visibilidadeDaVista, t, lang, paneState, isActiveRef, ownCamera, saved2d, clearFaceHighlight]);
+
+  // Um quadro do rAF: o trabalho de CPU é medido do começo ao fim do desenho; com `?perf=1`, os contadores agrupam
+  // draw calls/upload/rebuilds entre estes dois pontos. Sem perf, os métodos são no-op.
+  const render = useCallback(() => medirQuadro(renderQuadro), [renderQuadro]);
+
+  // Qualquer mudança do estado agenda um quadro; o quadro decide o que refazer (ver PlanFrame).
+  useEffect(() => {
+    const sched = (): void => { cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(render); };
+    sched();
+    const off = useUi.subscribe(sched);
+    const offPanes = usePanes.subscribe(sched);
+    return () => { off(); offPanes(); cancelAnimationFrame(frame.current); };
+  }, [render, visible]);
+
+  // Entrou na prévia do Colar alinhado: o realce do cursor não fica preso ao elemento de antes.
+  useEffect(() => {
+    if (previewState && paneState().hover) useUi.setState({ hover: null });
+  }, [previewState, paneState]);
+
+  // ---- ponteiro ----
+  const pointers = useRef(new Map<number, Pt>());
+  /** `pick`: o ponteiro foi o botão esquerdo sem Espaço, então um clique sem arrasto na vista 3D escolhe um elemento (Shift pode ser pan). */
+  /** `shiftPending`: Shift com ferramenta de desenho na planta; sem arrasto é clique com shift (trava ortogonal), com arrasto vira pan. */
+  const drag = useRef<{ mode: 'tool' | 'pan' | 'orbit' | 'marquee' | 'componente' | 'gizmo' | 'none'; start: Pt; last: Pt; moved: boolean; pick: boolean; shiftPending?: boolean }>({ mode: 'none', start: { x: 0, y: 0 }, last: { x: 0, y: 0 }, moved: false, pick: false });
+  // ---- gesto coalescido (WP-A1): os deltas do ponteiro viram UM orbit/pan e UM `previewTick` por quadro ----
+  /** Órbita: acumula os deslocamentos e aplica a soma no quadro (nunca um `orbit()` por evento). */
+  const orbitaRaf = useRef<CoalescedorDeDeltas | null>(null);
+  /** Pan da 3D: idem, com o `pan()` da órbita. */
+  const pan3dRaf = useRef<CoalescedorDeDeltas | null>(null);
+  /** Pedido de redesenho adiado: arrasto de componente/gizmo e pinça já aplicam a geometria por evento. */
+  const pedidoDoGesto = useRef<PedidoDeQuadro | null>(null);
+  const redesenharGesto = (): void => { useUi.setState((x) => ({ previewTick: x.previewTick + 1 })); };
+  const coalescedorDaOrbita = (): CoalescedorDeDeltas =>
+    (orbitaRaf.current ??= criarCoalescedorDeDeltas((dx, dy) => model.current.orbit.orbit(dx, dy), AGENDADOR_RAF, redesenharGesto));
+  const coalescedorDoPan3d = (): CoalescedorDeDeltas =>
+    (pan3dRaf.current ??= criarCoalescedorDeDeltas((dx, dy) => model.current.orbit.pan(dx, dy), AGENDADOR_RAF, redesenharGesto));
+  const pedirQuadroDoGesto = (): void => { (pedidoDoGesto.current ??= criarPedidoDeQuadro(AGENDADOR_RAF, redesenharGesto)).pedir(); };
+  /** Fim (ou cancelamento) do gesto: aplica o que faltava e cancela pedidos que ainda não rodaram. */
+  const soltarGestoCoalescido = (): void => {
+    orbitaRaf.current?.soltar();
+    pan3dRaf.current?.soltar();
+    pedidoDoGesto.current?.soltar();
+  };
+  /** Arrasto de componente armado no `down` da vista 3D (F3-arrasto3d). */
+  const arrastoComp = useRef<ArrastoComponente3D | null>(null);
+  /** Arrasto de alça do gizmo 3D do componente selecionado. */
+  const gizmoDrag = useRef<ArrastoGizmo3D | null>(null);
+  /** Retângulo da caixa de seleção do corte (DOM, atualizado sem re-render enquanto o botão está preso). */
+  const caixaRef = useRef<HTMLDivElement>(null);
+  const mostrarCaixa = (a: Pt, b: Pt): void => {
+    const el = caixaRef.current;
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.left = `${Math.min(a.x, b.x)}px`;
+    el.style.top = `${Math.min(a.y, b.y)}px`;
+    el.style.width = `${Math.abs(b.x - a.x)}px`;
+    el.style.height = `${Math.abs(b.y - a.y)}px`;
+    // Janela (esquerda→direita) sólida; cruzamento (direita→esquerda) tracejada, como na planta.
+    // Igual à caixa da planta (`previewOverlay`, polígono do Selecionar): preenchimento de 14% na cor de destaque, borda de
+    // 1,5 px, tracejada no cruzamento (direita para a esquerda). O --accent-soft é opaco e escondia o modelo.
+    el.style.borderStyle = b.x >= a.x ? 'solid' : 'dashed';
+  };
+  const ocultarCaixa = (): void => { if (caixaRef.current) caixaRef.current.style.display = 'none'; };
+  /** Aplica a caixa do corte: converte as pontas para (t,z) e troca (ou soma, com Shift/Ctrl) a seleção. */
+  const aplicarCaixaDoCorte = (a: Pt, b: Pt, somar: boolean): void => {
+    const v = editor.viewport();
+    const st = paneState();
+    const result = st.sectionId ? editor.sectionOf(st.sectionId) : null;
+    if (!v || !result) return;
+    const wa = screenToWorld(v, a);
+    const wb = screenToWorld(v, b);
+    const view = st.sectionId ? editor.project.views.find((x) => x.id === st.sectionId) : undefined;
+    const vis = visibilidadeDaVista(editor.project, st);
+    const hidden = vis.hidden;
+    const ids = [
+      ...idsNaCaixaDoCorte(result, wa, wb, hidden, editor.project),
+      // Guarda-corpo é desenhado pelo kernel, fora do resultado do corte: entra pela mesma caixa.
+      ...guardaCorposNaCaixaDoCorteDoProjeto(editor.project, result, wa, wb, hidden),
+      // Massa também é do kernel (consulta 143), fora do resultado do corte: mesma caixa.
+      ...massasNaCaixaDoCorteDoProjeto(editor.project, result, wa, wb, hidden),
+      // Terreno: as linhas do kernel (solo cortado, perfil existente e silhueta), com a mesma regra de janela e cruzamento.
+      ...terrenosNaCaixaDoCorteDoProjeto(editor.project, result, wa, wb, hidden, v.zoom),
+      // Cotas e demais anotações do corte entram com a mesma regra janela×cruzamento.
+      ...anotacoesNaCaixaDoCorte(sectionAnnotationsOf(view), wa, wb, editor.viewScale()),
+    ].filter((id) => !vis.bloqueados.has(id));
+    useUi.setState({ selection: selecaoComCaixa(st.selection, ids, somar), selectedLevel: null });
+  };
+  /** Caixa da seleção na 3D (arrasto com Selecionar): pontas da tela viram NDC, como `elementAt3d`; janela ou cruzamento pelo sentido. */
+  const aplicarCaixaDa3d = (a: Pt, b: Pt, somar: boolean): void => {
+    const r = host.current!.getBoundingClientRect();
+    const ndc = (p: Pt): Pt => ({ x: (p.x / r.width) * 2 - 1, y: 1 - (p.y / r.height) * 2 });
+    const na = ndc(a);
+    const nb = ndc(b);
+    const bloqueados = visibilityOf(editor.project, paneState()).bloqueados;
+    const ids = idsNaCaixaDaTela(model.current.scene, model.current.orbit.camera, { x0: na.x, y0: na.y, x1: nb.x, y1: nb.y }, modoDaCaixa(a, b)).filter((id) => !bloqueados.has(id));
+    useUi.setState((st) => ({ selection: selecaoComCaixa(st.selection, ids, somar), selectedLevel: null }));
+  };
+  const gesture = useRef<{ dist: number; mid: Pt } | null>(null);
+  const spaceDown = useRef(false);
+  /** Botão direito pressionado: solto sem arrasto (mais de 4 px) abre o menu de contexto. */
+  const rightPress = useRef<{ start: Pt; moved: boolean } | null>(null);
+  /** Alça de abertura sendo arrastada no corte e a cota provisória do arraste. */
+  const sectionHandleDrag = useRef<{ handle: SectionHandle } | null>(null);
+  const sectionHandlePreview = useRef<number | null>(null);
+  /** Alça de cota do corte em arraste e o ponto atual (prévia ao vivo; só grava ao soltar). */
+  const sectionDimDrag = useRef<{ grip: SectionDimensionGrip; at: Pt; start: Pt } | null>(null);
+  /** Linha de nível do corte em arraste vertical (cota de partida, y de partida no desenho e cota da prévia; só grava ao soltar). */
+  const levelChipRef = useRef<HTMLSpanElement>(null);
+  const sectionLevelDrag = useRef<{ levelId: Id; startZ: number; startY: number; z: number; start: Pt } | null>(null);
+  /** Ponta da linha de nível em arraste (extensão da prévia; só grava ao soltar). */
+  /** Bolinha da cabeça do nível em arraste (ponto de partida no desenho, cabeça de partida e cabeça da prévia; só grava ao soltar). */
+  const sectionLevelHeadDrag = useRef<{ levelId: Id; from: Pt; startHead: SectionLevelHead | undefined; head: SectionLevelHead | undefined; start: Pt } | null>(null);
+  const sectionLevelGripDrag = useRef<{ levelId: Id; grip: 'min' | 'max'; extent: SectionLevelExtent | null; start: Pt } | null>(null);
+  /** Último clique sem arrasto da Selecionar, para o duplo clique em cota. */
+  const ultimoCliqueSel = useRef<CliqueAnterior | null>(null);
+  /** Down adiado até a vista existir (D1): `load`/`newProject` limpam o mapa de viewports até o quadro seguinte. */
+  const downAdiado = useRef<DownAdiado | null>(null);
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') {
+        spaceDown.current = true;
+        if (useInsercaoBloco.getState().ativo) {
+          girarInsercaoBloco(-Math.PI / 2);
+          e.preventDefault();
+          return;
+        }
+      }
+      if (e.key === 'Escape' && useInsercaoBloco.getState().ativo) {
+        cancelarInsercaoBloco();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      // Esc durante o arrasto de alça do gizmo desfaz a sessão.
+      if (e.key === 'Escape' && gizmoDrag.current) {
+        if (gizmoDrag.current.aplicou) editor.store.undo();
+        gizmoDrag.current = null;
+        const p = drag.current.last;
+        drag.current = { mode: 'none', start: p, last: p, moved: false, pick: false };
+        useUi.setState((st) => ({ previewTick: st.previewTick + 1, status: '' }));
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      // Esc durante o arrasto de componente desfaz a sessão antes de qualquer atalho da planta/3D.
+      const encerrar = (): void => {
+        arrastoComp.current = null;
+        const p = drag.current.last;
+        drag.current = { mode: 'none', start: p, last: p, moved: false, pick: false };
+        useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      };
+      if (cancelarArrastoComEsc(e, arrastoComp.current, encerrar)) return;
+      if (e.key === 'Escape' && (sectionDimDrag.current || sectionLevelDrag.current || sectionLevelGripDrag.current || sectionLevelHeadDrag.current)) { sectionDimDrag.current = null; sectionLevelDrag.current = null; sectionLevelGripDrag.current = null; sectionLevelHeadDrag.current = null; useUi.setState((st) => ({ previewTick: st.previewTick + 1 })); }
+    };
+    const up = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') spaceDown.current = false;
+    };
+    // Alt-tab com Espaço pressionado perde o keyup: sem o reset, todo clique esquerdo viraria pan para sempre (D3).
+    const soltar = (): void => { spaceDown.current = false; };
+    const visibilidade = (): void => { if (document.hidden) spaceDown.current = false; };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', soltar);
+    document.addEventListener('visibilitychange', visibilidade);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', soltar);
+      document.removeEventListener('visibilitychange', visibilidade);
+    };
+  }, []);
+
+  // Desmontou com um `down` adiado (D1): cancela o quadro pendente para não entregar ponteiro a um canvas que sumiu.
+  useEffect(() => () => {
+    const a = downAdiado.current;
+    if (a) cancelAnimationFrame(a.frame);
+    downAdiado.current = null;
+  }, []);
+
+  // Atalhos de visibilidade no 3D/corte também passam por aqui, em captura: o App ignora teclas quando o foco está
+  // num <select> ou quando a caixa de texto está aberta, e isso deixava HH/HR/EH sem efeito justamente depois de usar
+  // a barra de controle da vista. Só as primeiras teclas das sequências são interceptadas; o restante segue normal.
+  useEffect(() => {
+    const atalhoDeVisibilidade = (e: KeyboardEvent): void => {
+      if (!isActiveRef.current) return;
+      const st = paneState();
+      if (st.view !== '3d' && st.view !== 'section' && !(useInsercaoBloco.getState().ativo && (e.key === 'r' || e.key === 'R'))) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const alvo = e.target as HTMLElement | null;
+      if ((st.view === '3d' || st.view === 'plan') && (e.key === 'r' || e.key === 'R')) {
+        if (useFamilia.getState().aberta) return;
+        if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT')) return;
+        const delta = e.shiftKey ? Math.PI / 2 : -Math.PI / 2;
+        if (useInsercaoBloco.getState().ativo) {
+          girarInsercaoBloco(delta);
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (arrastoComp.current) {
+          girarArrasto3d(arrastoComp.current, delta);
+          useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (!st.pastePreview && st.selection.length > 0 && girarComponentesSelecionados(editor.project, st.selection, delta)) {
+          useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+      }
+      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA')) return;
+      if (!/^[herv0-9]$/i.test(e.key)) return;
+      if (editor.key(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener('keydown', atalhoDeVisibilidade, true);
+    return () => window.removeEventListener('keydown', atalhoDeVisibilidade, true);
+  }, [isActiveRef, paneState]);
+
+  const local = (e: { clientX: number; clientY: number }): Pt => {
+    const r = host.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  /** Ponto do plano (m) da superfície 3D sob o cursor; null se o raio não atinge o modelo. */
+  const pick3dAt = (s: Pt): Pt | null => {
+    const r = host.current!.getBoundingClientRect();
+    return pickModelPoint(model.current.scene, model.current.orbit.camera, { x: (s.x / r.width) * 2 - 1, y: 1 - (s.y / r.height) * 2 }, pickGpu.current ?? undefined);
+  };
+  /** Elemento (parede, abertura, piso, laje, telhado, escada) sob o cursor na vista 3D; null no vazio (decisão 0016). */
+  const elementBrutoAt3d = (s: Pt) => {
+    const r = host.current!.getBoundingClientRect();
+    return pickElement(model.current.scene, model.current.orbit.camera, { x: (s.x / r.width) * 2 - 1, y: 1 - (s.y / r.height) * 2 }, pickGpu.current ?? undefined);
+  };
+  /** A esquadria virtual da parede cortina (ADR 0056 §7.6) conta como a própria parede para quem só entende elementos do projeto (hover, menu, ferramentas). */
+  const comoElementoDoProjeto = <T extends { id: string } | null>(el: T): T => (el && lerIdEsquadriaCortina(el.id) ? { ...el, id: idDoProjetoDoPick(el.id) } : el);
+  const elementAt3d = (s: Pt) => comoElementoDoProjeto(elementBrutoAt3d(s));
+  /** Elemento sob o cursor que pode ser alvo na vista (o bloqueado por disciplina continua desenhado, mas não é alvo). */
+  const elementoSelecionavel3d = (s: Pt) => {
+    const el = elementAt3d(s);
+    return el && !editor.bloqueadoNaVista(el.id) ? el : null;
+  };
+  /** Ponto (x, y) da parede sob o cursor na vista 3D, para encaixe preciso ao arrastar sobre paredes. */
+  const paredeSobCursor3d = (s: Pt): { x: number; y: number } | undefined => {
+    const hit = elementoSelecionavel3d(s);
+    if (hit?.kind === 'wall') return { x: hit.point.x, y: hit.point.y };
+    return undefined;
+  };
+  /**
+   * Realce ao passar o cursor sobre o 3D. Um raio por quadro (não por evento de ponteiro): o último ponto ganha.
+   */
+  const hover3d = useRef<{ at: Pt | null; frame: number; gizmo: AlcaGizmoComponente | null }>({ at: null, frame: 0, gizmo: null });
+  const DICA_GIZMO: Record<AlcaGizmoComponente, string> = {
+    mover_xy: 'Move freely on floor/wall · R rotates · Alt free',
+    mover_x: 'Slide sideways (Shift for 1 mm precision)',
+    mover_y: 'Slide front/back (Shift for 1 mm precision)',
+    girar: 'Drag the ring to rotate (15° · Alt free · click rotates 90°)',
+    dim_L: 'Width (W): drag to adjust or click to type mm',
+    dim_P: 'Depth (D): drag to adjust or click to type mm',
+    dim_A: 'Height (H): drag to adjust or click to type mm',
+  };
+  const pickHover3d = (s: Pt): void => {
+    hover3d.current.at = s;
+    if (hover3d.current.frame) return;
+    hover3d.current.frame = requestAnimationFrame(() => {
+      hover3d.current.frame = 0;
+      const at = hover3d.current.at;
+      const stNow = paneState();
+      if (!at || stNow.view !== '3d') return;
+      if (stNow.facePaint.active) {
+        const r = host.current?.getBoundingClientRect();
+        if (!r || r.width <= 0 || r.height <= 0) return;
+        const ndc = { x: (at.x / r.width) * 2 - 1, y: 1 - (at.y / r.height) * 2 };
+        const hit = pickFace(model.current.scene, model.current.orbit.camera, ndc, editor.project);
+        const prev = stNow.facePaint.hoverHit;
+        const sameHit = prev === hit || (prev !== null && hit !== null && prev.elementId === hit.elementId && prev.face === hit.face && prev.layerIndex === hit.layerIndex);
+        if (!sameHit || stNow.hover !== null) {
+          useUi.setState((u) => ({
+            hover: null,
+            facePaint: sameHit ? u.facePaint : { ...u.facePaint, hoverHit: hit },
+          }));
+        }
+        return;
+      }
+      const r = host.current?.getBoundingClientRect();
+      const hitGizmo = r ? (gizmoComp.current?.pick(model.current.orbit.camera, ndcDoPonto(at, r)) ?? null) : null;
+      const alca = hitGizmo?.alca ?? null;
+      const mudouGizmo = gizmoComp.current?.definirHover(alca) ?? false;
+      if (hover3d.current.gizmo !== alca) {
+        hover3d.current.gizmo = alca;
+        if (alca) useUi.setState((st) => ({ status: DICA_GIZMO[alca], previewTick: st.previewTick + 1 }));
+        else useUi.setState((st) => ({ status: useModoGizmo.getState().id !== null ? { key: chaveDicaGizmo(useModoGizmo.getState().modo) } : '', previewTick: st.previewTick + 1 }));
+      } else if (mudouGizmo) {
+        useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      }
+      if (alca) {
+        if (useUi.getState().hover !== null) useUi.setState({ hover: null });
+        return;
+      }
+      const id = elementoSelecionavel3d(at)?.id ?? null;
+      if (stNow.hover !== id) useUi.setState({ hover: id });
+    });
+  };
+  const modsDe = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): Mods => ({
+    shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey,
+  });
+  /** `info` a partir de ponto e modificadores já capturados (o `down` adiado sai depois do evento original). */
+  // Ferramenta que declara `hover3d` (Porta na cortina) recebe, na 3D, o ponto e a altura da superfície sob o cursor.
+  const infoDe = (s: Pt, m: Mods) => {
+    if (paneState().view === '3d' && editor.activeTool.hover3d) {
+      const el = elementoSelecionavel3d(s);
+      return { raw: el ? { x: el.point.x, y: el.point.y } : { x: 0, y: 0 }, ...m, hit3d: el?.id ?? null, hitZ: el?.point.z };
+    }
+    return { raw: screenToWorld(editor.viewport() as Viewport, s), ...m };
+  };
+  const info = (e: RPointerEvent, s: Pt) => infoDe(s, modsDe(e));
+
+  const cancelarDownAdiado = (): void => {
+    const a = downAdiado.current;
+    if (!a) return;
+    cancelAnimationFrame(a.frame);
+    downAdiado.current = null;
+  };
+
+  /**
+   * Entrega o `down` adiado assim que a vista existe (D1). A sequência sai na ordem da ferramenta — down → (drag) →
+   * up → click — e só uma vez: quem decide é a máquina pura em `cliqueAdiado.ts`.
+   */
+  const tentarEntregarDownAdiado = (): void => {
+    const a = downAdiado.current;
+    if (!a) return;
+    const r = decidirCliqueAdiado(a.estado, { tipo: 'quadro', vistaPronta: editor.viewport() !== null });
+    a.estado = r.estado;
+    if (r.acao === 'abandonar') {
+      downAdiado.current = null;
+      drag.current = { mode: 'none', start: a.ponto, last: a.ponto, moved: false, pick: false };
+      return;
+    }
+    if (r.acao === 'nenhuma') { a.frame = requestAnimationFrame(tentarEntregarDownAdiado); return; }
+    downAdiado.current = null;
+    editor.pointer('down', infoDe(a.ponto, a.mods));
+    if (r.acao !== 'entregar-solto' || !a.soltura) return;
+    // O `up` chegou durante a espera: fecha o gesto agora, sem segundo `down` e sem click quando houve arrasto.
+    const fim = infoDe(a.soltura.ponto, a.soltura.mods);
+    if (drag.current.moved) editor.pointer('drag', fim);
+    for (const ev of eventosDeSolta(drag.current.moved)) editor.pointer(ev, fim);
+    drag.current = { mode: 'none', start: a.soltura.ponto, last: a.soltura.ponto, moved: false, pick: false };
+  };
+
+  /** Arma o `down` adiado: guarda o ponto/modificadores e tenta de novo a cada quadro (ver `MAX_TENTATIVAS_VISTA`). */
+  const adiarDown = (e: RPointerEvent, s: Pt): void => {
+    cancelarDownAdiado();
+    downAdiado.current = { estado: cliqueAdiadoInicial(), ponto: s, mods: modsDe(e), frame: requestAnimationFrame(tentarEntregarDownAdiado), soltura: null };
+  };
+
+  const onDown = (e: RPointerEvent): void => {
+    if (ponteiroEmControle(e.target)) return;
+    // Painel inativo: o clique só o ativa; a ferramenta não roda neste mesmo clique.
+    if (!isActiveRef.current) { if (pane.paneId !== undefined) onActivate?.(pane.paneId); return; }
+    host.current?.setPointerCapture(e.pointerId);
+    const s = local(e);
+    pointers.current.set(e.pointerId, s);
+    // Um novo `down` encerra qualquer adiamento anterior (ex.: segundo dedo): o gesto pendente não entrega mais nada.
+    cancelarDownAdiado();
+    const view = paneState().view;
+    // Prévia do Colar alinhado: os cliques de edição são ignorados; orbitar, pan e zoom continuam.
+    const emPrevia = paneState().pastePreview !== null;
+    // Com a cota ou o input do gizmo aberto, um clique fora do input aplica e fecha (o input não propaga o pointerdown).
+    if (cotaRef.current?.fecharSeAberto()) return;
+    if (gizmoInputRef.current?.fecharSeAberto()) return;
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()] as [Pt, Pt];
+      gesture.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+      drag.current.mode = 'none';
+      return;
+    }
+    const isMiddleBtn = e.button === 1;
+    const isOrbitReq = (isMiddleBtn && e.shiftKey) || (e.button === 0 && e.altKey);
+    // Na planta, Shift com a Selecionar é da seleção (soma e janela), inclusive no Selecionar do esboço do perímetro. Com
+    // ferramenta de desenho, Shift sem arrasto trava ortogonal (vai à ferramenta com shift); só vira pan se o ponteiro se
+    // mover (onMove). Na vista de corte, Shift arrasta a vista.
+    const { shiftDesenho: shiftDraw, shiftPan } = gestosComShift({
+      view, botao: e.button, shift: e.shiftKey, espaco: spaceDown.current,
+      ferramenta: editor.activeTool.id, selecionandoNoEsboco: editor.perimetro.selecionandoLinhas(),
+    });
+    const isPanReq = (isMiddleBtn && !e.shiftKey) || (e.button === 0 && (spaceDown.current || shiftPan));
+    if (e.button === 2) {
+      if (useInsercaoBloco.getState().ativo) { cancelarInsercaoBloco(); return; }
+      if (emPrevia) return;
+      rightPress.current = { start: s, moved: false };
+      return;
+    }
+    const insercaoAtiva = useInsercaoBloco.getState().ativo;
+    if (insercaoAtiva && insercaoAtiva.origem === 'clique' && e.button === 0 && !spaceDown.current && !e.altKey && (view === '3d' || view === 'plan')) {
+      if (view === '3d') {
+        const rect = host.current!.getBoundingClientRect();
+        const cam = model.current.orbit.camera;
+        const parede = paredeSobCursor3d(s);
+        const piso = pontoNoPlanoHorizontal(cam, ndcDoPonto(s, rect), levelElevation(editor.project, useUi.getState().levelId));
+        const ponto = parede ?? piso;
+        if (ponto) moverInsercaoBloco(ponto, { semEncaixe: e.altKey, ...(parede ? { pontoNaParede: parede } : {}), cameraPos: { x: cam.position.x, y: cam.position.y } });
+      } else {
+        const v = editor.viewport();
+        if (v) moverInsercaoBloco(screenToWorld(v, s), { semEncaixe: e.altKey });
+      }
+      confirmarInsercaoBloco(e.shiftKey);
+      drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+      return;
+    }
+    if (view === '3d') {
+      // Clique na etiqueta/linha de cota: abre o editor ali mesmo, sem começar a órbita.
+      if (!emPrevia && !paneState().facePaint.active && e.button === 0 && !spaceDown.current && !e.altKey) {
+        const r = host.current!.getBoundingClientRect();
+        const ndc = ndcDoPonto(s, r);
+        const dim = pickDimension(model.current.scene, model.current.orbit.camera, ndc);
+        if (dim) {
+          cotaRef.current?.abrir(dim, { width: r.width, height: r.height });
+          drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+          return;
+        }
+        // Alças do gizmo 3D do componente selecionado (mover, rotação ou dimensões L/A/P) têm prioridade sobre o arrasto no piso.
+        const hitGizmo = gizmoComp.current?.pick(model.current.orbit.camera, ndc) ?? null;
+        if (hitGizmo) {
+          const stNow = useUi.getState();
+          const alvo = stNow.selection.length === 1 ? alvoComponente3D(editor.project, stNow.selection[0]!) : null;
+          if (alvo) {
+            if (hitGizmo.alca === 'mover_xy') {
+              const armado = armarArrastoNoPonto(editor.project, alvo.id, model.current.orbit.camera, s, r, stNow.selection, hitGizmo.pontoMundo.z);
+              if (armado) {
+                arrastoComp.current = armado;
+                drag.current = { mode: 'componente', start: s, last: s, moved: false, pick: false };
+                if (stNow.hover) useUi.setState({ hover: null });
+                useUi.setState({ status: DRAG_STATUS_COMPONENTE });
+                return;
+              }
+            } else {
+              const alca = hitGizmo.alca;
+              const eixo = alca === 'girar' ? { x: 0, y: 0, z: 1 } : eixoDoGizmo(alvo, alca);
+              let pontoInicio: { x: number; y: number; z: number } = hitGizmo.pontoMundo;
+              if (alca === 'girar') {
+                const pt = pontoNoPlanoHorizontal(model.current.orbit.camera, ndc, alvo.z);
+                pontoInicio = pt ? { x: pt.x, y: pt.y, z: alvo.z } : { ...hitGizmo.pontoMundo, z: alvo.z };
+              } else {
+                const pt = pontoNoMelhorPlanoDoEixo(model.current.orbit.camera, ndc, hitGizmo.pontoMundo, eixo);
+                if (pt) pontoInicio = pt;
+              }
+              const paramKey = alca === 'dim_L' ? 'L' : alca === 'dim_A' ? 'A' : alca === 'dim_P' ? 'P' : null;
+              const medidaInicialMm =
+                paramKey === null
+                  ? 0
+                  : (hitGizmo.valorAtualMm ?? (paramKey === 'L' ? alvo.Lmm : paramKey === 'A' ? alvo.Amm : alvo.Pmm));
+              if (medidaInicialMm !== undefined) {
+                gizmoDrag.current = {
+                  alvo,
+                  alca,
+                  eixo,
+                  posInicial: { x: alvo.x, y: alvo.y },
+                  pontoInicio,
+                  rotacaoInicial: alvo.rotation,
+                  medidaInicialMm,
+                  sessao: {},
+                  aplicou: false,
+                  hitGizmo,
+                };
+                drag.current = { mode: 'gizmo', start: s, last: s, moved: false, pick: false };
+                if (stNow.hover) useUi.setState({ hover: null });
+                return;
+              }
+            }
+          }
+        }
+      }
+      // Pressionar sobre um componente arma o arrasto na altura clicada; antes do limiar, soltar ainda é o clique de sempre.
+      if (e.button === 0 && !spaceDown.current && !e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && !emPrevia) {
+        const hit = elementoSelecionavel3d(s);
+        const armado = hit && armarArrastoNoPonto(editor.project, hit.id, model.current.orbit.camera, s, host.current!.getBoundingClientRect(), useUi.getState().selection, hit.point.z);
+        if (armado) {
+          arrastoComp.current = armado;
+          drag.current = { mode: 'componente', start: s, last: s, moved: false, pick: true };
+          if (useUi.getState().hover) useUi.setState({ hover: null });
+          useUi.setState({ status: DRAG_STATUS_COMPONENTE });
+          return;
+        }
+      }
+      // Selecionar + botão esquerdo sem Alt nem Espaço: o arrasto desenha a caixa de seleção (janela ou cruzamento) em vez
+      // de orbitar. Alt+esquerdo, Espaço, meio e Shift+meio seguem como antes. Com a prévia do Colar, a órbita fica.
+      if (!emPrevia && e.button === 0 && !spaceDown.current && !e.altKey && editor.activeTool.id === 'select') {
+        drag.current = { mode: 'marquee', start: s, last: s, moved: false, pick: true };
+        if (useUi.getState().hover) useUi.setState({ hover: null });
+        return;
+      }
+      // Selecionar + botão esquerdo sem Alt nem Espaço: o arrasto desenha a caixa de seleção (janela ou cruzamento) em vez
+      // de orbitar. Alt+esquerdo, Espaço, meio e Shift+meio seguem como antes. Com a prévia do Colar, a órbita fica.
+      if (!emPrevia && e.button === 0 && !spaceDown.current && !e.altKey && editor.activeTool.id === 'select') {
+        if (paneState().facePaint.active) {
+          drag.current = { mode: 'orbit', start: s, last: s, moved: false, pick: true };
+          iniciarGesto();
+          if (paneState().hover) useUi.setState({ hover: null });
+          return;
+        }
+        drag.current = { mode: 'marquee', start: s, last: s, moved: false, pick: true };
+        if (paneState().hover) useUi.setState({ hover: null });
+        return;
+      }
+      const mode = isOrbitReq ? 'orbit' : isPanReq ? 'pan' : (e.button === 0 ? 'orbit' : 'none');
+      drag.current = { mode, start: s, last: s, moved: false, pick: e.button === 0 && !spaceDown.current && !e.altKey && !emPrevia };
+      if (mode === 'orbit' || mode === 'pan') iniciarGesto();
+      // Ao pressionar, o realce some: enquanto arrasta, o cursor orbita e não destaca.
+      if (paneState().hover) useUi.setState({ hover: null });
+      return;
+    }
+    // Corte/elevação: ferramentas de anotação e edição usam o mesmo pointer da planta, em coordenadas (t,z).
+    if (view === 'section') {
+      const stNow = paneState();
+      const vNow = editor.viewport();
+      const result = stNow.sectionId ? editor.sectionOf(stNow.sectionId) : null;
+      // Cota ainda não selecionada (Revit): pegar pela linha ou pelo texto e arrastar seleciona e move; sem arrasto só seleciona.
+      let selecaoDaCota = stNow.selection;
+      if (vNow && e.button === 0 && !spaceDown.current && !e.altKey && !isMiddleBtn && !e.shiftKey && !e.ctrlKey && !e.metaKey && editor.activeTool.id === 'select') {
+        const sob = sectionPickAt(s);
+        if (sob?.kind === 'dimension' && !stNow.selection.includes(sob.id) && sectionDimensionGripAt(editor.project, stNow.sectionId, [sob.id], screenToWorld(vNow, s), 8 / vNow.zoom, 10 / vNow.zoom, editor.viewScale())) {
+          selecaoDaCota = [sob.id];
+          useUi.setState({ selection: selecaoDaCota, selectedLevel: null });
+        }
+      }
+      if (vNow && e.button === 0 && !spaceDown.current && !e.altKey && !isMiddleBtn && editor.activeTool.id === 'select' && selecaoDaCota.length > 0) {
+        // A alça da cota selecionada tem prioridade sobre a abertura, a caixa de seleção e o pick de elementos.
+        const w = screenToWorld(vNow, s);
+        const grip = sectionDimensionGripAt(editor.project, stNow.sectionId, selecaoDaCota, w, 8 / vNow.zoom, 10 / vNow.zoom, editor.viewScale());
+        if (grip) {
+          sectionDimDrag.current = { grip, at: w, start: s };
+          drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+          if (paneState().hover) useUi.setState({ hover: null });
+          useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+          return;
+        }
+      }
+      if (result && vNow && e.button === 0 && !spaceDown.current && !e.altKey && !isMiddleBtn && editor.activeTool.id === 'select') {
+        const handle = sectionHandleAt(result, screenToWorld(vNow, s), 8 / vNow.zoom, stNow.selection);
+        if (handle) {
+          sectionHandleDrag.current = { handle };
+          sectionHandlePreview.current = handle.at.y;
+          drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+          return;
+        }
+      }
+      if (vNow && result && e.button === 0 && !spaceDown.current && !e.altKey && !isMiddleBtn && editor.activeTool.id === 'select' && stNow.selectedLevel && stNow.selection.length === 0) {
+        // Nível selecionado: as alças das pontas e a própria linha arrastam (cota na vertical, extensão na horizontal).
+        const nivel = stNow.selectedLevel;
+        const cabeca = sectionLevelHeadHandleAt(s, nivel);
+        if (cabeca === 'break') {
+          // Botão de quebra: liga/desliga o cotovelo da linha na cabeça (um passo de desfazer).
+          const sid = stNow.sectionId;
+          const atual = editor.project.views.find((x) => x.id === sid)?.levelHeads?.[nivel];
+          const cmd = sid ? sectionLevelHeadCommand(editor.project, sid, nivel, levelBreakToggleHead(atual, editor.viewScale())) : null;
+          if (cmd) {
+            editor.applyCommand(cmd);
+            useUi.setState({ status: { key: 'cvv_undo_hint', args: { msg: t('cvv_level_break_toggled') } } });
+          }
+          drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+          return;
+        }
+        if (cabeca === 'grip') {
+          const from = screenToWorld(vNow, s);
+          const atual = editor.project.views.find((x) => x.id === stNow.sectionId)?.levelHeads?.[nivel];
+          sectionLevelHeadDrag.current = { levelId: nivel, from, startHead: atual, head: atual, start: s };
+          drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+          if (paneState().hover) useUi.setState({ hover: null });
+          return;
+        }
+        const ponta = sectionLevelGripAt(s, nivel);
+        if (ponta) {
+          sectionLevelGripDrag.current = { levelId: nivel, grip: ponta, extent: null, start: s };
+          drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+          if (paneState().hover) useUi.setState({ hover: null });
+          return;
+        }
+        const mark = result.levels.find((l) => l.levelId === nivel);
+        const hit = mark && sectionLevelAt(s, nivel, LEVEL_GRIP_PX) === nivel ? sectionPickAt(s) : undefined;
+        if (mark && hit !== undefined && (hit === null || hit.kind === 'site')) {
+          const y = screenToWorld(vNow, s).y;
+          sectionLevelDrag.current = { levelId: nivel, startZ: mark.z, startY: y, z: mark.z, start: s };
+          drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+          if (paneState().hover) useUi.setState({ hover: null });
+          return;
+        }
+      }
+      const sectionTool = editor.activeTool.id !== 'select';
+      if (sectionTool && e.button === 0 && !spaceDown.current && !e.altKey && !isMiddleBtn) {
+        // A vista pode ainda estar no primeiro quadro depois de abrir o corte; não entregue ponto sem viewport.
+        if (!editor.viewport()) return;
+        drag.current = { mode: 'tool', start: s, last: s, moved: false, pick: false };
+        if (paneState().hover) useUi.setState({ hover: null });
+        editor.pointer('down', info(e, s));
+        return;
+      }
+      // Sem ferramenta ativa, o botão esquerdo faz caixa de seleção como na planta; sem arrasto, seleciona (decisão 0016).
+      // Meio, Espaço e Alt arrastam a vista (pan).
+      if (gestoDoBotaoNoCorte({ botao: e.button, espaco: spaceDown.current, alt: e.altKey }) === 'caixa') {
+        drag.current = { mode: 'marquee', start: s, last: s, moved: false, pick: true };
+        if (paneState().hover) useUi.setState({ hover: null });
+        return;
+      }
+      drag.current = { mode: 'pan', start: s, last: s, moved: false, pick: e.button === 0 && !spaceDown.current };
+      if (paneState().hover) useUi.setState({ hover: null });
+      return;
+    }
+    if (isPanReq || isMiddleBtn) {
+      drag.current = { mode: 'pan', start: s, last: s, moved: false, pick: false };
+      return;
+    }
+    drag.current = { mode: 'tool', start: s, last: s, moved: false, pick: false, shiftPending: shiftDraw };
+    // Com Shift pendente, o 'down' só vai ao soltar (ver onUp), para não começar um gesto da ferramenta antes de saber se é pan.
+    if (shiftDraw) return;
+    // Sem vista (logo após load/newProject), adiar em vez de descartar: o render a recria no quadro seguinte (D1).
+    if (!editor.viewport()) { adiarDown(e, s); return; }
+    editor.pointer('down', info(e, s));
+  };
+
+  const onMove = (e: RPointerEvent): void => {
+    if (!isActiveRef.current) return;
+    const s = local(e);
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, s);
+    if (rightPress.current) { if (Math.hypot(s.x - rightPress.current.start.x, s.y - rightPress.current.start.y) > 4) rightPress.current.moved = true; return; }
+    const view = paneState().view;
+    if (gesture.current && pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()] as [Pt, Pt];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (view !== '3d') {
+        editor.pan(mid.x - gesture.current.mid.x, mid.y - gesture.current.mid.y);
+        editor.zoomWheel(mid, -(d - gesture.current.dist) * 2.4);
+      } else {
+        marcarInteracao();
+        model.current.orbit.zoom(-(d - gesture.current.dist) * 3);
+        model.current.orbit.pan(mid.x - gesture.current.mid.x, mid.y - gesture.current.mid.y);
+        pedirQuadroDoGesto();
+      }
+      gesture.current = { dist: d, mid };
+      return;
+    }
+    const d = drag.current;
+    const insercao = useInsercaoBloco.getState().ativo;
+    if (insercao && d.mode === 'none') {
+      if (view === '3d') {
+        const rect = host.current!.getBoundingClientRect();
+        const cam = model.current.orbit.camera;
+        const parede = paredeSobCursor3d(s);
+        const piso = pontoNoPlanoHorizontal(cam, ndcDoPonto(s, rect), levelElevation(editor.project, useUi.getState().levelId));
+        const ponto = parede ?? piso;
+        if (ponto) {
+          moverInsercaoBloco(ponto, {
+            semEncaixe: e.altKey,
+            ...(parede ? { pontoNaParede: parede } : {}),
+            cameraPos: { x: cam.position.x, y: cam.position.y },
+          });
+        }
+        return;
+      }
+      if (view === 'plan') {
+        const v = editor.viewport();
+        if (v) moverInsercaoBloco(screenToWorld(v, s), { semEncaixe: e.altKey });
+        return;
+      }
+    }
+    if (view === '3d') {
+      if (d.mode === 'gizmo') {
+        const g = gizmoDrag.current;
+        if (g) {
+          if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+          if (d.moved) {
+            const rect = host.current!.getBoundingClientRect();
+            const ndc = ndcDoPonto(s, rect);
+            const cam = model.current.orbit.camera;
+            if (g.alca === 'girar') {
+              const pt = pontoNoPlanoHorizontal(cam, ndc, g.alvo.z);
+              if (pt) {
+                const rotacao = calcularRotacaoGizmo(centroComponenteMundo(g.alvo), g.pontoInicio, pt, g.rotacaoInicial, !e.altKey);
+                const versao = editor.store.version;
+                editor.store.transaction(
+                  'Rotate component',
+                  () => {
+                    editor.store.exec({ type: 'updateComponent', id: g.alvo.id, patch: { rotation: rotacao } });
+                  },
+                  g.sessao,
+                );
+                if (editor.store.version !== versao) g.aplicou = true;
+                const graus = Math.round((rotacao * 180) / Math.PI);
+                useUi.setState({ status: `Rotation: ${graus}° · Alt free rotation · Esc cancels` });
+              }
+            } else if (g.alca === 'mover_x' || g.alca === 'mover_y') {
+              const pontoAtual = pontoNoMelhorPlanoDoEixo(cam, ndc, g.pontoInicio, g.eixo);
+              if (pontoAtual) {
+                const deslocM = deslocamentoGizmoNoEixoM(g.eixo, g.pontoInicio, pontoAtual, e.shiftKey ? 1 : 10);
+                const versao = editor.store.version;
+                editor.store.transaction(
+                  'Move component',
+                  () => {
+                    editor.store.exec({
+                      type: 'updateComponent',
+                      id: g.alvo.id,
+                      patch: { x: g.posInicial.x + g.eixo.x * deslocM, y: g.posInicial.y + g.eixo.y * deslocM },
+                    });
+                  },
+                  g.sessao,
+                );
+                if (editor.store.version !== versao) g.aplicou = true;
+                useUi.setState({ status: `Deslocamento: ${Math.round(deslocM * 1000)} mm · Shift for 1 mm precision · Esc cancels` });
+              }
+            } else {
+              const pontoAtual = pontoNoMelhorPlanoDoEixo(cam, ndc, g.pontoInicio, g.eixo);
+              if (pontoAtual) {
+                const paramKey = g.alca === 'dim_L' ? 'L' : g.alca === 'dim_A' ? 'A' : 'P';
+                const limites = limitesParametroComponente(editor.project, g.alvo.id, paramKey);
+                let novaMm = calcularNovaMedidaGizmoMm(
+                  g.alvo,
+                  g.alca,
+                  g.pontoInicio,
+                  pontoAtual,
+                  g.medidaInicialMm,
+                  limites.min,
+                  limites.max,
+                  e.shiftKey ? 1 : 10,
+                );
+                const c = editor.project.elements[g.alvo.id];
+                if (isComponent(c)) {
+                  let snappou = false;
+                  let patch: Partial<Omit<Component, 'id' | 'kind' | 'order'>> = {
+                    values: { ...(c.values ?? {}), [paramKey]: novaMm },
+                  };
+                  if (g.alca === 'dim_P') {
+                    if (!e.altKey) {
+                      const vizinhos = corposDoNivel(editor.project, c.levelId, new Set([c.id]));
+                      const snapped = snapProfundidadeNoVizinho(g.alvo, g.medidaInicialMm, novaMm, vizinhos);
+                      const minLim = limites.min ?? 100;
+                      const maxLim = limites.max !== undefined ? Math.max(minLim, limites.max) : Infinity;
+                      const limitado = Math.min(maxLim, Math.max(minLim, snapped));
+                      if (limitado !== novaMm) {
+                        novaMm = limitado;
+                        snappou = true;
+                      }
+                    }
+                    const pos = compensarPosicaoAoAlterarMedida(g.alvo, g.alca, g.medidaInicialMm, novaMm);
+                    patch = {
+                      x: pos.x,
+                      y: pos.y,
+                      values: { ...(c.values ?? {}), P: novaMm },
+                    };
+                  }
+                  const versao = editor.store.version;
+                  editor.store.transaction(
+                    'Resize component',
+                    () => {
+                      editor.store.exec({
+                        type: 'updateComponent',
+                        id: c.id,
+                        patch,
+                      });
+                    },
+                    g.sessao,
+                  );
+                  if (editor.store.version !== versao) g.aplicou = true;
+                  const sufixoSnap = snappou ? ' (aligned to neighbour)' : '';
+                  useUi.setState({ status: `${paramKey}: ${Math.round(novaMm)} mm${sufixoSnap} · Shift for 1 mm precision · Alt releases snapping · Esc cancels` });
+                }
+              }
+            }
+          }
+          d.last = s;
+          pedirQuadroDoGesto();
+        }
+        return;
+      }
+      if (d.mode === 'componente') {
+        if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+        if (d.moved) moverArrastoNoPonto(arrastoComp.current, model.current.orbit.camera, s, host.current!.getBoundingClientRect(), e.altKey, paredeSobCursor3d(s));
+        d.last = s;
+        pedirQuadroDoGesto();
+        return;
+      }
+      if (d.mode === 'marquee') {
+        if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+        if (d.moved) mostrarCaixa(d.start, s);
+        d.last = s;
+        return;
+      }
+      // Órbita e pan: os deltas só viram um `orbit()`/`pan()` + um `previewTick` no próximo quadro (WP-A1).
+      if (d.mode === 'orbit') { marcarInteracao(); coalescedorDaOrbita().acumular(s.x - d.last.x, s.y - d.last.y); }
+      else if (d.mode === 'pan') { marcarInteracao(); coalescedorDoPan3d().acumular(s.x - d.last.x, s.y - d.last.y); }
+      if (d.mode !== 'none') {
+        if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+        d.last = s;
+      } else if (!paneState().pastePreview) pickHover3d(s);
+      return;
+    }
+    if (d.mode === 'pan') {
+      if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+      editor.pan(s.x - d.last.x, s.y - d.last.y);
+      d.last = s;
+      return;
+    }
+    // Sem botão pressionado, o corte realça o elemento sob o cursor (decisão 0016). Com ferramenta, o pointer
+    // segue o mesmo fluxo da planta, em coordenadas (t,z).
+    if (view === 'section') {
+      if (d.mode === 'marquee') {
+        if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+        if (d.moved) mostrarCaixa(d.start, s);
+        return;
+      }
+      if (sectionDimDrag.current) {
+        const v = editor.viewport();
+        if (v) {
+          sectionDimDrag.current.at = screenToWorld(v, s);
+          useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+        }
+        return;
+      }
+      if (sectionLevelDrag.current) {
+        const v = editor.viewport();
+        const ld = sectionLevelDrag.current;
+        if (v) {
+          if (Math.hypot(s.x - ld.start.x, s.y - ld.start.y) >= LEVEL_DRAG_MIN_PX) ld.z = levelDragElevation(ld.startZ, ld.startY, screenToWorld(v, s).y);
+          // Um redesenho por quadro, não um por evento do ponteiro (só a prévia muda; o corte não é recalculado).
+          pedirQuadroDoGesto();
+        }
+        return;
+      }
+      if (sectionLevelHeadDrag.current) {
+        const v = editor.viewport();
+        const hd = sectionLevelHeadDrag.current;
+        if (v && Math.hypot(s.x - hd.start.x, s.y - hd.start.y) >= LEVEL_DRAG_MIN_PX) {
+          hd.head = levelHeadAfterDrag(hd.startHead, hd.from, screenToWorld(v, s));
+          pedirQuadroDoGesto();
+        }
+        return;
+      }
+      if (sectionLevelGripDrag.current) {
+        const v = editor.viewport();
+        const gd = sectionLevelGripDrag.current;
+        const result = paneState().sectionId ? editor.sectionOf(paneState().sectionId) : null;
+        if (v && result && Math.hypot(s.x - gd.start.x, s.y - gd.start.y) >= LEVEL_DRAG_MIN_PX) {
+          const ext = editor.project.views.find((x) => x.id === paneState().sectionId)?.levelExtents;
+          gd.extent = levelExtentAfterGrip(result.length, ext, gd.levelId, gd.grip, screenToWorld(v, s).x);
+          pedirQuadroDoGesto();
+        }
+        return;
+      }
+      if (sectionHandleDrag.current) {
+        const v = editor.viewport();
+        if (v) {
+          sectionHandlePreview.current = screenToWorld(v, s).y;
+          useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+        }
+        return;
+      }
+      if (d.mode === 'tool') {
+        if (!editor.viewport()) return;
+        if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+        const inf = info(e, s);
+        editor.pointer(d.moved ? 'drag' : 'move', inf);
+        marcaSemAlvo();
+        // A barra de status também acompanha o corte: as coordenadas já vêm em (t,z) e o tipo de snap é o da inferência.
+        useUi.setState({ cursor: inf.raw, snapKind: editor.activeTool.inference()?.kind ?? '' });
+        d.last = s;
+        return;
+      }
+      if (d.mode === 'none') {
+        // Sem ferramenta, o ponteiro só realça o elemento (Selecionar); com ferramenta, ele alimenta a inferência para
+        // a prévia e a barra de status acompanharem o cursor mesmo entre cliques (como na planta).
+        const inf = editor.viewport() ? info(e, s) : null;
+        const ferramentaAtiva = editor.activeTool.id !== 'select';
+        if (inf && ferramentaAtiva) {
+          editor.pointer('move', inf);
+          marcaSemAlvo();
+        }
+        if (inf) useUi.setState({ cursor: inf.raw, snapKind: ferramentaAtiva ? (editor.activeTool.inference()?.kind ?? '') : '' });
+        if (!ferramentaAtiva) hoverSectionAt(s);
+        // Cursor de alça sobre a alça da cota selecionada (o resto do tempo, a seta da Selecionar).
+        const vh = editor.viewport();
+        if (host.current && vh && !ferramentaAtiva) {
+          const stH = paneState();
+          const sobre = stH.selection.length > 0 && !!sectionDimensionGripAt(editor.project, stH.sectionId, stH.selection, screenToWorld(vh, s), 8 / vh.zoom, 10 / vh.zoom, editor.viewScale());
+          // Nível selecionado: alça da ponta (horizontal) e linha (vertical) pedem o cursor do eixo em que arrastam.
+          const nivelSel = stH.selection.length === 0 ? stH.selectedLevel : null;
+          const cabecaSel = nivelSel ? sectionLevelHeadHandleAt(s, nivelSel) : null;
+          const cursorNivel = cabecaSel ? (cabecaSel === 'break' ? 'pointer' : 'move') : nivelSel ? (sectionLevelGripAt(s, nivelSel) ? 'ew-resize' : sectionLevelAt(s, nivelSel, LEVEL_GRIP_PX) ? 'ns-resize' : null) : null;
+          // Nível sob o cursor (ou não selecionado): ponteiro, como no hover dos elementos do corte.
+          const nivelHover = resolveSectionLevelHover(sectionPickAt(s), sectionLevelAt(s), stH.selectedLevel);
+          host.current.style.cursor = cursorNivel ?? (nivelHover ? 'pointer' : sobre ? 'move' : 'default');
+        }
+      }
+      return;
+    }
+    // Shift pendente que passou do limiar é arrasto da vista (pan), como antes; a ferramenta não recebe o gesto.
+    if (d.shiftPending && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) {
+      d.shiftPending = false; d.mode = 'pan'; d.moved = true;
+      editor.pan(s.x - d.start.x, s.y - d.start.y);
+      d.last = s;
+      return;
+    }
+    // Down adiado (D1): a ferramenta ainda não recebeu 'down', então nada de move/drag antes dele. O deslocamento
+    // local continua sendo medido para o click/arrasto ser decidido no quadro em que a vista aparecer.
+    if (downAdiado.current) {
+      if (d.mode === 'tool') {
+        if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+        d.last = s;
+      }
+      return;
+    }
+    const v = editor.viewport();
+    if (!v) return;
+    blurFocusedControl();
+    const inf = info(e, s);
+    useUi.setState({ cursor: inf.raw, snapKind: editor.activeTool.inference()?.kind ?? '' });
+    if (d.mode === 'tool') {
+      if (!d.moved && passouDoLimiar(Math.hypot(s.x - d.start.x, s.y - d.start.y))) d.moved = true;
+      editor.pointer(d.moved ? 'drag' : 'move', inf);
+      marcaSemAlvo();
+      d.last = s;
+    } else {
+      editor.pointer('move', inf);
+    }
+  };
+
+  const onUp = (e: RPointerEvent): void => {
+    if (ponteiroEmControle(e.target)) return;
+    if (!isActiveRef.current) return;
+    encerrarGesto();
+    // Aplica os últimos pixels do gesto e cancela o quadro que ainda não rodou (o fim do `up` já pede o desenho).
+    soltarGestoCoalescido();
+    const s = local(e);
+    pointers.current.delete(e.pointerId);
+    if (sectionDimDrag.current) {
+      const { grip, start } = sectionDimDrag.current;
+      sectionDimDrag.current = null;
+      const v = editor.viewport();
+      const sid = paneState().sectionId;
+      // Corpo da cota: clique sem arrasto (até 4 px) só seleciona, não grava nada.
+      const clique = (grip.body === true || grip.kind === 'text' || grip.kind === 'elbow') && Math.hypot(s.x - start.x, s.y - start.y) <= 4;
+      const cmd = v && sid && !clique ? sectionDimensionGripCommand(editor.project, sid, grip, screenToWorld(v, s), editor.viewScale()) : null;
+      if (cmd) {
+        editor.applyCommand(cmd);
+        const msg = grip.kind === 'noteText' ? t('cvv_note_moved') : grip.kind === 'text' || grip.kind === 'elbow' ? t('cvv_dim_text_moved') : t('cvv_dim_offset_updated');
+        useUi.setState({ status: { key: 'cvv_undo_hint', args: { msg } } });
+      }
+      useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+      return;
+    }
+    if (sectionLevelDrag.current) {
+      const ld = sectionLevelDrag.current;
+      sectionLevelDrag.current = null;
+      // Soltar grava pelo mesmo caminho do painel (reajusta escadas/rampas; conflito abre o diálogo): um passo de desfazer.
+      if (Math.hypot(s.x - ld.start.x, s.y - ld.start.y) >= LEVEL_DRAG_MIN_PX && ld.z !== ld.startZ) commitLevelElevation(ld.levelId, ld.z);
+      useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+      return;
+    }
+    if (sectionLevelHeadDrag.current) {
+      const hd = sectionLevelHeadDrag.current;
+      sectionLevelHeadDrag.current = null;
+      const sid = paneState().sectionId;
+      // Só grava depois de arrastar de fato (acima do limiar): um clique na bolinha não muda nada.
+      const cmd = sid && hd.head !== hd.startHead ? sectionLevelHeadCommand(editor.project, sid, hd.levelId, hd.head) : null;
+      if (cmd) {
+        editor.applyCommand(cmd);
+        useUi.setState({ status: { key: 'cvv_undo_hint', args: { msg: t('cvv_level_head_moved') } } });
+      }
+      useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+      return;
+    }
+    if (sectionLevelGripDrag.current) {
+      const gd = sectionLevelGripDrag.current;
+      sectionLevelGripDrag.current = null;
+      const sid = paneState().sectionId;
+      const cmd = sid ? sectionLevelExtentCommand(editor.project, sid, gd.levelId, gd.extent) : null;
+      if (cmd) {
+        editor.applyCommand(cmd);
+        useUi.setState({ status: { key: 'cvv_undo_hint', args: { msg: t('cvv_level_extent_updated') } } });
+      }
+      useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+      return;
+    }
+    if (sectionHandleDrag.current) {
+      const dragHandle = sectionHandleDrag.current;
+      sectionHandleDrag.current = null;
+      const v = editor.viewport();
+      const z = v ? screenToWorld(v, s).y : sectionHandlePreview.current;
+      sectionHandlePreview.current = null;
+      if (z !== null) {
+        const cmd = sectionHandleCommand(editor.project, dragHandle.handle, z);
+        if (cmd) {
+          editor.applyCommand(cmd);
+          const kindKey = dragHandle.handle.kind === 'sill' ? 'cvv_sill_updated' : dragHandle.handle.kind === 'head' ? 'cvv_head_updated' : 'cvv_side_updated';
+          useUi.setState({ status: { key: 'cvv_undo_hint', args: { msg: t(kindKey) } } });
+        }
+      }
+      useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+      return;
+    }
+    if (rightPress.current && e.button === 2) {
+      const rp = rightPress.current;
+      rightPress.current = null;
+      // Alvo sob o cursor: 3D e corte pelo pick da vista; planta pelo realce da Selecionar (sem ferramenta, é null).
+      if (!rp.moved) {
+        // Na prévia do Colar alinhado o botão direito não abre o menu de edição.
+        if (paneState().pastePreview) return;
+        abrirMenuDeContexto(e.clientX, e.clientY, paneState().view === '3d' ? (elementAt3d(s)?.id ?? null) : paneState().view === 'section' ? (sectionPickAt(s)?.id ?? null) : paneState().hover, viewDoMenu(paneState().view));
+      }
+      return;
+    }
+    if (gesture.current) {
+      if (pointers.current.size < 2) gesture.current = null;
+      return;
+    }
+    if (downAdiado.current) {
+      // O `up` chegou antes de a vista existir: registra e deixa o rAF fechar down → up → click; nada de click solto.
+      const a = downAdiado.current;
+      a.estado = decidirCliqueAdiado(a.estado, { tipo: 'soltar' }).estado;
+      a.soltura = { ponto: s, mods: modsDe(e) };
+      return;
+    }
+    const d = drag.current;
+    if (d.mode === 'gizmo') {
+      const g = gizmoDrag.current;
+      gizmoDrag.current = null;
+      if (g && !d.moved) {
+        if (g.alca === 'girar') {
+          girarComponentesSelecionados(editor.project, [g.alvo.id], e.shiftKey ? Math.PI / 2 : -Math.PI / 2);
+        } else if (g.alca === 'dim_L' || g.alca === 'dim_A' || g.alca === 'dim_P') {
+          const rect = host.current!.getBoundingClientRect();
+          gizmoInputRef.current?.abrir(
+            {
+              id: g.alvo.id,
+              alca: g.alca,
+              valorAtualMm: g.medidaInicialMm,
+              ndc: g.hitGizmo.ndc,
+            },
+            { width: rect.width, height: rect.height },
+          );
+        }
+      }
+      if (d.moved && document.activeElement?.tagName === 'SELECT') (document.activeElement as HTMLElement).blur();
+      drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+      useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+      return;
+    }
+    if (d.mode === 'tool') {
+      if (!editor.viewport()) return;
+      // Shift pendente sem arrasto: é um toque com shift (trava ortogonal) e a ferramenta recebe down, up e click.
+      const inf = d.shiftPending ? { ...info(e, s), shift: true } : info(e, s);
+      if (d.shiftPending) editor.pointer('down', inf);
+      for (const ev of eventosDeSolta(d.moved)) editor.pointer(ev, inf);
+    }
+    // Caixa do 3D e do corte: arrasto solta a caixa; sem arrasto, cai no clique abaixo (seleciona o elemento ou limpa o vazio).
+    if (d.mode === 'marquee') {
+      ocultarCaixa();
+      if (d.moved) {
+        if (paneState().view === '3d') aplicarCaixaDa3d(d.start, s, e.shiftKey || e.ctrlKey);
+        else aplicarCaixaDoCorte(d.start, s, e.shiftKey || e.ctrlKey);
+      }
+    }
+    // Clique sem arrasto na vista 3D. Com ferramenta que aceita pick3d: vai o ponto da superfície sob o cursor (no plano).
+    // Sem essa ferramenta (seleção): seleciona o elemento sob o cursor; Shift/Ctrl acrescenta ou alterna (decisão 0016 §3).
+    // Clique no vazio deseleciona.
+    if (!d.moved && d.pick && paneState().view === '3d') {
+      const fp = paneState().facePaint;
+      if (fp.active) {
+        const r = host.current!.getBoundingClientRect();
+        const ndc = { x: (s.x / r.width) * 2 - 1, y: 1 - (s.y / r.height) * 2 };
+        const hit = pickFace(model.current.scene, model.current.orbit.camera, ndc, editor.project);
+        if (hit) {
+          if (fp.mode === 'studioPick' || e.shiftKey) {
+            openFaceStudioTab(hit.elementId, hit.face, fp.layerMode === 'layer' ? hit.layerIndex : 'all');
+            useUi.setState((u) => ({
+              facePaint: { ...u.facePaint, active: false, mode: 'paint', hoverHit: null },
+            }));
+          } else if (fp.eraseMode) {
+            editor.store.exec({
+              type: 'removeFacePaint',
+              elementId: hit.elementId,
+              face: hit.face,
+              ...(fp.layerMode === 'layer' ? { layer: hit.layerIndex } : {}),
+            });
+          } else {
+            const p = editor.project;
+            const materialId = p.materials[fp.materialId] ? fp.materialId : (Object.keys(p.materials)[0] ?? fp.materialId);
+            const targetLayer = fp.layerMode === 'layer' ? hit.layerIndex : 'all';
+            const el = p.elements[hit.elementId];
+            const prev = isFacePaintableElement(el) ? findExactFacePaint(el.facePaints, hit.face, targetLayer) : undefined;
+            editor.store.exec({
+              type: 'setFacePaint',
+              elementId: hit.elementId,
+              entry: { ...prev, face: hit.face, layer: targetLayer, materialId },
+            });
+          }
+        }
+      } else {
+        const hit = pick3dAt(s);
+        const bruto = elementBrutoAt3d(s);
+        const el = comoElementoDoProjeto(bruto);
+        // O bloqueado por disciplina não é alvo: o clique só avisa a quem pertence.
+        if (el && editor.bloqueadoNaVista(el.id)) editor.avisarBloqueado(el.id);
+        else if (editor.activeTool.pick3d) {
+          if (hit || el) {
+            editor.pointer('click', { raw: hit ?? { x: 0, y: 0 }, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, hit3d: el?.id ?? null, hitZ: el?.point.z });
+          } else {
+            // Clique no vazio cancela/sai para a ferramenta de seleção
+            editor.activeTool.cancel();
+            clickSelect3d(null, false);
+            useUi.setState({ status: { key: 'cvv_select_mode' } });
+          }
+        } else {
+          // Um elemento sob o cursor tem prioridade: a anotação do nível (texto/bolha) não pode bloquear parede/telhado.
+          if (el) {
+            const antes = paneState().selection;
+            const comum = !(e.shiftKey || e.ctrlKey || e.metaKey);
+            editor.selecionarNaVista(el.id, !comum);
+            // Esquadria da célula da cortina: o clique nela escolhe a esquadria (subelemento `opening`) de uma vez, sem a parede antes.
+            // Parede cortina já selecionada sozinha: o clique sobre a linha ou o painel escolhe o subelemento (sem nada, a parede inteira).
+            const daEsquadria = comum && bruto ? alvoDoPickDaMalha(bruto.id, (id) => subelementoDaEsquadriaCortina(editor.project, id)).sub : null;
+            useUi.setState({ subElemento: daEsquadria ?? (comum && antes.length === 1 && antes[0] === el.id ? subelementoDaCortinaEm(editor.project, el.id, el.point, TOLERANCIA_SUB_3D) : null) });
+          }
+          else if (!selecionarNivelNoClique(model.current, host.current!.getBoundingClientRect(), s)) clickSelect3d(null, e.shiftKey || e.ctrlKey || e.metaKey);
+        }
+      }
+    }
+    // Clique sem arrasto no corte ou na elevação: o mesmo caminho da 3D (clickSelect3d, que usa selectionAfterClick).
+    if (!d.moved && d.pick && paneState().view === 'section') {
+      const aditivo = e.shiftKey || e.ctrlKey || e.metaKey;
+      // Elementos vencem a linha de nível; o nível vence o terreno e o vazio e vai para o painel de Propriedades.
+      const alvo = resolveSectionClick(sectionPickAt(s), sectionLevelAt(s), aditivo);
+      if (alvo.kind === 'level') selectLevel(alvo.id);
+      else editor.selecionarNaVista(alvo.id, aditivo);
+    }
+    // Duplo clique em cota permanente (Selecionar, planta ou corte): abre o editor de valor (dimEditId, frente I3).
+    if (!d.moved && e.button === 0 && editor.activeTool.id === 'select' && paneState().view !== '3d') {
+      const agora: CliqueAnterior = { t: performance.now(), x: s.x, y: s.y };
+      if (ehDuploClique(ultimoCliqueSel.current, agora)) {
+        ultimoCliqueSel.current = null;
+        const st2 = paneState();
+        const vv = editor.viewport();
+        if (vv) {
+          const alvo = st2.view === 'section'
+            ? ({ vista: 'section', sectionId: st2.sectionId, hitId: sectionPickAt(s)?.id ?? null } as const)
+            : ({ vista: 'plan', levelId: st2.levelId, planId: st2.planKind === 'area' ? (st2.areaPlanId ?? undefined) : planViewIdDe(st2), mpp: 1 / vv.zoom } as const);
+          const mundo = screenToWorld(vv, s);
+          const id = cotaParaEditar(editor.project, alvo, mundo);
+          if (id) useUi.setState({ dimEditId: id });
+          // Duplo clique no terreno (borda, curva de nível ou contorno de região) entra no modo Editar terreno; a mesma tolerância do clique de seleção.
+          else if (st2.view === 'plan' && st2.planKind !== 'area') entrarPorDuploClique(editor.project, st2.levelId, mundo, 6 / vv.zoom, (t) => editor.setTool(t), editor.ocultosDaPlanta());
+        }
+      } else ultimoCliqueSel.current = agora;
+    }
+    // Arrasto que começou sobre o seletor de escala deixa o foco no <select>, e aí Delete e os atalhos são ignorados: solta o foco.
+    if (d.moved && document.activeElement?.tagName === 'SELECT') (document.activeElement as HTMLElement).blur();
+    if (d.mode === 'componente' && !d.moved && useUi.getState().status === DRAG_STATUS_COMPONENTE) useUi.setState({ status: '' });
+    arrastoComp.current = null;
+    drag.current = { mode: 'none', start: s, last: s, moved: false, pick: false };
+    // O cursor é derivado do ref de arraste; sem este quadro ele ficaria em `grabbing` ao soltar o pan.
+    useUi.setState((st) => ({ previewTick: st.previewTick + 1 }));
+  };
+
+  /**
+   * Cancelamento do navegador (toque interrompido, perda de captura): não é clique e não pode gerar geometria.
+   * Zera o gesto sem enviar `up`/`click` à ferramenta (D4). Só cancela a ferramenta quando o gesto era dela e o
+   * `down` já havia saído — com down adiado (D1) ou Shift pendente a ferramenta nem começou, não há estado a desfazer.
+   */
+  const onCancel = (e: RPointerEvent): void => {
+    if (!isActiveRef.current) return;
+    encerrarGesto();
+    soltarGestoCoalescido();
+    const fim = pointers.current.get(e.pointerId) ?? drag.current.last;
+    pointers.current.delete(e.pointerId);
+    gesture.current = null;
+    rightPress.current = null;
+    if (sectionDimDrag.current || sectionLevelDrag.current || sectionLevelGripDrag.current || sectionLevelHeadDrag.current) { sectionDimDrag.current = null; sectionLevelDrag.current = null; sectionLevelGripDrag.current = null; sectionLevelHeadDrag.current = null; useUi.setState((st) => ({ previewTick: st.previewTick + 1 })); }
+    const d = drag.current;
+    if (d.mode === 'marquee') ocultarCaixa();
+    if (d.mode === 'gizmo') {
+      if (gizmoDrag.current?.aplicou) editor.store.undo();
+      gizmoDrag.current = null;
+    }
+    if (d.mode === 'componente') { cancelarArrasto3d(arrastoComp.current); arrastoComp.current = null; }
+    if (d.mode === 'tool' && !downAdiado.current && !d.shiftPending) editor.activeTool.cancel?.();
+    cancelarDownAdiado();
+    drag.current = { mode: 'none', start: fim, last: fim, moved: false, pick: false };
+  };
+
+  const onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    if (!isActiveRef.current) return;
+    const st = paneState();
+    if (st.view === '3d') {
+      marcarInteracao();
+      // Zoom para o ponto sob o cursor: ao aproximar, o target deriva em direção ao ponto 3D sob o cursor.
+      // Isso faz a órbita subsequente girar ao redor do que o usuário estava inspecionando (comportamento Revit/Blender).
+      if (e.deltaY < 0) {
+        const s = local(e);
+        const r = host.current!.getBoundingClientRect();
+        const ndc = { x: (s.x / r.width) * 2 - 1, y: 1 - (s.y / r.height) * 2 };
+        const hit = pickModelPoint(model.current.scene, model.current.orbit.camera, ndc, pickGpu.current ?? undefined);
+        if (hit) {
+          // Quanto mais rola o scroll, mais o target se move em direção ao ponto sob o cursor.
+          // Factor pequeno: movimento suave e sem saltos; acumula com vários scrolls.
+          const factor = Math.min(0.12, Math.abs(e.deltaY) * 0.001);
+          const orb = model.current.orbit;
+          orb.target.x += (hit.x - orb.target.x) * factor;
+          orb.target.y += (hit.y - orb.target.y) * factor;
+        }
+      }
+      model.current.orbit.zoom(e.deltaY);
+      useUi.setState((x) => ({ previewTick: x.previewTick + 1 }));
+    } else editor.zoomWheel(local(e), e.deltaY);
+  };
+  useEffect(() => {
+    const el = host.current!;
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Retira o foco de menus `<select>`/`<button>` ao entrar no canvas para que Espaço não os reabra. */
+  const blurFocusedControl = (): void => {
+    const el = document.activeElement;
+    if (el instanceof HTMLElement && (el.tagName === 'SELECT' || el.tagName === 'BUTTON')) el.blur();
+  };
+
+  /** Saiu do canvas: o realce do 3D e o do corte somem (o da planta não é tocado). */
+  const onLeave = (): void => {
+    const stNow = paneState();
+    if (isActiveRef.current && ['3d', 'section'].includes(stNow.view)) {
+      if (stNow.hover) useUi.setState({ hover: null });
+      if (stNow.facePaint.active && stNow.facePaint.hoverHit) {
+        useUi.setState((u) => ({ facePaint: { ...u.facePaint, hoverHit: null } }));
+      }
+    }
+    setSemAlvo(false);
+  };
+  /** Lê do ponteiro da ferramenta ativa se ela recusa o cursor (sem alvo): o cursor vira "não permitido" (cursor.ts). */
+  const marcaSemAlvo = (): void => {
+    const recusa = editor.activeTool.blocked?.() === true;
+    if (recusa !== semAlvo) setSemAlvo(recusa);
+  };
+
+  /** Solta a família no ponto do mundo da vista ativa; fora da planta/3D o ponto é nulo e nada acontece. */
+  const onDrop = (e: RDragEvent<HTMLDivElement>): void => {
+    const familiaId = idDaFamiliaArrastada(e.dataTransfer);
+    if (!familiaId) return;
+    e.preventDefault();
+    const st = useUi.getState();
+    const pt = local(e);
+    const paredeAlvo = st.view === '3d' ? paredeSobCursor3d(pt) : undefined;
+    soltarDaPaleta({ familiaId, view: st.view, pontoLocal: pt, tamanho: host.current!.getBoundingClientRect(), camera: model.current.orbit.camera, viewport: editor.viewport(), projeto: editor.project, store: editor.store, levelId: st.levelId, ...(paredeAlvo ? { paredeAlvo } : {}) });
+  };
+
+  // Uma única política para as três vistas (cursor.ts): Selecionar é sempre a seta, a mão só existe durante pan/orbit,
+  // alças do corte pedem o eixo e as ferramentas de desenho usam texto/mover/mira.
+  const handleKind = sectionHandleDrag.current?.handle.kind;
+  const handleAxis = sectionLevelDrag.current ? 'vertical' : sectionLevelGripDrag.current ? 'horizontal' : handleKind ? (handleKind === 'sill' || handleKind === 'head' ? 'vertical' : 'horizontal') : null;
+  const cursorCss =
+    ui.view === '3d' && drag.current.mode === 'none' && hover3d.current.gizmo !== null
+      ? 'grab'
+      : cursorForView({
+          view: ui.view,
+          tool: ui.tool,
+          // A caixa usa a seta (Selecionar), como a planta; só pan/orbit (e o arrasto de componente/gizmo já pegado) pedem a mão.
+          drag:
+            drag.current.mode === 'marquee'
+              ? 'none'
+              : drag.current.mode === 'componente' || drag.current.mode === 'gizmo'
+                ? drag.current.moved
+                  ? 'pan'
+                  : 'none'
+                : drag.current.mode,
+          moved: drag.current.moved,
+          handle: handleAxis,
+          // A ferramenta confere no próprio render: uma troca de ferramenta não deixa o "não permitido" para trás.
+          blocked: semAlvo && editor.activeTool.blocked?.() === true,
+          facePaintMode: ui.view === '3d' ? facePaintMode : null,
+        });
+  return (
+    <div
+      ref={host}
+      className={revealing ? 'canvas-wrap revealing' : 'canvas-wrap'}
+      style={{ cursor: cursorCss }}
+      onPointerEnter={blurFocusedControl}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onCancel}
+      onPointerLeave={onLeave}
+      onDragOver={prepararArrastoDeFamilia}
+      onDrop={onDrop}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <PlanLabels ref={labelLayer} labels={ui.view !== '3d' && labelView ? labels : NO_LABELS} v={labelView} />
+      <ViewportOverlays host={host} model={model.current} selection={selection} ui={ui} paneId={pane.paneId} />
+      <NivelCotaEditor ref={cotaRef} />
+      <GizmoInput3D ref={gizmoInputRef} />
+      <div ref={caixaRef} style={CAIXA_DE_SELECAO_STYLE} />
+      <div className="labels" aria-hidden="true"><span ref={levelChipRef} className="dim-label" style={{ left: 0, top: 0, display: 'none' }} /></div>
+      {ui.view === '3d' && <Progresso3D />}
+      <ProgressoAbertura />
+    </div>
+  );
+}

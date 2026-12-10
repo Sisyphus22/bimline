@@ -1,0 +1,361 @@
+import {
+  alterarEstruturaCaixaria,
+  alturaPermitidaDoPe,
+  cargaTotalKg,
+  configDePes,
+  passosParaQuantidadeDePes,
+  definirTampoCaixaria,
+  definirTamponamentosCaixaria,
+  type Caixaria,
+  type EstiloPorta,
+  type EstruturaCaixa,
+  type FundoCaixa,
+  type LadoSapata,
+  type ModoDivisao,
+  type MontagemFrente,
+  type RodapeCaixa,
+  type TampoCaixa,
+  type TamponamentoCaixa,
+} from '@hestia/model';
+import { useState, type ReactElement } from 'react';
+import { Alternar, Aviso, CampoNumero, Dica, LinhaCampo, Lista } from '../kit/index.ts';
+import { useT } from '../../editor/i18n.ts';
+import { avisoAlturaPes, comprimentoDaSapata, contagemDePes, itensDePesDoCatalogo, resumoDoPe } from './familiaBasePes.ts';
+import { executarPeca } from './familiaPecaAviso.ts';
+import { useFamilia } from './familiaStore.ts';
+
+export const ESTRUTURAS: Array<[EstruturaCaixa, string]> = [
+  ['base_topo', 'Base and top'],
+  ['laterais_passantes', 'Full-height sides'],
+  ['sem_topo', 'No top (rails)'],
+  ['aberta', 'Open'],
+];
+export const RODAPES: Array<[RodapeCaixa['tipo'], string]> = [
+  ['nenhum', 'None'], ['recuado', 'Recessed'], ['pes', 'Feet'], ['sapata', 'Plinth (single MDF piece)'], ['roldana', 'Castor foot'],
+];
+/** Altura (mm) gravada ao escolher o rodapé com altura 0 (ou sem altura): padrões de cada tipo. */
+const ALTURA_INICIAL_RODAPE: Record<RodapeCaixa['tipo'], number> = { nenhum: 0, recuado: 100, pes: 120, sapata: 100, roldana: 75 };
+const SENTIDOS_SAPATA: Array<[NonNullable<RodapeCaixa['sapataSentido']>, string]> = [['largura', 'Width'], ['profundidade', 'Depth']];
+const LADOS_SAPATA_UI: Array<[LadoSapata, string]> = [['frente', 'Front'], ['fundo', 'Back'], ['esquerda', 'Left'], ['direita', 'Right']];
+export const FUNDOS: Array<[FundoCaixa['tipo'], string]> = [['encaixado', 'Rebated'], ['pregado', 'Pregado'], ['espesso', 'Espesso'], ['nenhum', 'None']];
+export const ESTILOS_PORTA: Array<[EstiloPorta, string]> = [['giro_1', '1 leaf'], ['giro_2', '2 leaves'], ['giro_n', 'N leaves side by side'], ['basculante', 'Lift-up'], ['correr', 'Sliding']];
+/** Estilos de porta com rótulos do dicionário (porta, não folha; N portas lado a lado). */
+export function estilosPortaT(t: (k: 'famf_porta_1' | 'famf_porta_2' | 'famf_porta_n_folhas' | 'famf_basculante' | 'famf_correr') => string): Array<[EstiloPorta, string]> {
+  return [['giro_1', t('famf_porta_1')], ['giro_2', t('famf_porta_2')], ['giro_n', t('famf_porta_n_folhas')], ['basculante', t('famf_basculante')], ['correr', t('famf_correr')]];
+}
+export const MONTAGENS_FRENTE: Array<[MontagemFrente, string]> = [['sobreposta', 'Overlay'], ['embutida', 'Inset']];
+export const MODOS_DIVISAO: Array<[ModoDivisao, string]> = [['proporcional', '%'], ['fixo_inicio', 'Start (mm)'], ['fixo_fim', 'End (mm)']];
+const TAMPO_PADRAO: TampoCaixa = { espessura: 25, avancoFrente: 20, avancoEsq: 0, avancoDir: 0, avancoFundo: 0 };
+
+/** Campo de um número dos pés: edita um rascunho e confirma no blur ou no Enter; a recusa do modelo fica abaixo do campo. */
+function CampoPes({ id, rotulo, valor, montar, aviso }: {
+  id: string; rotulo: string; valor: number; montar: (n: number) => Partial<RodapeCaixa>; aviso?: string | null;
+}): ReactElement {
+  const [erro, setErro] = useState<string | null>(null);
+  const confirmar = (n: number): void => {
+    if (n === valor) { setErro(null); return; }
+    setErro(useFamilia.getState().executar('Module base', (f) => alterarEstruturaCaixaria(f, { rodape: montar(n) })));
+  };
+  return (
+    <>
+      <LinhaCampo id={id} rotulo={rotulo}>
+        {(lid, desc) => <CampoNumero id={lid} describedBy={desc} invalid={erro !== null} decimals={1} value={valor} onCommit={confirmar} />}
+      </LinhaCampo>
+      {aviso && <Aviso nivel="aviso">{aviso}</Aviso>}
+      {erro !== null && <Aviso nivel="erro">{erro}</Aviso>}
+    </>
+  );
+}
+
+/** Seletor do modelo de pé do catálogo (`pesModelo`), com faixa, carga e aviso de medidas ilustrativas do item escolhido. */
+function SeletorModeloPe({ rodape, tipo, quantidade }: { rodape: RodapeCaixa; tipo: 'pes' | 'roldana'; quantidade: number }): ReactElement {
+  const catalogo = useFamilia((s) => s.catalogo);
+  const itens = itensDePesDoCatalogo(catalogo, tipo);
+  const atual = rodape.pesModelo;
+  const item = atual === undefined ? undefined : itens.find((it) => it.id === atual);
+  const opcoes: Array<[string, string]> = [
+    ['', 'Default'],
+    ...itens.map((it): [string, string] => [it.id, `${it.nome}${it.ilustrativo ? ' (illustrative sizes)' : ''}`]),
+  ];
+  if (atual !== undefined && item === undefined) opcoes.push([atual, atual]);
+  const escolher = (id: string): void => {
+    const escolhido = itens.find((it) => it.id === id);
+    executarPeca('Change foot model', (f) => {
+      if (escolhido === undefined) return alterarEstruturaCaixaria(f, { rodape: { pesModelo: undefined } });
+      const alturaAtual = f.caixaria?.rodape.altura ?? 0;
+      return alterarEstruturaCaixaria(f, { rodape: { pesModelo: escolhido.id, altura: alturaPermitidaDoPe(escolhido, alturaAtual) } });
+    });
+  };
+  const resumo = item === undefined ? null : resumoDoPe(item, quantidade);
+  const carga = item === undefined ? null : cargaTotalKg(item, quantidade);
+  return (
+    <>
+      <LinhaSelect id="cx-pes-modelo" rotulo="Foot model (catalogue)" valor={atual ?? ''} opcoes={opcoes} onChange={escolher} />
+      {resumo !== null && <Dica>{resumo}</Dica>}
+      {carga !== null && <Dica>Estimated total load: {carga} kg</Dica>}
+      {item?.ilustrativo && <Aviso nivel="aviso">illustrative sizes: confirm with the supplier</Aviso>}
+    </>
+  );
+}
+
+/** Campos da base com rodape `pes` ou `roldana`: modelo do catálogo, altura, afastamento, passos e lado do pé, com os valores efetivos (padrão quando o campo falta). */
+function BlocoPes({ rodape, avancado }: { rodape: RodapeCaixa; avancado: boolean }): ReactElement {
+  const { t } = useT();
+  const familia = useFamilia((s) => s.historico.atual);
+  const cfg = configDePes(rodape);
+  const tipo = rodape.tipo === 'roldana' ? 'roldana' : 'pes';
+  const quantidade = contagemDePes(familia);
+  return (
+    <>
+      <SeletorModeloPe rodape={rodape} tipo={tipo} quantidade={quantidade} />
+      <CampoPes id="cx-pes-altura" rotulo="Foot height (mm)" valor={rodape.altura}
+        aviso={tipo === 'pes' ? avisoAlturaPes(rodape.altura) : null} montar={(altura) => ({ altura })} />
+      <QuantidadeDePes quantidade={quantidade} />
+      {avancado && (
+        <>
+          <CampoPes id="cx-pes-afast" rotulo="Edge setback (mm)" valor={cfg.afastamento}
+            montar={(pesAfastamento) => ({ pesAfastamento })} />
+          <CampoPes id="cx-pes-passo-l" rotulo={t('famf_pes_dist_larg')} valor={cfg.passoLargura}
+            montar={(pesPassoLargura) => ({ pesPassoLargura })} />
+          <CampoPes id="cx-pes-passo-p" rotulo={t('famf_pes_dist_prof')} valor={cfg.passoProfundidade}
+            montar={(pesPassoProfundidade) => ({ pesPassoProfundidade })} />
+          <CampoPes id="cx-pes-lado" rotulo="Foot side (mm)" valor={cfg.lado}
+            montar={(pesLado) => ({ pesLado })} />
+        </>
+      )}
+      <Dica>Feet: {quantidade}</Dica>
+    </>
+  );
+}
+
+/** "Quantidade de pés" (4, 6, 8...): grava a distância máxima entre pés que dá essa quantidade neste tamanho de móvel. */
+function QuantidadeDePes({ quantidade }: { quantidade: number }): ReactElement {
+  const { t } = useT();
+  const familia = useFamilia((s) => s.historico.atual);
+  const [erro, setErro] = useState<string | null>(null);
+  const aplicar = (n: number): void => {
+    const L = Number(familia.parametros.find((p) => p.id === 'L')?.padrao);
+    const P = Number(familia.parametros.find((p) => p.id === 'P')?.padrao);
+    const passos = Number.isInteger(n) ? passosParaQuantidadeDePes(L, P, n) : null;
+    if (passos === null) { setErro(t('famf_pes_impossivel', { n: Number.isFinite(n) ? n : 0 })); return; }
+    setErro(null);
+    const motivo = executarPeca('Number of feet', (f) => alterarEstruturaCaixaria(f, { rodape: { pesPassoLargura: passos.passoLargura, pesPassoProfundidade: passos.passoProfundidade } }));
+    if (motivo !== null) setErro(motivo);
+  };
+  return (
+    <>
+      <div className="fam-row">
+        <label htmlFor="cx-pes-quantidade">{t('famf_pes_quantidade')}</label>
+        <div className="fam-cx-pills fam-pad0">
+          {[4, 6, 8].map((n) => (
+            <button key={n} type="button" className={`fam-cx-pill${quantidade === n ? ' on' : ''}`} onClick={() => aplicar(n)}>{n}</button>
+          ))}
+          <CampoNumero id="cx-pes-quantidade" decimals={0} min={4} max={32} width={56} value={quantidade} onCommit={(n) => { if (n !== quantidade) aplicar(n); }} />
+        </div>
+      </div>
+      <Dica>{t('famf_pes_quantidade_dica')}</Dica>
+      {erro !== null && <Aviso nivel="erro">{erro}</Aviso>}
+    </>
+  );
+}
+
+/**
+ * Campos da base com rodape `sapata`: lados com sapata (caixas de marcar, uma peça por lado), altura e recuo. Sapata antiga
+ * (sem `sapataLados`) mantém o select de sentido e o comprimento pela medida padrão até marcar um lado.
+ */
+function BlocoSapata({ rodape, avancado }: { rodape: RodapeCaixa; avancado: boolean }): ReactElement {
+  const familia = useFamilia((s) => s.historico.atual);
+  const comprimento = comprimentoDaSapata(familia);
+  const lados = rodape.sapataLados;
+  const alternarLado = (lado: LadoSapata, marcado: boolean): void => {
+    const atuais = lados ?? [];
+    const novos = LADOS_SAPATA_UI.map(([l]) => l).filter((l) => (l === lado ? marcado : atuais.includes(l)));
+    executarPeca('Change plinth', (f) => alterarEstruturaCaixaria(f, { rodape: { sapataLados: novos } }));
+  };
+  return (
+    <>
+      {LADOS_SAPATA_UI.map(([lado, rotulo]) => (
+        <LinhaCheck key={lado} id={`cx-sapata-${lado}`} rotulo={rotulo} texto="With plinth" checked={lados?.includes(lado) ?? false}
+          onChange={(marcado) => alternarLado(lado, marcado)} />
+      ))}
+      {lados === undefined && (
+        <>
+          <LinhaSelect id="cx-sapata-sentido" rotulo="Plinth direction" valor={rodape.sapataSentido ?? 'largura'} opcoes={SENTIDOS_SAPATA}
+            onChange={(sapataSentido) => executarPeca('Change plinth direction', (f) => alterarEstruturaCaixaria(f, { rodape: { sapataSentido } }))} />
+          <Dica>Old plinth: tick the sides above to switch to the by-side mode.</Dica>
+        </>
+      )}
+      <CampoPes id="cx-sapata-altura" rotulo="Plinth height (mm)" valor={rodape.altura} montar={(altura) => ({ altura })} />
+      {avancado && <CampoPes id="cx-sapata-rec" rotulo="Plinth setback (mm)" valor={rodape.recuo} montar={(recuo) => ({ recuo })} />}
+      {lados === undefined && comprimento !== null && <Dica>Plinth length: {comprimento} mm</Dica>}
+    </>
+  );
+}
+
+export function LinhaSelect<T extends string>({ id, rotulo, valor, opcoes, onChange }: {
+  id: string; rotulo: string; valor: T; opcoes: Array<[T, string]>; onChange: (v: T) => void;
+}): ReactElement {
+  return (
+    <LinhaCampo id={id} rotulo={rotulo}>
+      {(lid) => <Lista id={lid} value={valor} opcoes={opcoes.map(([v, r]) => ({ valor: v, rotulo: r }))} onChange={(v) => onChange(v as T)} />}
+    </LinhaCampo>
+  );
+}
+
+export function LinhaNumero({ id, rotulo, valor, min = 0, max, semPadding = false, onChange }: {
+  id: string; rotulo: string; valor: number; min?: number; max?: number; step?: number; semPadding?: boolean; onChange: (n: number) => void;
+}): ReactElement {
+  return (
+    <div className={semPadding ? 'fam-pad0' : undefined}>
+      <LinhaCampo id={id} rotulo={rotulo}>
+        {(lid, desc) => <CampoNumero id={lid} describedBy={desc} decimals={0} min={min} max={max} strictRange value={valor} onCommit={onChange} />}
+      </LinhaCampo>
+    </div>
+  );
+}
+
+export function LinhaCheck({ id, rotulo, texto, checked, onChange }: {
+  id: string; rotulo: string; texto: string; checked: boolean; onChange: (v: boolean) => void;
+}): ReactElement {
+  return (
+    <LinhaCampo id={id} rotulo={rotulo}>
+      {() => <Alternar id={id} checked={checked} onChange={onChange}>{texto}</Alternar>}
+    </LinhaCampo>
+  );
+}
+
+/** Laterais, base e topo: a estrutura da caixa. */
+export function SecaoEstrutura({ cx }: { cx: Caixaria }): ReactElement {
+  const { t } = useT();
+  return (
+    <LinhaSelect id="cx-estrutura" rotulo={t('famc_sec_estrutura')} valor={cx.estrutura} opcoes={ESTRUTURAS}
+      onChange={(estrutura) => executarPeca('Change structure', (f) => alterarEstruturaCaixaria(f, { estrutura }))} />
+  );
+}
+
+/** Rodapé e pés. No Básico: o tipo, o modelo, a altura e a quantidade de pés; o Avançado abre afastamentos e passos. */
+export function SecaoRodape({ cx, avancado }: { cx: Caixaria; avancado: boolean }): ReactElement {
+  return (
+    <div id="fam-base-painel" tabIndex={-1}>
+      <LinhaSelect id="cx-rodape-tipo" rotulo="Kickboard" valor={cx.rodape.tipo} opcoes={RODAPES}
+        onChange={(tipo) => executarPeca('Change kickboard', (f) => alterarEstruturaCaixaria(f, {
+          rodape: {
+            tipo,
+            altura: tipo === 'nenhum' ? cx.rodape.altura : (cx.rodape.altura > 0 ? cx.rodape.altura : ALTURA_INICIAL_RODAPE[tipo]),
+            recuo: tipo === 'recuado' ? (cx.rodape.recuo > 0 ? cx.rodape.recuo : 50) : cx.rodape.recuo,
+            pesModelo: undefined, // o modelo de pé é de um tipo só (pés ou roldana): ao trocar o rodapé, volta ao Padrão
+          },
+        }))} />
+      {(cx.rodape.tipo === 'pes' || cx.rodape.tipo === 'roldana') && <BlocoPes rodape={cx.rodape} avancado={avancado} />}
+      {cx.rodape.tipo === 'sapata' && <BlocoSapata rodape={cx.rodape} avancado={avancado} />}
+      {cx.rodape.tipo === 'recuado' && (
+        <>
+          <LinhaNumero id="cx-rodape-alt" rotulo="Kickboard height (mm)" valor={cx.rodape.altura} min={10} step={5}
+            onChange={(altura) => executarPeca('Change kickboard height', (f) => alterarEstruturaCaixaria(f, { rodape: { altura } }))} />
+          <LinhaNumero id="cx-rodape-rec" rotulo="Kickboard setback (mm)" valor={cx.rodape.recuo} min={0} step={5}
+            onChange={(recuo) => executarPeca('Change kickboard setback', (f) => alterarEstruturaCaixaria(f, { rodape: { recuo } }))} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Fundo da caixa. O tipo basta no Básico; espessura e recuo são do Avançado. */
+export function SecaoFundo({ cx, avancado }: { cx: Caixaria; avancado: boolean }): ReactElement {
+  return (
+    <>
+      <LinhaSelect id="cx-fundo-tipo" rotulo="Back" valor={cx.fundo.tipo} opcoes={FUNDOS}
+        onChange={(tipo) => executarPeca('Change back', (f) => alterarEstruturaCaixaria(f, {
+          fundo: { tipo, espessura: tipo === 'nenhum' ? cx.fundo.espessura : (tipo === 'espesso' ? Math.max(15, cx.fundo.espessura || 18) : (cx.fundo.espessura > 0 ? cx.fundo.espessura : 6)) },
+        }))} />
+      {avancado && cx.fundo.tipo !== 'nenhum' && (
+        <LinhaNumero id="cx-fundo-esp" rotulo="Back thickness (mm)" valor={cx.fundo.espessura} min={2} step={1}
+          onChange={(espessura) => executarPeca('Change back thickness', (f) => alterarEstruturaCaixaria(f, { fundo: { espessura } }))} />
+      )}
+      {avancado && cx.fundo.tipo === 'encaixado' && (
+        <LinhaNumero id="cx-fundo-rec" rotulo="Back setback (mm)" valor={cx.fundo.recuo} min={0} step={1}
+          onChange={(recuo) => executarPeca('Change back setback', (f) => alterarEstruturaCaixaria(f, { fundo: { recuo } }))} />
+      )}
+    </>
+  );
+}
+
+/** Tampo. No Básico: com ou sem tampo, borda engrossada e recorte (pia ou cooktop); medidas do tampo e do recorte no Avançado. */
+export function SecaoTampo({ cx, avancado }: { cx: Caixaria; avancado: boolean }): ReactElement {
+  const tampo = cx.tampo;
+  const editarTampo = (rotulo: string, fn: (t: TampoCaixa) => TampoCaixa): void => {
+    executarPeca(rotulo, (f) => (f.caixaria?.tampo ? definirTampoCaixaria(f, fn(f.caixaria.tampo)) : null));
+  };
+  return (
+    <>
+      <LinhaCheck id="cx-tampo-ativo" rotulo="Top" texto={tampo ? 'On' : 'No top'} checked={Boolean(tampo)}
+        onChange={(ativar) => executarPeca(ativar ? 'Turn on top' : 'Remove top', (f) => definirTampoCaixaria(f, ativar ? TAMPO_PADRAO : null))} />
+      {tampo && (
+        <>
+          {avancado && (
+            <>
+              <LinhaNumero id="cx-tampo-esp" rotulo="Top thickness (mm)" valor={tampo.espessura} min={10} step={1}
+                onChange={(espessura) => editarTampo('Change top thickness', (t) => ({ ...t, espessura }))} />
+              <LinhaNumero id="cx-tampo-av" rotulo="Front overhang (mm)" valor={tampo.avancoFrente} min={-500} step={5}
+                onChange={(avancoFrente) => editarTampo('Change top overhang', (t) => ({ ...t, avancoFrente }))} />
+            </>
+          )}
+          <LinhaCheck id="cx-tampo-eng" rotulo="Engrossado" texto="Thickened edge" checked={Boolean(tampo.engrossado)}
+            onChange={(engrossado) => editarTampo('Change thickening', (t) => ({ ...t, engrossado }))} />
+          <LinhaCheck id="cx-tampo-rec" rotulo="Sink/cooktop cut-out" texto={tampo.recorte ? 'With cut-out' : 'No cut-out'} checked={Boolean(tampo.recorte)}
+            onChange={(ligar) => editarTampo('Toggle cut-out', (t) => {
+              const p = { ...t };
+              if (ligar) p.recorte = { largura: 500, profundidade: 400 }; else delete p.recorte;
+              return p;
+            })} />
+          {avancado && tampo.recorte && (
+            <>
+              <LinhaNumero id="cx-rec-larg" rotulo="Cut-out width (mm)" valor={tampo.recorte.largura} min={50} step={10}
+                onChange={(largura) => editarTampo('Change cut-out width', (t) => ({ ...t, recorte: { ...t.recorte!, largura } }))} />
+              <LinhaNumero id="cx-rec-prof" rotulo="Cut-out depth (mm)" valor={tampo.recorte.profundidade} min={50} step={10}
+                onChange={(profundidade) => editarTampo('Change cut-out depth', (t) => ({ ...t, recorte: { ...t.recorte!, profundidade } }))} />
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** Laterais de acabamento (tamponamento) por face: a mesma coisa que a ferramenta da camada Acabamento. */
+export function SecaoLateraisAcabamento({ cx }: { cx: Caixaria }): ReactElement {
+  const tamp = cx.tamponamentos ?? {};
+  const alternarTamp = (face: keyof Pick<TamponamentoCaixa, 'esquerda' | 'direita' | 'topo' | 'base'>): void => {
+    executarPeca('Change cladding', (f) => {
+      const atual = f.caixaria?.tamponamentos ?? {};
+      const proximo: TamponamentoCaixa = { ...atual, [face]: !atual[face] };
+      const algum = Boolean(proximo.esquerda || proximo.direita || proximo.topo || proximo.base);
+      return definirTamponamentosCaixaria(f, algum ? proximo : null);
+    });
+  };
+  return (
+    <div className="fam-cx-checks">
+      {([['esquerda', 'Left'], ['direita', 'Right'], ['topo', 'Top'], ['base', 'Base']] as const).map(([k, r]) => (
+        <div key={k} className="fam-cx-check">
+          <Alternar checked={Boolean(tamp[k])} onChange={() => alternarTamp(k)}>{r}</Alternar>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A casca inteira numa só coluna (como era antes das camadas); o painel contextual usa as seções separadas. */
+export function SecaoCaixariaBase({ cx }: { cx: Caixaria }): ReactElement {
+  const { t } = useT();
+  return (
+    <>
+      <div className="fam-cx-sub">Base carcass</div>
+      <SecaoEstrutura cx={cx} />
+      <SecaoRodape cx={cx} avancado />
+      <SecaoFundo cx={cx} avancado />
+      <SecaoTampo cx={cx} avancado />
+      <div className="fam-cx-sub">{t('famf_acabamentos')}</div>
+      <SecaoLateraisAcabamento cx={cx} />
+    </>
+  );
+}

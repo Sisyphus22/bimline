@@ -1,0 +1,16 @@
+{
+  "name": "@hestia/geom",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "clipper-lib": "^6.4.2",
+    "earcut": "^3.0.0",
+    "polygon-clipping": "^0.15.7"
+  },
+  "devDependencies": {
+    "@types/clipper-lib": "^6.4.0"
+  }
+}

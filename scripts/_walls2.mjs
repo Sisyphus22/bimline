@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const out='/home/claude/shots';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(4000);
+await p.getByText('New project').click(); await p.waitForTimeout(3000);
+const wall = p.getByRole('button', { name: 'Wall', exact: true }).first();
+console.log('wall buttons', await p.getByRole('button', { name: 'Wall', exact: true }).count());
+await wall.click(); await p.waitForTimeout(800);
+await p.screenshot({ path: out+'/w_after_click.png', clip:{x:0,y:0,width:1600,height:170} });
+console.log(await p.locator('.statusbar, footer').first().innerText().catch(()=> '?'));
+await b.close();

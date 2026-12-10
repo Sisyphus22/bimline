@@ -1,0 +1,61 @@
+Bimline
+Copyright (c) 2026 Valeria.
+
+Bimline is based on Hestia (https://github.com/engdennylsonsantos-cloud/Hestia),
+Copyright (c) 2026 Dennylson Santos and contributors, licensed under the MIT License.
+The Hestia name, wordmark, logo and the hestiabim.com domain are marks of the Hestia
+project and are not used by Bimline. Bimline is not affiliated with or endorsed by Hestia.
+
+The software is licensed under the MIT License. See LICENSE.
+
+Third-party dependencies keep their own licenses. See the package manifests and
+their respective license files.
+
+Kernel geométrico experimental (opcional, desligado por padrão). A crate
+`crates/geom-wasm` é puramente Rust e o binário WebAssembly commitado em
+`packages/geom/assets/` contém código das seguintes bibliotecas, todas do projeto
+iShape-Rust (https://github.com/iShape-Rust) sob a licença **MIT OR Apache-2.0**:
+
+- `i_overlay` — booleanas e offset de polígonos (https://github.com/iShape-Rust/iOverlay)
+- `i_shape` — hierarquia de formas
+- `i_float` — ponto e aritmética de ponto flutuante
+- `i_tree` e `i_key_sort` — estruturas de apoio
+
+O mesmo binário também contém o furo de vãos por contorno (booleana 3D, docs/estudo-esquadrias/19), que inclui:
+
+- `manifold-rust` 0.19.2 — booleanas 3D (Apache-2.0), porte em Rust do Manifold (https://github.com/elalish/manifold)
+- `clipper2-rust` — dependência do `manifold-rust` (licença Boost BSL-1.0)
+- `dashu-base`, `dashu-int` e `dashu-ratio` — aritmética de precisão arbitrária
+- `rustc-hash` — tabela hash
+
+Conferir as licenças exatas em `crates/geom-wasm/Cargo.lock` e no `LICENSE` de cada crate antes de uma distribuição.
+
+Além delas, `libm` (MIT OR Apache-2.0), usada pela camada de matemática.
+
+Terreno (triangulação de Delaunay com restrições). O mesmo binário contém também
+código de `spade` (https://github.com/Stoeoef/spade, MIT OR Apache-2.0) e das
+bibliotecas de que ela depende:
+
+- `robust` — predicados geométricos exatos (MIT OR Apache-2.0)
+- `num-traits` — traços numéricos (MIT OR Apache-2.0)
+- `smallvec` — vetores pequenos sem alocação (MIT OR Apache-2.0)
+- `hashbrown` — tabelas de dispersão (MIT OR Apache-2.0)
+- `foldhash` — função de dispersão (**Zlib**)
+- `equivalent` — traço de comparação de chaves (Apache-2.0 OR MIT)
+- `allocator-api2` — API de alocadores (MIT OR Apache-2.0)
+
+Essas licenças valem para esses componentes; o código do Hestia — inclusive o
+kernel em `crates/geom-wasm`, a ABI, a cola JavaScript e o restante do projeto —
+continua sob a MIT License (ver LICENSE). Os textos completos das licenças MIT e
+Apache-2.0 de cada crate acompanham o pacote publicado no crates.io e podem ser
+lidos em `%USERPROFILE%\.cargo\registry\src\` após `cargo fetch`, ou nos
+repositórios acima.
+
+---
+
+Empacotamento desktop — Intel Open Image Denoise (OIDN) 2.3.3 e oneTBB:
+
+As distribuições desktop do Hestia empacotam por padrão as bibliotecas de execução em CPU do
+**Intel Open Image Denoise (OIDN) 2.3.3** (https://github.com/RenderKit/oidn) e **Intel oneAPI
+Threading Building Blocks (oneTBB)** (https://github.com/oneapi-src/oneTBB), ambas sob a licença
+**Apache-2.0**, em `resources/oidn/` (acompanhadas de `NOTICE-OIDN.txt` e `LICENSE.txt` originais).

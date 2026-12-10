@@ -1,0 +1,4638 @@
+{
+  "$comentario": "Fonte única do contrato de dados do kernel Rust (ABI v2, decisão 0046). TS e Rust implementam o que está aqui; um teste de contrato de cada lado lê este arquivo e confere as constantes. Mudou aqui => sobe `versao` e os dois lados. v2 (sub-etapa A1 da fatia A, decisão 0047): seções `paredes_quadro`, `tipos_parede` e `camadas` e a consulta `quadros_e_juncoes`. v3 (sub-etapa A2): colunas novas em `camadas` (material_num, envolve) e `tipos_parede` (wrap_ends, n_faixas), seções `faixas` e `paredes_z` e a consulta `itens_pintados`; as demais seções e consultas não mudaram. v4 (sub-etapa A3a, vãos): seções `tipos_abertura` e `aberturas` e a consulta `aberturas_geom`; as demais não mudaram. Os perfis de topo e base de `wallZRange` NÃO entram em `paredes_z` nesta versão (nenhuma consulta da A3a os lê; entram na A3d, onde `withProfile`/`withBottomProfile` os consomem). v5 (sub-etapa A3b, retornos de acabamento nos vãos): `tipos_parede.wrap_inserts`; `tipos_abertura` ganha janela, fechamento, tem_alizar, estilo_batente, modo_prof, prof_pedida, larg_batente e esp_folha (tudo o que `insertMode` e `insertReturns` leem do tipo da abertura, já resolvido pelo JS); consulta `retornos_geom`; as demais seções e consultas não mudaram. v6 (sub-etapa A3c, faixas verticais e solveCluster): nenhuma seção nova; consulta `cluster_resolvido` (a lista de aberturas que furam a planta, `planOpenings`, viaja como argumento variável). v7 (sub-etapa A3d, ResolvedLevel completo): seção `perfis_z` (pontos dos perfis de topo e de base de `wallZRange`, mais o `topProfile` do modelo, que o JS calcula e envia; uma lista por parede é uma lista de linhas, por isso é uma seção à parte e não colunas de `paredes_z`) e consulta `resolver_nivel` (tudo o que `resolveLevel` devolve: campos de ResolvedWall, camadas com faixas já recortadas pelos perfis, membranas, regiões e silhueta). As demais seções e consultas não mudaram. v8 (sub-etapa B1 da fatia B, decisão 0050): seções pisos, lajes, tipos_piso, tipos_laje, camadas_piso, camadas_laje, contornos_estaticos, contornos_vinculados e furos_nivel e a consulta pisos_lajes_nivel (resolveFloors e resolveSlabs; os circuitos dos vinculados e os furos de escada e rampa chegam do JS já calculados; os términos que dependem de paredes ficam para a B2). As demais seções e consultas não mudaram. v9 (sub-etapa B2 da fatia B, decisão 0050): seção `niveis` (cota de cada nível, para a adjacência de níveis acima e abaixo que as lajes usam) e consulta `pisos_lajes_com_paredes` (resolveFloors e resolveSlabs COM as paredes do projeto: o Rust aplica regionMinusWalls e regionPlusWalls com as paredes resolvidas do nível, por dentro, sem precisa_paredes; a consulta pisos_lajes_nivel da B1 segue igual). As demais seções e consultas não mudaram. v10 (sub-etapa B3 da fatia B, decisão 0050): seções `paredes_z_juncao` e `perfis_z_juncao` (a cota e os perfis das paredes na variante da JUNÇÃO, sem flatAttach: a junção usa `resolveLevel(p, nivel)` padrão para as faixas de parede, enquanto o término por camada de piso e laje usa `flatAttach`) e a consulta `junction_nivel` (levelCutterSet e junctionLevel: cortadores por nível e junção resolvida de camadas de piso, laje e faixas de parede). As demais seções e consultas não mudaram. v11 (sub-etapa B3, saída 3 da 0050): seções `faixas_juncao` (22) e `pontos_faixas_juncao` (23), a partição vertical das faixas de parede já resolvida pelo JS (`resolveLevel` padrão, DEPOIS do perfil superior e do perfil de base: as faixas que `wallLayerBandsAfterJunction` devolve), com a região de cada faixa; o Rust da consulta `junction_nivel` usa essas faixas no lugar de recalcular os pontos de quebra quando a seção `faixas_juncao` está definida, e só executa os recortes de piso e laje. Sem a seção, vale o cálculo anterior (`paredes_z_juncao`, `perfis_z_juncao`). As demais seções e consultas não mudaram. v12 (quantidades): seções `camadas_forro` (24) e `pontos_forro` (25) (os forros chegam do JS já resolvidos: contorno e espessura de cada camada) e as consultas `quant_paredes` (13), `quant_pisos` (14), `quant_lajes` (15) e `quant_forros` (16): bruto, cortado, líquido, área de face e altura de cada camada (volume líquido = max(0, bruto - cortado), o zero uma vez por camada). As demais seções e consultas não mudaram. v13 (término por camada): coluna `termino_ref` em `camadas_piso` e `camadas_laje` e o término 6 (camada). v14 (decisão 0055, guarda-corpo): seções 60 a 81 e consultas 60 a 65, declaradas para o contrato do guarda-corpo e ainda não implementadas no Rust (seção ainda sem implementação: definir/upsert devolvem ENTRADA; consulta: NAO_IMPLEMENTADO). v15 (decisão 0056, fase 1 da parede cortina): seções 100 a 105 (cortinas, tipos_cortina, grades_cortina, grade_posicoes_cortina, tipos_montante_cortina, tipos_painel_cortina) e consultas 100 (cortina_grade), 101 (cortina_malha), 102 (cortina_planta), 104 (quant_cortina) e 105 (cortina_avisos), todas implementadas no Rust; a 103 (cortina_corte) é da fase 6. A cortina NÃO entra na seção 1 `paredes` nem no resolvedor de camadas. Convenções fixadas com a referência TS (`packages/engine/src/cortinaRef`): `cortina_grade.segmentos` tem 5 colunas e `linha` é o índice GLOBAL (U = 0..nu, V = nu+1..nu+1+nv); as bordas não são linhas em `linhas` (só índices 1 a n-1) mas são arestas dos segmentos; `quant_cortina` usa os papéis 0 a 5 (montantes), 10 a 12 (painéis) e 20 (sistema); o montante de borda fica EMBUTIDO em [0, L] x [0, H]; cortina com `sag` ≠ 0 é omitida das consultas geométricas e sai com o aviso 6; ângulo de grade ≠ 0 é ENTRADA. v16 (decisão 0056, fase 2 da parede cortina): seções 106 a 109 (cortina_linhas_extras, cortina_segmentos_removidos, cortina_linhas_sobrescritas e cortina_celulas_sobrescritas: linhas extras e travadas, segmentos removidos, linhas geradas sobrescritas e painel por célula) e os avisos 7 a 10 (órfãs e região não retangular); cortina_grade devolve regiões fundidas (regiao = célula canônica) e segmentos removidos. As demais seções e consultas não mudaram. v17 (decisão 0056, fase 3 da parede cortina, junção entre paredes): seção 110 `cortina_extremidades` (a vizinhança de cada ponta de cada cortina: parede vizinha, comum ou cortina, ângulo entre os eixos, os dois segmentos de face e a espessura da vizinha, o lado e as flags de junção desligada). Sem linha, ou com `vizinha_num` ausente, a cortina se comporta como antes (corte reto no eixo do nó). Cortina com parede comum em L ou T: encosto reto (a cortina recua até a face da vizinha); cortina com cortina: montante de canto entre as duas (ou continuidade quando colineares). Consultas `cortina_malha`, `cortina_planta` e `quant_cortina` passam a ler a seção. As demais seções e consultas não mudaram. v18 (decisão 0056, fase 5 da parede cortina, esquadria na célula e cortina embutida): seções 112 `cortina_celulas_abertura` (a esquadria de uma célula: chave da célula como na 109, o tipo da seção 7 `tipos_abertura`, as inversões, o ajuste e o alinhamento, a soleira) e 113 `cortina_hospedes` (a cortina embutida: hospedeiro, centro e largura do vão ao longo dele, peitoril e altura) e as consultas 106 `cortina_recorte_hospedeiro` e 107 `cortina_celula_porta`; avisos 11 a 13. A seção 111 (cadeias) fica reservada à fase 4, por isso o salto. `cortina_malha` passa a levar a esquadria em `grupos` (papéis 3 folha e batente, 4 vidro da esquadria), `cortina_planta` os papéis 4 e 5, `quant_cortina` os papéis 30 a 32 e `cortina_grade` o bit 3 de `celulas.flags`; o resolvedor de camadas das paredes (`resolver_nivel`) recorta o hospedeiro onde há linha na seção 113. Sem linhas nas seções 112 e 113, tudo se comporta como na v17. As demais seções e consultas não mudaram. v19 (plano de massa, A.5; M2): seções 140 `massas`, 141 `massa_secoes` e 142 `massa_pontos` (a pilha de seções horizontais de cada massa de estudo volumétrico, com o perfil livre em linhas à parte) e as consultas 140 `massa_malha`, 141 `massa_planta`, 142 `massa_fatias`, 143 `massa_corte`, 144 `quant_massa` e 145 `massa_avisos`. Faixa reservada à massa: seções e consultas 140 a 159. As consultas ainda sem implementação devolvem NAO_IMPLEMENTADO; as seções aceitam definir_secao, upsert e remover. As demais seções e consultas não mudaram. v20 (integração do terreno com a massa; as duas frentes usaram a v19 para contratos diferentes: este é o contrato unido; terreno, ficha M2, congelado depois desta versão): seções 160 `terrenos`, 161 `terreno_linhas`, 162 `terreno_vertices`, 163 `terreno_regioes`, 164 `terreno_regiao_pontos` e 165 `terreno_sondas`, e as consultas 160 `terreno_malha`, 161 `terreno_curvas`, 162 `terreno_planta`, 163 `terreno_cotas`, 164 `terreno_corte`, 165 `quant_terreno`, 166 `quant_terreno_regioes`, 167 `terreno_corte_aterro` e 168 `terreno_avisos`. Faixa reservada ao terreno: seções e consultas 160 a 199. As seções chegam em qualquer ordem e as referências entre elas não se conferem na decodificação (`linha_num` = ID_AUSENTE em `terreno_vertices` é ponto solto). As consultas ainda sem implementação devolvem `NAO_IMPLEMENTADO`. As demais seções e consultas não mudaram. v21 (parede cortina com perfil superior variável): seção 114 `cortina_perfis_topo` (polilinha `(t, h)` relativa à base da cortina ao longo do eixo, derivada de telhado/laje ou `topProfile` do modelo).",
+  "versao": 21,
+  "abi": 2,
+  "tipos": {
+    "u32": {
+      "bytes": 4,
+      "arrayTs": "Uint32Array",
+      "codigo": 1
+    },
+    "i32": {
+      "bytes": 4,
+      "arrayTs": "Int32Array",
+      "codigo": 2
+    },
+    "f64": {
+      "bytes": 8,
+      "arrayTs": "Float64Array",
+      "codigo": 3
+    },
+    "u8": {
+      "bytes": 1,
+      "arrayTs": "Uint8Array",
+      "codigo": 4
+    }
+  },
+  "secoes": [
+    {
+      "id": 1,
+      "nome": "paredes",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ax",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ay",
+          "tipo": "f64"
+        },
+        {
+          "nome": "bx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "by",
+          "tipo": "f64"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Segmento e espessura total (Fase 0). Em A1 a espessura vem do tipo (soma das camadas) e é redundante com `tipos_parede`/`camadas`; a consulta quadros_e_juncoes lê só a, b e o nível daqui."
+    },
+    {
+      "id": 2,
+      "nome": "paredes_quadro",
+      "chave": "id_num",
+      "descricao": "Complemento da seção `paredes` (mesma chave id_num; a consulta exige uma linha aqui para cada parede do nível). tipo_num: chave de `tipos_parede`. ordem: Wall.order (desempata junções e ordena os quadros do nível: ordem crescente, empate por id_num crescente = ordem estável do JS). linha_loc: 0 wallCenter, 1 coreCenter, 2 finishExterior, 3 finishInterior, 4 coreExterior, 5 coreInterior. invertida/sem_junta_a/sem_junta_b/junta_*_inverte: 0 ou 1. junta_a_*/junta_b_*: JoinConfig de joinStart/joinEnd; *_tipo: 0 butt, 1 miter. sag: flecha do arco (0 = reta). z0 e topo: cota da base e do topo nominais (wallBaseElevation e base + wallMaxHeight, calculados pelo JS; o Rust não os deriva).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "f64"
+        },
+        {
+          "nome": "linha_loc",
+          "tipo": "u8"
+        },
+        {
+          "nome": "invertida",
+          "tipo": "u8"
+        },
+        {
+          "nome": "sem_junta_a",
+          "tipo": "u8"
+        },
+        {
+          "nome": "sem_junta_b",
+          "tipo": "u8"
+        },
+        {
+          "nome": "junta_a_tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "junta_a_inverte",
+          "tipo": "u8"
+        },
+        {
+          "nome": "junta_b_tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "junta_b_inverte",
+          "tipo": "u8"
+        },
+        {
+          "nome": "sag",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "topo",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "nome": "tipos_parede",
+      "chave": "id_num",
+      "descricao": "Tipo de parede. n_camadas deve bater com as linhas de `camadas` do tipo e n_faixas com as de `faixas` (senão ENTRADA na consulta). wrap_ends: WallType.wrapEnds, 0 none, 1 exterior, 2 interior, 3 both. Sem texto: nomes e materiais ficam no JS. wrap_inserts (v5): WallType.wrapInserts, mesma codificação de wrap_ends.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "n_camadas",
+          "tipo": "u32"
+        },
+        {
+          "nome": "wrap_ends",
+          "tipo": "u8"
+        },
+        {
+          "nome": "n_faixas",
+          "tipo": "u32"
+        },
+        {
+          "nome": "wrap_inserts",
+          "tipo": "u8"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "nome": "camadas",
+      "chave": "id_num",
+      "descricao": "Camadas dos tipos, da face externa para a interna (ordem por `indice`, que deve ser 0..n_camadas-1 sem repetição). funcao: 0 structure, 1 substrate, 2 thermal, 3 membrane, 4 finish1, 5 finish2 (prioridades padrão 1,2,3,3,4,5). tem_prioridade=1 usa `prioridade` no lugar da padrão da função (layerPriority). O núcleo (coreRange/coreSpan) é derivado: do primeiro ao último layer de função structure; sem estrutura, o tipo inteiro. material_num: material da camada, interno pelo JS (só identidade; nada é calculado a partir dele). envolve: Layer.wraps (0 ou 1), a camada contorna a ponta livre da parede quando o tipo tem wrapEnds.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "funcao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_prioridade",
+          "tipo": "u8"
+        },
+        {
+          "nome": "prioridade",
+          "tipo": "f64"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "envolve",
+          "tipo": "u8"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "nome": "faixas",
+      "chave": "id_num",
+      "descricao": "Faixas verticais do tipo (WallType.strips: rodapé, barra de azulejo), na ordem de `indice` (0..n_faixas-1 sem repetição, a ordem do tipo). lado: 0 exterior, 1 interior. z0 e z1 são alturas relativas à base da parede (como WallStrip.z0/z1).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "lado",
+          "tipo": "u8"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z1",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "nome": "paredes_z",
+      "chave": "id_num",
+      "descricao": "Cota real da parede (a de wallZRange, já com anexos a piso, laje e telhado, calculada pelo JS; o Rust não a deriva): z0 = cota absoluta da base, altura = altura máxima. Uma linha para cada parede do nível que a consulta itens_pintados resolve. Difere de `paredes_quadro.z0/topo` (cotas nominais, usadas pelas junções).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "z0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "nome": "tipos_abertura",
+      "chave": "id_num",
+      "descricao": "Tipo de abertura já normalizado para o VÃO (o que `openingType` devolve: `spanTypeOf` aplicado, então `largura`/`altura` são o vão mesmo com nominalRef leaf ou composição; o JS calcula isso). peitoril: OpeningType.sill. folga_w/folga_h: OpeningType.roughOversize (w, h), 0 se ausente ou inválido no JS; valor negativo vale 0 (nonNeg). folhas: 0..4. plano (PlanSymbol): 0 swing, 1 double, 2 sliding, 3 pivot, 4 fixed, 5 tilt, 6 casement, 7 dblact, 8 pocket, 9 bifold, 10 accordion, 11 garage, 12 hinged, 13 hung, 14 pivotwin, 15 louver. Sem texto. Colunas da v5 (retornos, A3b; todas já resolvidas pelo JS a partir do tipo, o Rust não as deriva): janela: OpeningType.kind (0 door, 1 window; é o do TIPO, `ot.kind` de insertFrameFootprint). fechamento: OpeningType.closure, 0 none, 1 exterior, 2 interior, 3 both, 4 inherit. tem_alizar: 1 se `openingCasing(t)` ou o casing da composição (`faces` diferente de none e `width` > 0) valem, o que força o fechamento efetivo a none. estilo_batente: openingFrameStyle (0 rebate, 1 simple, 2 aduela, 3 block). modo_prof: frameDepthMode (0 wall, 1 core, 2 fixed; valor inválido vale wall). prof_pedida: a profundidade que `openingFrameDepth` pede no modo fixed (frameDepth se finito e > 0, senão 0,09). larg_batente: `openingFrame(t).frameWidth` (padrão aplicado). esp_folha: `openingFrame(t).leafThickness` (padrão aplicado).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "largura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "peitoril",
+          "tipo": "f64"
+        },
+        {
+          "nome": "folga_w",
+          "tipo": "f64"
+        },
+        {
+          "nome": "folga_h",
+          "tipo": "f64"
+        },
+        {
+          "nome": "folhas",
+          "tipo": "u8"
+        },
+        {
+          "nome": "plano",
+          "tipo": "u8"
+        },
+        {
+          "nome": "janela",
+          "tipo": "u8"
+        },
+        {
+          "nome": "fechamento",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_alizar",
+          "tipo": "u8"
+        },
+        {
+          "nome": "estilo_batente",
+          "tipo": "u8"
+        },
+        {
+          "nome": "modo_prof",
+          "tipo": "u8"
+        },
+        {
+          "nome": "prof_pedida",
+          "tipo": "f64"
+        },
+        {
+          "nome": "larg_batente",
+          "tipo": "f64"
+        },
+        {
+          "nome": "esp_folha",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "nome": "aberturas",
+      "chave": "id_num",
+      "descricao": "Aberturas (Opening). parede_num: id_num da parede hospedeira em `paredes`. tipo_num: chave de `tipos_abertura`. kind: 0 door, 1 window (o `kind` da instância, devolvido como está). deslocamento: Opening.offset (distância do centro ao início da parede, ao longo do eixo). flip_mao/flip_frente: flipHand/flipFacing (0 ou 1). tem_peitoril=1 usa `peitoril` no lugar do peitoril do tipo (sillOverride ?? t.sill; o JS manda 0 para null/ausente). tem_altura=1 usa `altura` no lugar da altura do tipo SE for > 0 (heightOverride válido; senão vale a do tipo, como `openingHeight`). Ordem de iteração no JS = ordem crescente de id_num dentro da parede.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "parede_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "kind",
+          "tipo": "u8"
+        },
+        {
+          "nome": "deslocamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "flip_mao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "flip_frente",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_peitoril",
+          "tipo": "u8"
+        },
+        {
+          "nome": "peitoril",
+          "tipo": "f64"
+        },
+        {
+          "nome": "tem_altura",
+          "tipo": "u8"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "nome": "perfis_z",
+      "chave": "id_num",
+      "descricao": "Pontos de perfil por parede (A3d), uma linha por ponto. parede_num: id_num da parede. lista: 0 = perfil superior derivado de `wallZRange` (`WallZ.profile`: telhado ou piso/laje do nível de topo; é o que `ResolvedWall.profileTop` copia), 1 = perfil de base derivado (`WallZ.bottomProfile`, copiado em `profileBottom`), 2 = `Wall.topProfile` do modelo (só aplica o recorte quando a lista 0 não existe da parede, como o default de `withProfile`; não é copiado para o resultado). indice: posição do ponto na lista (0..n-1 sem repetição e sem lacuna por (parede_num, lista), senão ENTRADA na consulta). t e h: ProfilePoint (t = distância ao longo de a->b; h = altura relativa à base `paredes_z.z0`). Uma lista existe quando tem ao menos uma linha. Os pontos vão como o JS os calcula (o Rust não os deriva). Perfil de parede curva (sag diferente de 0) é copiado mas nunca recorta as faixas (`withProfile`/`withBottomProfile`).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "parede_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "lista",
+          "tipo": "u8"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "t",
+          "tipo": "f64"
+        },
+        {
+          "nome": "h",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "nome": "pisos",
+      "chave": "id_num",
+      "descricao": "pisos (B1): Floor de um nível, sem texto. tipo_num: chave de tipos_piso (tipo ausente: o elemento é ignorado, como resolveFloors). ordem: order (a saída vem em ordem crescente de ordem, empate por id_num crescente = ordem estável do JS). cota_nivel: levelElevation; desloc: heightOffset (o topo é cota_nivel + desloc, somados no Rust). modo: outlineSource.mode (0 sem origem, 1 walls-finish, 2 walls-core, 3 perimeter); vinculado: outlineSource.linked (0 se não há origem); tem_semente: outlineSource.seed existe; extend_nucleo: outlineSource.extend === 'core'; problema: o problem que o JS obteve de resolveBoundary (0 nenhum, 1 aberto, 2 fora), só vale com vinculado = 1.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cota_nivel",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desloc",
+          "tipo": "f64"
+        },
+        {
+          "nome": "modo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "vinculado",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_semente",
+          "tipo": "u8"
+        },
+        {
+          "nome": "extend_nucleo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "problema",
+          "tipo": "u8"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "nome": "lajes",
+      "chave": "id_num",
+      "descricao": "lajes (B1): Slab de um nível, sem texto. tipo_num: chave de tipos_laje (tipo ausente: o elemento é ignorado, como resolveSlabs). ordem: order (a saída vem em ordem crescente de ordem, empate por id_num crescente = ordem estável do JS). cota_nivel: levelElevation; desloc: heightOffset (o topo é cota_nivel + desloc, somados no Rust). modo: outlineSource.mode (0 sem origem, 1 walls-finish, 2 walls-core, 3 perimeter); vinculado: outlineSource.linked (0 se não há origem); tem_semente: outlineSource.seed existe; extend_nucleo: outlineSource.extend === 'core'; problema: o problem que o JS obteve de resolveBoundary (0 nenhum, 1 aberto, 2 fora), só vale com vinculado = 1. tem_inclinacao: Slab.slope existe; inc_ox, inc_oy (origin), inc_dx, inc_dy (dir) e inc_percentual (percent) valem só com tem_inclinacao = 1.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cota_nivel",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desloc",
+          "tipo": "f64"
+        },
+        {
+          "nome": "modo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "vinculado",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_semente",
+          "tipo": "u8"
+        },
+        {
+          "nome": "extend_nucleo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "problema",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_inclinacao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "inc_ox",
+          "tipo": "f64"
+        },
+        {
+          "nome": "inc_oy",
+          "tipo": "f64"
+        },
+        {
+          "nome": "inc_dx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "inc_dy",
+          "tipo": "f64"
+        },
+        {
+          "nome": "inc_percentual",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "nome": "tipos_piso",
+      "chave": "id_num",
+      "descricao": "Tipo de piso (B1): só o número de camadas (n_camadas deve bater com as linhas de camadas_piso do tipo, senão ENTRADA na consulta).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "n_camadas",
+          "tipo": "u32"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "nome": "tipos_laje",
+      "chave": "id_num",
+      "descricao": "Tipo de laje (B1): só o número de camadas (n_camadas deve bater com as linhas de camadas_laje do tipo, senão ENTRADA na consulta).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "n_camadas",
+          "tipo": "u32"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "nome": "camadas_piso",
+      "chave": "id_num",
+      "descricao": "Camadas de tipos_piso (B1), do topo para baixo, uma linha por camada (indice 0..n_camadas-1 sem repetição e sem lacuna). funcao: 0 structure, 1 substrate, 2 thermal, 3 membrane, 4 finish1, 5 finish2. tem_prioridade/prioridade: Layer.priority (senão a da função, FUNCTION_PRIORITY). termino: Layer.termino (0 auto, 1 face, 2 nucleo, 3 passa, 4 ate, 5 cm, 6 camada); termino_valor: a prioridade de ate, os cm de cm ou os cm de camada (0 nos demais). termino_ref: só com termino 6, a referência de TerminoCamada = funcao + 7 * (lado + 2 * face), com funcao 0 structure, 1 substrate, 2 thermal, 3 membrane, 4 finish1, 5 finish2, 6 eixo; lado 0 proximo, 1 distante; face 0 proxima, 1 meio, 2 distante (0 nos demais términos, e maior que 41 é ENTRADA). limite_externo: Layer.limiteExterno (0 ausente, 1 parede, 2 nucleo). material_num: só identidade, sem texto.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "funcao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_prioridade",
+          "tipo": "u8"
+        },
+        {
+          "nome": "prioridade",
+          "tipo": "f64"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "termino",
+          "tipo": "u8"
+        },
+        {
+          "nome": "termino_valor",
+          "tipo": "f64"
+        },
+        {
+          "nome": "limite_externo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "termino_ref",
+          "tipo": "u8"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "nome": "camadas_laje",
+      "chave": "id_num",
+      "descricao": "Camadas de tipos_laje (B1), do topo para baixo, uma linha por camada (indice 0..n_camadas-1 sem repetição e sem lacuna). funcao: 0 structure, 1 substrate, 2 thermal, 3 membrane, 4 finish1, 5 finish2. tem_prioridade/prioridade: Layer.priority (senão a da função, FUNCTION_PRIORITY). termino: Layer.termino (0 auto, 1 face, 2 nucleo, 3 passa, 4 ate, 5 cm, 6 camada); termino_valor: a prioridade de ate, os cm de cm ou os cm de camada (0 nos demais). termino_ref: só com termino 6, a referência de TerminoCamada = funcao + 7 * (lado + 2 * face), com funcao 0 structure, 1 substrate, 2 thermal, 3 membrane, 4 finish1, 5 finish2, 6 eixo; lado 0 proximo, 1 distante; face 0 proxima, 1 meio, 2 distante (0 nos demais términos, e maior que 41 é ENTRADA). limite_externo: Layer.limiteExterno (0 ausente, 1 parede, 2 nucleo). material_num: só identidade, sem texto.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "funcao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tem_prioridade",
+          "tipo": "u8"
+        },
+        {
+          "nome": "prioridade",
+          "tipo": "f64"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "termino",
+          "tipo": "u8"
+        },
+        {
+          "nome": "termino_valor",
+          "tipo": "f64"
+        },
+        {
+          "nome": "limite_externo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "termino_ref",
+          "tipo": "u8"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "nome": "contornos_estaticos",
+      "chave": "id_num",
+      "descricao": "Contorno gravado do piso ou da laje (B1), uma linha por vértice. tipo_el: 0 piso, 1 laje; elemento_num: id_num do elemento. anel 0 = boundary; anel k >= 1 = o furo manual k-1 de holes. indice: posição do vértice no anel (0..n-1 sem repetição e sem lacuna por (elemento, anel), senão ENTRADA na consulta). A numeração dos anéis de um elemento começa em 0 e não tem lacuna (senão ENTRADA na consulta). Elemento sem linhas, ou com anel 0 de menos de 3 pontos, é ignorado (como boundary.length < 3), salvo se o contorno vinculado o substitui. Os furos manuais que passam do contorno entram como o polygon-clipping do TS os trata: só vale a parte dentro dele.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_el",
+          "tipo": "u8"
+        },
+        {
+          "nome": "elemento_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "anel",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "nome": "contornos_vinculados",
+      "chave": "id_num",
+      "descricao": "Circuitos já fechados que o JS calcula para elementos com outlineSource (B1; enclosed.ts é da fatia D), uma linha por vértice. papel: 0 circuito de acabamento (roomAt(enclosedRooms(finish))), 1 circuito do núcleo (roomAt(enclosedRooms(core))), 2 perímetro externo de acabamento (outerPerimeter(finish)), 3 perímetro externo do núcleo (outerPerimeter(core)). Nos papéis 0 e 1 o anel 0 é o externo do espaço e os demais são ilhas de parede; nos papéis 2 e 3 só o anel 0. Ausência de linhas = o JS recebeu null. O Rust usa só o que resolveBoundary e layerOutlines leem do modo do elemento (o JS pode enviar os quatro).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_el",
+          "tipo": "u8"
+        },
+        {
+          "nome": "elemento_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "papel",
+          "tipo": "u8"
+        },
+        {
+          "nome": "anel",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "nome": "furos_nivel",
+      "chave": "id_num",
+      "descricao": "Furos de escada e rampa já calculados pelo JS para o elemento (B1; holesFor(openingsOnLevel(nivel), cota da face inferior do elemento), que depende do tipo do elemento e, na laje inclinada, de coverUnderside, por isso a linha é por elemento). Um multipolígono por elemento, uma linha por vértice: poligono, anel (0 externo, demais furos) e indice (sem repetição e sem lacuna por (elemento, poligono, anel)). Sem linhas = sem furos.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_el",
+          "tipo": "u8"
+        },
+        {
+          "nome": "elemento_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "poligono",
+          "tipo": "u32"
+        },
+        {
+          "nome": "anel",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "nome": "niveis",
+      "chave": "id_num",
+      "descricao": "Níveis do projeto (B2): nivel_num (o mesmo das demais seções) e a cota do nível em metros. A laje também lê as paredes do nível de baixo e do de cima (adjacentLevelIds: ordenação ESTÁVEL por cota, empate pela ordem de nivel_num; o vizinho é o anterior e o seguinte na lista ordenada). Nível ausente desta seção = sem vizinhos. id_num é a chave (>= 1, em geral nivel_num + 1).",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cota",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "nome": "paredes_z_juncao",
+      "chave": "id_num",
+      "descricao": "Variante da junção de `paredes_z` (B3): a cota real da parede como `resolveLevel(p, nivel)` a calcula SEM `flatAttach` (anexo a piso e laje pelas camadas resolvidas, quando algum tipo tem término por parede). id_num = id_num da parede (a mesma chave de `paredes_z`). Uma parede com linha aqui usa esta cota e os perfis de `perfis_z_juncao` (todas as listas, 0, 1 e 2) SOMENTE na consulta `junction_nivel`; parede sem linha usa `paredes_z` e `perfis_z`. As demais consultas ignoram esta seção. Sem linhas, `junction_nivel` usa `paredes_z`.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "z0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "nome": "perfis_z_juncao",
+      "chave": "id_num",
+      "descricao": "Pontos de perfil da variante da junção (B3), mesmas colunas e regras de `perfis_z`. Vale para as paredes que têm linha em `paredes_z_juncao`: os perfis delas vêm só daqui (parede com linha em `paredes_z_juncao` e nenhuma aqui = sem perfis na variante). As demais consultas ignoram esta seção.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "parede_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "lista",
+          "tipo": "u8"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "t",
+          "tipo": "f64"
+        },
+        {
+          "nome": "h",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "nome": "faixas_juncao",
+      "chave": "id_num",
+      "descricao": "Faixas verticais de parede da junção (B3, saída 3 da 0050): uma linha por faixa, na ordem em que o TypeScript as devolve (paredes na ordem de `Object.values(resolveLevel(p, nivel).walls)`, camadas na ordem de `layers` e faixas na ordem de `bands`, já recortadas pelo perfil superior e pelo de base). nivel_num: nível da parede (o mesmo de `niveis`). parede_num: id_num da parede em `paredes`. camada: layerIndex; banda: índice da faixa dentro da camada (chave `camada/banda` da junção). prioridade e nucleo: da camada. base_z: cota absoluta da base da parede (rw.baseZ); z0 e z1: alturas RELATIVAS à base (como LayerBand). inclinada 0: topo plano em z1; inclinada 1: topo `h0 + (h1 - h0) * ((d . (p - o)) - t0) / (t1 - t0)` com o=(o_x, o_y), d=(d_x, d_y); os campos de inclinação valem 0 quando inclinada = 0. A região da faixa vem em `pontos_faixas_juncao`. Com pelo menos uma linha, esta seção manda sobre o cálculo anterior da junção (a parede sem linha aqui não tem faixa); sem linhas (seção vazia ou removida), vale o cálculo anterior.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "parede_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "camada",
+          "tipo": "u32"
+        },
+        {
+          "nome": "banda",
+          "tipo": "u32"
+        },
+        {
+          "nome": "prioridade",
+          "tipo": "f64"
+        },
+        {
+          "nome": "nucleo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "base_z",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z1",
+          "tipo": "f64"
+        },
+        {
+          "nome": "inclinada",
+          "tipo": "u8"
+        },
+        {
+          "nome": "o_x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "o_y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "d_x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "d_y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "t0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "t1",
+          "tipo": "f64"
+        },
+        {
+          "nome": "h0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "h1",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "nome": "pontos_faixas_juncao",
+      "chave": "id_num",
+      "descricao": "Região de cada faixa de `faixas_juncao`, uma linha por vértice (B3, saída 3): faixa_num é o id_num da faixa; poligono, o índice do polígono dentro da faixa (0 em diante, na ordem do MultiPolygon); anel, o índice do anel (0 = contorno, k >= 1 = furo, na ordem do polígono); indice, a posição do vértice no anel. Os anéis são guardados como o TypeScript os tem (fechados ou não, sem reordenar). Uma faixa sem linha aqui tem região vazia.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "faixa_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "poligono",
+          "tipo": "u32"
+        },
+        {
+          "nome": "anel",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "nome": "camadas_forro",
+      "chave": "id_num",
+      "descricao": "Camadas de forro (quantidades, v12): uma linha por camada. forro_num: número do forro (o mesmo de pontos_forro); nivel_num: nível do forro; indice: layerIndex; espessura: espessura vertical da camada em metros (z1 - z0), já resolvida pelo JS.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "forro_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "nome": "pontos_forro",
+      "chave": "id_num",
+      "descricao": "Contorno de cada forro, uma linha por vértice (quantidades, v12): forro_num; poligono: índice do polígono; anel: 0 = contorno, k >= 1 = furo; indice: posição do vértice no anel. Forro sem linha aqui tem área zero.",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "forro_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "poligono",
+          "tipo": "u32"
+        },
+        {
+          "nome": "anel",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "nome": "escadas_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "z_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z_topo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura_espelho",
+          "tipo": "f64"
+        },
+        {
+          "nome": "profundidade_piso",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Escada hospedeira do guarda-corpo (ADR 0055 §6.1), enviada pronta pelo TS a partir de ResolvedStair; o Rust não conhece o Project. nivel_num: índice do nível de base em p.levels. z_base e z_topo: cotas absolutas. altura_espelho: espelho real h. profundidade_piso: profundidade do degrau (m), usada na extensão 'maisPiso' do corrimão."
+    },
+    {
+      "id": 61,
+      "nome": "escada_componentes_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "escada_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "caracol",
+          "tipo": "u8"
+        },
+        {
+          "nome": "centro_x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "centro_y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "r_int",
+          "tipo": "f64"
+        },
+        {
+          "nome": "r_ext",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Componentes da escada na ordem de `components`. escada_num: chave de `escadas_gc`. indice: posição em `components` (0..). tipo: 0 lance, 1 patamar. caracol: 0 ou 1 (lance caracol); centro_x, centro_y, r_int e r_ext só valem com caracol=1 (0 nos demais)."
+    },
+    {
+      "id": 62,
+      "nome": "escada_curvas_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "componente_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "lado",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ax",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ay",
+          "tipo": "f64"
+        },
+        {
+          "nome": "bx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "by",
+          "tipo": "f64"
+        },
+        {
+          "nome": "sag",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Bordas de um lance, uma StairCurve por linha (reta ou arco por flecha). componente_num: chave de `escada_componentes_gc`. lado: 0 esquerdo (boundaryLeft), 1 direito (boundaryRight), visto de quem sobe. ordem: posição na cadeia do lado (0..), contínua. sag: flecha do arco, positiva à esquerda de a->b; 0 = reta."
+    },
+    {
+      "id": 63,
+      "nome": "escada_espelhos_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "componente_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ax",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ay",
+          "tipo": "f64"
+        },
+        {
+          "nome": "bx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "by",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z1",
+          "tipo": "f64"
+        },
+        {
+          "nome": "bocel",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z_piso",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Linhas de espelho de um lance, já aparadas (ResolvedStairRiser). componente_num: chave de `escada_componentes_gc`. indice: posição no croqui do lance. z0 e z1: cotas absolutas da base e do topo do espelho. bocel: projeção (m, >= 0) do bocel do piso acabado do degrau que sobe por este espelho, à frente da face acabada dele; 0 sem acabamento. z_piso: cota do topo do piso acabado desse degrau, onde o montante do guarda-corpo se apoia (sem acabamento, igual a z1). Ambos vêm de stairFinishModel (o acabamento da escada), sem recalcular no Rust."
+    },
+    {
+      "id": 64,
+      "nome": "escada_patamares_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "componente_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Anel de um patamar, um vértice por linha, em ordem de `indice` (o anel de 6 pontos [aIn, inner, bIn, bOut, outer, aOut] no patamar de giro). componente_num: chave de `escada_componentes_gc`. z: cota absoluta do patamar."
+    },
+    {
+      "id": 65,
+      "nome": "rampas_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "z_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z_topo",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Rampa hospedeira do guarda-corpo, enviada pronta pelo TS a partir de ResolvedRamp. nivel_num: índice do nível de base em p.levels. z_base e z_topo: cotas absolutas."
+    },
+    {
+      "id": 66,
+      "nome": "rampa_lances_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "rampa_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "sx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "sy",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ex",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ey",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ax",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ay",
+          "tipo": "f64"
+        },
+        {
+          "nome": "bx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "by",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cy",
+          "tipo": "f64"
+        },
+        {
+          "nome": "dx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "dy",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z0",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z1",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Lances inclinados da rampa. rampa_num: chave de `rampas_gc`. indice: ResolvedRampFlight.componentIndex. sx, sy e ex, ey: centro da borda de início e de fim. (ax, ay)-(bx, by): borda de início; (cx, cy)-(dx, dy): borda de fim, na ordem de startEdge e endEdge. z0 e z1: cotas absolutas no início e no fim."
+    },
+    {
+      "id": 67,
+      "nome": "rampa_patamares_gc",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "rampa_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "componente",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Anel de um patamar de rampa, um vértice por linha. rampa_num: chave de `rampas_gc`. componente: ResolvedRampLanding.componentIndex (identifica o patamar; a ADR 0055 §6.1 não tinha esta coluna e a Fase 2 a acrescentou). indice: ordem do vértice no anel. z: cota absoluta do patamar."
+    },
+    {
+      "id": 70,
+      "nome": "guardas_corpo",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "hosp",
+          "tipo": "u8"
+        },
+        {
+          "nome": "hosp_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "lados",
+          "tipo": "u8"
+        },
+        {
+          "nome": "pos_base",
+          "tipo": "u8"
+        },
+        {
+          "nome": "desloc",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "inverter",
+          "tipo": "u8"
+        },
+        {
+          "nome": "fechado",
+          "tipo": "u8"
+        },
+        {
+          "nome": "lado_desloc",
+          "tipo": "u8"
+        },
+        {
+          "nome": "cota_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "flags",
+          "tipo": "u8"
+        }
+      ],
+      "descricao": "Um guarda-corpo por linha. nivel_num: índice em p.levels. tipo_num: chave de `tipos_guarda`. hosp: 0 manual, 1 escada, 2 rampa. hosp_num: chave de `escadas_gc` ou `rampas_gc` (ID_AUSENTE no manual). lados: bit0 esquerdo-lance, bit1 esquerdo-patamar, bit2 direito-lance, bit3 direito-patamar (ignorado no manual). pos_base: 0 degrau, 1 lateral. desloc: deslocamento lateral do eixo (m). altura: altura da instância (m); NaN = a do tipo. inverter e fechado: 0 ou 1. lado_desloc: 0 esquerdo, 1 direito, 2 centro (só manual). cota_base: cota do ponto de partida (m, só manual). flags: bit0 postes intermediários, bit1 preenchimento, bit2 corrimão (1 = ativo)."
+    },
+    {
+      "id": 71,
+      "nome": "guarda_caminhos_manuais",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "guarda_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "dz",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Vértices do caminho manual, em ordem de `indice` (0..n-1; mínimo 2 e máximo 512 por guarda-corpo, senão ENTRADA e LIMITE na consulta). guarda_num: chave de `guardas_corpo`. dz: desnível sobre cota_base (m)."
+    },
+    {
+      "id": 72,
+      "nome": "tipos_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desloc",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ajuste_patamar",
+          "tipo": "f64"
+        },
+        {
+          "nome": "folga_inferior",
+          "tipo": "f64"
+        },
+        {
+          "nome": "junc_angular",
+          "tipo": "u8"
+        },
+        {
+          "nome": "junc_tangente",
+          "tipo": "u8"
+        },
+        {
+          "nome": "conexao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tol_corda",
+          "tipo": "f64"
+        },
+        {
+          "nome": "norma_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Parâmetros escalares do TipoGuardaCorpo. altura, desloc, ajuste_patamar e folga_inferior em metros. junc_angular: 0 segmento-vertical, 1 nenhum. junc_tangente: 0 segmento-vertical, 1 nenhum, 2 estender-trilhos. conexao: 0 cortar, 1 soldar. tol_corda: flecha máxima de corda na discretização de arcos (m, de 0,0005 a 0,01). norma_num: chave de `normas_guarda` ou ID_AUSENTE (usa a norma do argumento da consulta)."
+    },
+    {
+      "id": 73,
+      "nome": "perfis_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "forma",
+          "tipo": "u8"
+        },
+        {
+          "nome": "largura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "n_pontos",
+          "tipo": "u32"
+        },
+        {
+          "nome": "lados",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Perfis de varredura ou extrusão, internados pelo TS (um por uso distinto). forma: 0 circular, 1 retangular, 2 polígono. largura: diâmetro (circular) ou largura (m). altura: altura do retangular (ignorada no circular). n_pontos: número de linhas em `perfis_guarda_pontos` (3 a 64 no polígono, 0 nos demais). lados: lados da discretização do circular (3 a 256; 16 ou 24 pela regra da §5.8), 0 nos demais."
+    },
+    {
+      "id": 74,
+      "nome": "perfis_guarda_pontos",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "perfil_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Vértices anti-horários do perfil poligonal. perfil_num: chave de `perfis_guarda`. indice: 0..n_pontos-1."
+    },
+    {
+      "id": 75,
+      "nome": "trilhos_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desloc",
+          "tipo": "f64"
+        },
+        {
+          "nome": "perfil_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Trilhos do tipo (no máximo 12 por tipo), na ordem de `indice` (0..n-1). tipo_num: chave de `tipos_guarda`. altura: do eixo sobre o hospedeiro (m). desloc: deslocamento lateral (m). perfil_num: chave de `perfis_guarda`. material_num: material interno pelo TS (só identidade)."
+    },
+    {
+      "id": 76,
+      "nome": "corrimaos_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "funcao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "posicao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "afastamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "perfil_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ext_ini_estilo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ext_ini_comp",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ext_ini_mais_piso",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ext_fim_estilo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ext_fim_comp",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ext_fim_mais_piso",
+          "tipo": "u8"
+        },
+        {
+          "nome": "sup_layout",
+          "tipo": "u8"
+        },
+        {
+          "nome": "sup_espac",
+          "tipo": "f64"
+        },
+        {
+          "nome": "sup_numero",
+          "tipo": "u32"
+        },
+        {
+          "nome": "sup_justif",
+          "tipo": "u8"
+        },
+        {
+          "nome": "sup_perfil_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "sup_comp",
+          "tipo": "f64"
+        },
+        {
+          "nome": "transicao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "juncao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "raio_filete",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Corrimãos e travessas superiores do tipo (no máximo 4 por tipo), em ordem de `indice`. funcao: 0 topo, 1 corrimao. posicao: 0 eixo, 1 esquerda, 2 direita, 3 ambas. altura: do TOPO sobre o hospedeiro (m). ext_*_estilo: 0 nenhum, 1 parede, 2 piso, 3 poste. ext_*_mais_piso: 0 ou 1. sup_layout: 0 nenhum, 1 distancia-fixa, 2 alinhar-postes, 3 numero-fixo, 4 espacamento-maximo, 5 espacamento-minimo. sup_justif: 0 inicio, 1 fim, 2 centro, 3 distribuir. transicao: 0 nenhuma, 1 simples, 2 pescoco-de-ganso. juncao: 0 esquadria, 1 filete."
+    },
+    {
+      "id": 77,
+      "nome": "postes_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "papel",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ativo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "perfil_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "acima",
+          "tipo": "f64"
+        },
+        {
+          "nome": "abaixo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ang_canto",
+          "tipo": "f64"
+        },
+        {
+          "nome": "modo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "espacamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "numero",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Quatro linhas por tipo, uma por papel. papel: 0 inicio, 1 fim, 2 canto, 3 intermediario. ativo: 0 ou 1. acima e abaixo: quanto o poste passa da altura e desce abaixo da base (m, >= 0). ang_canto: giro mínimo em planta para poste de canto (rad; vale na linha do papel canto). modo (só intermediario): 0 nenhum, 1 espacamento-maximo, 2 espacamento-fixo, 3 numero-fixo. espacamento (m) e numero valem só no intermediario."
+    },
+    {
+      "id": 78,
+      "nome": "padroes_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "base_tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "base_idx",
+          "tipo": "u32"
+        },
+        {
+          "nome": "topo_tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "topo_idx",
+          "tipo": "u32"
+        },
+        {
+          "nome": "periodo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "justif",
+          "tipo": "u8"
+        },
+        {
+          "nome": "sobra",
+          "tipo": "u8"
+        },
+        {
+          "nome": "quebra",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ang_quebra",
+          "tipo": "f64"
+        },
+        {
+          "nome": "escopo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "pd_ativo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "pd_qtd",
+          "tipo": "u32"
+        },
+        {
+          "nome": "pd_dist",
+          "tipo": "f64"
+        },
+        {
+          "nome": "pd_perfil_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "pd_material_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Padrões de balaústres do tipo; `indice` é a posição na lista `preenchimentos` (padrões e painéis do mesmo tipo dividem a numeração, no máximo 8 no total). base_tipo: 0 hospedeiro, 1 trilho (base_idx = índice do trilho). topo_tipo: 0 altura, 1 trilho, 2 corrimão (topo_idx). justif: 0 inicio, 1 fim, 2 centro, 3 distribuir. sobra: 0 nenhuma, 1 balaustre-extra, 2 folga-nas-pontas. quebra: 0 cada-segmento, 1 angulo, 2 nunca. escopo: 0 vao, 1 segmento. pd_*: porDegrau (ativo, quantidade por degrau (0 = automática: o mínimo que a norma exige), distância da quina, perfil e material do balaústre; perfil ID_AUSENTE = vazio)."
+    },
+    {
+      "id": 79,
+      "nome": "padrao_elementos_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "padrao_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "perfil_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "dist_anterior",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desloc_lateral",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desloc_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desloc_topo",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Elementos do padrão (1 a 16 por padrão), na ordem de `indice`. padrao_num: chave de `padroes_guarda`. perfil_num: chave de `perfis_guarda`; ID_AUSENTE = elemento vazio (só ocupa espaço). dist_anterior: distância horizontal ao anterior (0 no primeiro)."
+    },
+    {
+      "id": 80,
+      "nome": "paineis_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "indice",
+          "tipo": "u32"
+        },
+        {
+          "nome": "familia",
+          "tipo": "u8"
+        },
+        {
+          "nome": "base_tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "base_idx",
+          "tipo": "u32"
+        },
+        {
+          "nome": "topo_tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "topo_idx",
+          "tipo": "u32"
+        },
+        {
+          "nome": "desl_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "desl_topo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "folga_lateral",
+          "tipo": "f64"
+        },
+        {
+          "nome": "largura_max",
+          "tipo": "f64"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "perf_diam",
+          "tipo": "f64"
+        },
+        {
+          "nome": "perf_passo_x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "perf_passo_y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "perf_alternado",
+          "tipo": "u8"
+        },
+        {
+          "nome": "tela_larg",
+          "tipo": "f64"
+        },
+        {
+          "nome": "tela_alt",
+          "tipo": "f64"
+        },
+        {
+          "nome": "tela_fio",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cabo_diam",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cabo_espac",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cabo_orient",
+          "tipo": "u8"
+        }
+      ],
+      "descricao": "Painéis do tipo; `indice` é a posição na lista `preenchimentos` (mesma numeração dos padrões). familia: 0 vidro, 1 chapa, 2 chapa-perfurada, 3 tela, 4 cabo-aco. base_tipo e topo_tipo como em `padroes_guarda`. cabo_orient: 0 horizontal, 1 vertical. Os campos perf_*, tela_* e cabo_* só valem na família correspondente (0 nas demais). perf_alternado: 0 ou 1."
+    },
+    {
+      "id": 81,
+      "nome": "normas_guarda",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "n_flags",
+          "tipo": "u32"
+        },
+        {
+          "nome": "desnivel_exige_guarda",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura_minima",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura_minima_escada_interna",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura_alta_acima",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura_alta_altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "esfera_maxima",
+          "tipo": "f64"
+        },
+        {
+          "nome": "esfera_maxima_triangulo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "folga_inferior_maxima",
+          "tipo": "f64"
+        },
+        {
+          "nome": "carga_linear_horizontal",
+          "tipo": "f64"
+        },
+        {
+          "nome": "carga_area_horizontal",
+          "tipo": "f64"
+        },
+        {
+          "nome": "carga_pontual_guarda",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_altura_min",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_altura_max",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_altura_adicional_1",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_altura_adicional_2",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_altura_adicional_3",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_altura_adicional_4",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_diametro_min",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_diametro_max",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_afastamento_min",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_extensao_min",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_dois_lados",
+          "tipo": "u8"
+        },
+        {
+          "nome": "corrimao_continuo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "corrimao_intermediario_largura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "corrimao_intermediario_espacamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "carga_corrimao",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Perfil de norma (LimitesNormaGC). n_flags: máscara dos limites definidos; o bit k corresponde à k-ésima coluna depois de n_flags, na ordem desta seção (bit0 desnivel_exige_guarda ... bit25 carga_corrimao). Coluna com bit zerado é ignorada (use 0); com bit ligado precisa ser finita. corrimao_dois_lados e corrimao_continuo: 0 ou 1. altura_alta_acima e altura_alta_altura formam o par `alturaMinimaAlta` e valem juntos (os dois bits ligados ou os dois desligados)."
+    },
+    {
+      "id": 100,
+      "nome": "cortinas",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ax",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ay",
+          "tipo": "f64"
+        },
+        {
+          "nome": "bx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "by",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "sag",
+          "tipo": "f64"
+        },
+        {
+          "nome": "flipped",
+          "tipo": "u8"
+        },
+        {
+          "nome": "loc",
+          "tipo": "u8"
+        },
+        {
+          "nome": "flags",
+          "tipo": "u8"
+        },
+        {
+          "nome": "painel_padrao_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "hosp_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Parede cortina (instância; decisão 0056). A cortina sai da seção 1 `paredes` e entra só aqui. z_base: cota absoluta da base; altura: altura da cortina (vem de wallZRange, a cortina não a calcula). sag: flecha do arco (≠ 0 só vale na fase 4; antes disso a cortina é omitida com o aviso 6). flipped: 0 ou 1. loc: linha de localização (0 centro da parede, 1 centro do núcleo, 2 face externa, 3 face interna, 4 núcleo externo, 5 núcleo interno; a cortina tem uma camada só, então 1 = 0, 4 = 2 e 5 = 3). flags: bit 0 há sobrescrita de grade, bit 1 hospedada, bit 2 junção do início desligada, bit 3 junção do fim desligada (a fase 1 só lê). painel_padrao_num: chave de `tipos_painel_cortina`; ID_AUSENTE = o do tipo. hosp_num: ID_AUSENTE (fase 5). Fase 1."
+    },
+    {
+      "id": 101,
+      "nome": "tipos_cortina",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "profundidade",
+          "tipo": "f64"
+        },
+        {
+          "nome": "painel_padrao_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mont_int_v",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mont_int_h",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mont_borda_ini",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mont_borda_fim",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mont_borda_base",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mont_borda_topo",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mont_canto",
+          "tipo": "u32"
+        },
+        {
+          "nome": "prioridade",
+          "tipo": "u8"
+        },
+        {
+          "nome": "celula_minima",
+          "tipo": "f64"
+        },
+        {
+          "nome": "faceta_max",
+          "tipo": "f64"
+        },
+        {
+          "nome": "cadeia_grade",
+          "tipo": "u8"
+        }
+      ],
+      "descricao": "Tipo de parede cortina. profundidade: profundidade do sistema (m, > 0). mont_*: chave de `tipos_montante_cortina` por papel (interior vertical, interior horizontal, borda início, borda fim, borda base, borda topo, canto); ID_AUSENTE = sem montante nesse papel. prioridade: quem corre contínuo na interseção (0 vertical, 1 horizontal). celula_minima: célula livre com lado menor que isto gera aviso (m); NaN = 0,15. faceta_max e cadeia_grade: fase 4 (NaN e 0 antes). Fase 1."
+    },
+    {
+      "id": 102,
+      "nome": "grades_cortina",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "dono",
+          "tipo": "u8"
+        },
+        {
+          "nome": "dono_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "eixo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "modo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "numero",
+          "tipo": "u32"
+        },
+        {
+          "nome": "distancia",
+          "tipo": "f64"
+        },
+        {
+          "nome": "justificacao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ancora",
+          "tipo": "u8"
+        },
+        {
+          "nome": "deslocamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "angulo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "resto_minimo",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Um eixo da grade de um tipo (dono 0, dono_num = tipos_cortina.id_num) ou de uma instância (dono 1, dono_num = cortinas.id_num); no máximo uma linha por (dono, dono_num, eixo). eixo: 0 U (ao longo do eixo da parede), 1 V (vertical). modo: 0 número de células, 1 distância fixa, 2 distância máxima, 3 manual; 255 = herda do tipo (só na instância). numero: células (modo 0); ID_AUSENTE = ausente. distancia (m): lado da célula cheia (modo 1) ou lado máximo (modo 2); NaN = ausente. justificacao: 0 início, 1 centro, 2 fim (modo 1); 255 = ausente/herda (vale 0). ancora (modo 3): 0 início, 1 fim; 255 = ausente/herda (vale 0). deslocamento (m): desloca as linhas geradas, as que saem de (0, A) somem; NaN = ausente/herda (vale 0). angulo (rad): só 0 até a fase 7; NaN = ausente/herda (vale 0). resto_minimo (m): sobra de ponta menor que isto é fundida à célula vizinha; NaN = ausente/herda (vale 0,05). A grade efetiva é { ...tipo, ...instância } campo a campo; a lista de posições do modo 3 da instância, se tiver linhas, substitui a do tipo. Fase 1."
+    },
+    {
+      "id": 103,
+      "nome": "grade_posicoes_cortina",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "grade_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "pos",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Posições (m, a partir da âncora) das linhas internas do modo manual de uma `grades_cortina`; `ordem` ordena as posições. Posição fora de (0, A) é ignorada (aviso 4) e duas a menos de 1e-6 viram uma. Fase 1."
+    },
+    {
+      "id": 104,
+      "nome": "tipos_montante_cortina",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "forma",
+          "tipo": "u8"
+        },
+        {
+          "nome": "largura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "profundidade",
+          "tipo": "f64"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "largura2",
+          "tipo": "f64"
+        },
+        {
+          "nome": "deslocamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "posicao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Tipo de montante. forma: 0 retangular, 1 redonda; 2 L, 3 trapézio e 4 canto devolvem ENTRADA até a fase 3. largura: largura vista na face (m; o diâmetro na redonda). profundidade: na espessura do sistema (m; a redonda usa a largura). espessura, largura2 e posicao: fase 3. deslocamento: do perfil na profundidade, em relação ao plano central (m, positivo para fora). Fase 1."
+    },
+    {
+      "id": 105,
+      "nome": "tipos_painel_cortina",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "espessura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "deslocamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "encaixe",
+          "tipo": "f64"
+        },
+        {
+          "nome": "material_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "vidro_tipo",
+          "tipo": "u8"
+        }
+      ],
+      "descricao": "Tipo de painel. tipo: 0 vidro, 1 sólido, 2 vazio (vão aberto: sem peça). espessura (m, > 0 exceto no vazio). deslocamento: na profundidade, em relação ao plano central (m, positivo para fora). encaixe: quanto o painel entra no montante, para a área bruta (m); NaN = 0,012. vidro_tipo: o tipo de vidro do modelo (informativo para o TS). Fase 1."
+    },
+    {
+      "id": 106,
+      "nome": "cortina_linhas_extras",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "eixo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "pos",
+          "tipo": "f64"
+        },
+        {
+          "nome": "travada",
+          "tipo": "u8"
+        },
+        {
+          "nome": "comp_gravado",
+          "tipo": "f64"
+        },
+        {
+          "nome": "montante_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Linha extra da grade de uma parede cortina (ADR 0056 §4.3, AddedGridLine). eixo: 0 U, 1 V. pos (m, a partir do início ou da base). travada: 1 mantém a posição absoluta ao mudar o comprimento; 0 acompanha a fração pos / comp_gravado vezes o comprimento novo (comp_gravado é o comprimento do eixo na gravação, maior que 0 quando não travada). montante_num: montante deste tipo em vez do interior do sistema (ID_AUSENTE = o interior). Fora do vão a linha não se aplica e sai como órfã (aviso 8). Fase 2."
+    },
+    {
+      "id": 107,
+      "nome": "cortina_segmentos_removidos",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "eixo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "origem",
+          "tipo": "u8"
+        },
+        {
+          "nome": "linha_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "pos_norm",
+          "tipo": "f64"
+        },
+        {
+          "nome": "n",
+          "tipo": "u32"
+        },
+        {
+          "nome": "k",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nk",
+          "tipo": "u32"
+        },
+        {
+          "nome": "mid",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Segmento removido de uma parede cortina (SegmentRef, ADR 0056 §4.3). eixo: 0 U (linha vertical), 1 V (horizontal). origem: 0 linha gerada (linha_num é o índice 1 a n-1 na gravação, pos_norm = pos / A e n = nº de células do eixo na gravação), 1 linha extra (linha_num é o id dela em cortina_linhas_extras; pos_norm NaN e n ID_AUSENTE). k: índice do segmento ao longo da linha (0 é o primeiro) e nk o total na gravação; mid: posição normalizada do ponto médio do segmento (0 a 1). Remover um segmento funde as duas células vizinhas numa região, que precisa ser retângulo: a remoção que não couber é recusada (aviso 10). Índice 0 ou n é a borda: remover tira só o montante da borda, sem fundir. Fase 2."
+    },
+    {
+      "id": 108,
+      "nome": "cortina_linhas_sobrescritas",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "eixo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "linha_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "pos_norm",
+          "tipo": "f64"
+        },
+        {
+          "nome": "n",
+          "tipo": "u32"
+        },
+        {
+          "nome": "travada",
+          "tipo": "u8"
+        },
+        {
+          "nome": "pos",
+          "tipo": "f64"
+        },
+        {
+          "nome": "comp_gravado",
+          "tipo": "f64"
+        },
+        {
+          "nome": "montante_modo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "montante_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Sobrescrita de uma linha GERADA da grade (LineOverride, ADR 0056 §4.3). eixo, linha_num (índice 1 a n-1 na gravação), pos_norm e n identificam a linha como em cortina_segmentos_removidos. travada, pos (m; NaN = sem posição nova) e comp_gravado: a mesma regra de cortina_linhas_extras. montante_modo: 0 herda o montante do eixo, 1 sem montante (null no TS), 2 o tipo montante_num. Quando a grade muda de contagem, a linha vai à gerada nova mais próxima em posição normalizada. Fase 2."
+    },
+    {
+      "id": 109,
+      "nome": "cortina_celulas_sobrescritas",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "i",
+          "tipo": "u32"
+        },
+        {
+          "nome": "j",
+          "tipo": "u32"
+        },
+        {
+          "nome": "s",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z",
+          "tipo": "f64"
+        },
+        {
+          "nome": "nu",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nv",
+          "tipo": "u32"
+        },
+        {
+          "nome": "painel_num",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Sobrescrita de painel de uma célula (PanelCellOverride, ADR 0056 §4.3 e §4.4). i, j: índices da célula na gravação; s e z: centro normalizado (0 a 1) na gravação; nu e nv: colunas e fileiras na gravação; painel_num: chave de tipos_painel_cortina. A chave gravada pode ter índice fora da topologia gravada (aí vale a posição, §4.4 passo 4, e a célula adotada precisa estar a uma célula de distância). A chave é remapeada pela regra de §4.4 (mesma topologia vale o índice; senão a posição; fusão pela menor distância; órfã sai com o aviso 7). Se a célula faz parte de uma região fundida, a sobrescrita vale para a região inteira (a da célula de menor (j, i) que tenha uma). Fase 2."
+    },
+    {
+      "id": 110,
+      "nome": "cortina_extremidades",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "fim",
+          "tipo": "u8"
+        },
+        {
+          "nome": "vizinha_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "vizinha_tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "lado",
+          "tipo": "u8"
+        },
+        {
+          "nome": "flags",
+          "tipo": "u8"
+        },
+        {
+          "nome": "angulo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face1_ax",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face1_ay",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face1_bx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face1_by",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face2_ax",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face2_ay",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face2_bx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "face2_by",
+          "tipo": "f64"
+        },
+        {
+          "nome": "espessura_vizinha",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Vizinhança de cada ponta de cada cortina (decisão 0056, fase 3; esquema v16): uma linha por (cortina_num, fim), fim 0 = a (início) e 1 = b (fim). vizinha_num: ID_AUSENTE = nenhuma parede no nó (a cortina termina no eixo); vizinha_tipo: 0 parede comum (o número é só informativo), 1 outra cortina (id_num da seção 100); lado: onde a vizinha sai do nó em relação ao eixo da cortina (0 esquerda, 1 direita, 2 atravessa ou em linha), conferido só na validação; flags: bit 0 junção desligada nesta ponta (noJoin), bit 2 a vizinha atravessa o nó (T); angulo: radianos de 0 a π entre as direções que saem do nó, uma para cada parede (informativo; a geometria vem das faces). face1 e face2: os dois segmentos de face da vizinha, no mundo, ax ay bx by (NaN sem vizinha); espessura_vizinha: a espessura dela. Regras: parede comum em L ou T (e cortina que atravessa o nó) = encosto reto, a cortina recua até o menor valor que tira a sobreposição com o fecho dos segmentos de face; cortina com cortina = montante de canto (o corner do tipo da cortina de MENOR id, ou o montante de borda dela; sem nenhum, não há junção), que substitui os dois montantes de borda da ponta, ou continuidade se colineares; a vizinha cortina precisa apontar de volta e estar com a junção ligada, senão vale como parede comum. A cortina passa a medir comprimento - recuos a partir do ponto recuado. Fase 3."
+    },
+    {
+      "id": 112,
+      "nome": "cortina_celulas_abertura",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "i",
+          "tipo": "u32"
+        },
+        {
+          "nome": "j",
+          "tipo": "u32"
+        },
+        {
+          "nome": "s",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z",
+          "tipo": "f64"
+        },
+        {
+          "nome": "nu",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nv",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo_abertura_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "flip_mao",
+          "tipo": "u8"
+        },
+        {
+          "nome": "flip_sentido",
+          "tipo": "u8"
+        },
+        {
+          "nome": "ajuste",
+          "tipo": "u8"
+        },
+        {
+          "nome": "alinhamento",
+          "tipo": "u8"
+        },
+        {
+          "nome": "soleira",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Esquadria (porta ou janela) numa célula da cortina (decisão 0056, fase 5; esquema v17; ADR §7). Uma linha por célula-esquadria; a chave da célula (i, j, s, z, nu, nv) é a da seção 109 e é remapeada do mesmo jeito (a esquadria segue a célula; a órfã sai no aviso 7). tipo_abertura_num: id_num de uma linha da seção 7 `tipos_abertura` (o mesmo catálogo das paredes comuns; largura, altura, peitoril, folhas, plano, janela, larg_batente, esp_folha). flip_mao e flip_sentido: as inversões do tipo (mão da dobradiça e sentido de abertura). ajuste: 0 preencher a célula (a esquadria assume o tamanho livre) e 1 grade ajustada (tamanho nominal do tipo, limitado à célula livre). alinhamento (só no ajuste 1): 0 centro, 1 início, 2 fim. soleira: peitoril por instância em m acima da base livre da região (NaN = 0, a base; o peitoril do tipo não entra: o comando do modelo grava o que quer). A célula-esquadria ocupa a região inteira (célula ou retângulo fundido pela seção 107) e NÃO tem painel; uma sobrescrita de painel na mesma célula perde. Porta (janela = 0 no tipo) com soleira 0 omite o segmento horizontal da base sob a região (soleira derivada, nunca gravada). O batente próprio da esquadria é omitido nos lados que têm montante. Fase 5."
+    },
+    {
+      "id": 113,
+      "nome": "cortina_hospedes",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "hospedeiro_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "deslocamento",
+          "tipo": "f64"
+        },
+        {
+          "nome": "largura",
+          "tipo": "f64"
+        },
+        {
+          "nome": "peitoril",
+          "tipo": "f64"
+        },
+        {
+          "nome": "altura",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Cortina embutida numa parede comum (decisão 0056, fase 5; esquema v17; ADR §8). Uma linha por cortina embutida. cortina_num: id_num da cortina na seção 100 (informativo no kernel das paredes, que não tem a seção 100). hospedeiro_num: id_num da parede hospedeira na seção 1 `paredes` (reta). deslocamento: centro do vão ao longo do hospedeiro, a partir de `a`, em m. largura e altura: o vão em m. peitoril: base do vão sobre a base do hospedeiro, em m. O vão recorta o hospedeiro em todas as camadas, como uma abertura sem esquadria e sem retorno (o `resolver_nivel` das paredes lê a seção; paredes sem linha aqui não mudam). Fase 5."
+    },
+    {
+      "id": 114,
+      "nome": "cortina_perfis_topo",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "cortina_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "t",
+          "tipo": "f64"
+        },
+        {
+          "nome": "h",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Perfil superior variável da parede cortina (esquema v21): pontos `(t, h)` em m ao longo do eixo a→b (t) e relativos à base da cortina (h), em ordem crescente ao longo da polilinha (degraus = dois pontos com o mesmo t). Sem pontos (ou < 2 pontos), a cortina usa a altura constante `cortinas.altura`."
+    },
+    {
+      "id": 160,
+      "nome": "terrenos",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "espessura_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "intervalo",
+          "tipo": "f64"
+        },
+        {
+          "nome": "mestra_cada",
+          "tipo": "u32"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Uma linha por terreno. nivel_num: nível do terreno (filtro das consultas por nivel_num). espessura_base: espessura da base em m (z_base = menor cota das superfícies menos este valor). intervalo: intervalo das curvas de nível em m. mestra_cada: de quantas em quantas curvas há uma mestra. Ordem canônica dos vértices e regras de geometria: PLANO A.4."
+    },
+    {
+      "id": 161,
+      "nome": "terreno_linhas",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "terreno_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "tipo",
+          "tipo": "u8"
+        },
+        {
+          "nome": "fechada",
+          "tipo": "u8"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Uma linha por curva, quebra ou borda do terreno. terreno_num: id_num da seção 160 (referência não conferida na decodificação). tipo: 0 curva, 1 quebra, 2 borda (qualquer outro valor é ENTRADA). fechada: 0 aberta, 1 fechada (qualquer outro valor é ENTRADA)."
+    },
+    {
+      "id": 162,
+      "nome": "terreno_vertices",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "terreno_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "linha_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Um vértice por linha. terreno_num: id_num da seção 160. linha_num: id_num da seção 161 a que o vértice pertence; ID_AUSENTE (4294967295) = ponto solto, e não é referência quebrada. ordem: posição do vértice na linha (ou na lista de pontos soltos). z é ignorado nos vértices de borda, mas deve ser finito."
+    },
+    {
+      "id": 163,
+      "nome": "terreno_regioes",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "terreno_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "papel",
+          "tipo": "u8"
+        },
+        {
+          "nome": "cota",
+          "tipo": "f64"
+        },
+        {
+          "nome": "inclinacao",
+          "tipo": "f64"
+        },
+        {
+          "nome": "direcao",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ref_x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "ref_y",
+          "tipo": "f64"
+        },
+        {
+          "nome": "talude_corte",
+          "tipo": "f64"
+        },
+        {
+          "nome": "talude_aterro",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Uma linha por região. terreno_num: id_num da seção 160. ordem: ordem de aplicação (crescente; empate por id_num). papel: 0 subdivisão, 1 plataforma, 2 nivelada (outro valor é ENTRADA). cota, inclinacao, direcao e (ref_x, ref_y) definem o plano da região (PLANO A.4 regra 6; o adaptador TS calcula e envia ref como a média dos vértices do contorno). talude_corte e talude_aterro: 0 = sem limite daquele lado."
+    },
+    {
+      "id": 164,
+      "nome": "terreno_regiao_pontos",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "regiao_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Um ponto do contorno de uma região por linha. regiao_num: id_num da seção 163 (referência não conferida na decodificação). ordem: posição do ponto no contorno."
+    },
+    {
+      "id": 165,
+      "nome": "terreno_sondas",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Pontos onde a consulta 163 `terreno_cotas` responde (cota e declividade). A seção 165 nunca invalida malha."
+    },
+    {
+      "id": 140,
+      "nome": "massas",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "nivel_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ox",
+          "tipo": "f64"
+        },
+        {
+          "nome": "oy",
+          "tipo": "f64"
+        },
+        {
+          "nome": "z_base",
+          "tipo": "f64"
+        },
+        {
+          "nome": "interp",
+          "tipo": "u8"
+        },
+        {
+          "nome": "resolucao",
+          "tipo": "u32"
+        },
+        {
+          "nome": "arr_n",
+          "tipo": "u32"
+        },
+        {
+          "nome": "arr_cx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "arr_cy",
+          "tipo": "f64"
+        },
+        {
+          "nome": "arr_ang",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Massa de estudo volumétrico (plano de massa, A.5; esquema v19). Uma linha por massa. nivel_num: id_num do nível (seção `niveis`) a que a massa pertence. ox, oy: origem em planta, no mundo, em m. z_base: cota absoluta da base da massa (cota do nível + deslocamento da base), em m; as seções ficam em z_base + z. interp: 0 linear, 1 suave (PCHIP) entre seções. resolucao: pontos por anel da grade uniforme de parâmetros, 16 a 128 (padrão 64). arr_n: número de cópias do arranjo polar, 1 = sem arranjo (a original conta; o modelo TS limita a 64); arr_cx, arr_cy: centro do giro, no mundo; arr_ang: ângulo total coberto, em rad (2π = volta completa, a última cópia não repete a primeira); sem arranjo, arr_cx, arr_cy e arr_ang valem 0. A pilha de seções vem das seções 141 e 142; massa sem seções (ou com menos de 2) não gera geometria e vira aviso no kernel. Ordem canônica de saída: massa_num crescente."
+    },
+    {
+      "id": 141,
+      "nome": "massa_secoes",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "massa_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "z",
+          "tipo": "f64"
+        },
+        {
+          "nome": "forma",
+          "tipo": "u8"
+        },
+        {
+          "nome": "p1",
+          "tipo": "f64"
+        },
+        {
+          "nome": "p2",
+          "tipo": "f64"
+        },
+        {
+          "nome": "lados",
+          "tipo": "u32"
+        },
+        {
+          "nome": "rot",
+          "tipo": "f64"
+        },
+        {
+          "nome": "escala",
+          "tipo": "f64"
+        },
+        {
+          "nome": "dx",
+          "tipo": "f64"
+        },
+        {
+          "nome": "dy",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Seções horizontais da pilha de cada massa (A.2 e A.3). Uma linha por seção; massa_num: id_num de uma linha da seção 140; ordem: posição da seção na pilha (0 = a de baixo), as linhas de uma massa são lidas em ordem crescente de `ordem`. z: altura acima da base da massa, em m (a primeira é 0, as demais crescem estritamente, passo mínimo 0,01). forma: 0 círculo, 1 elipse, 2 polígono regular, 3 livre. p1 e p2: círculo, p1 = raio; elipse, p1 = rx e p2 = ry; polígono regular, p1 = raio do círculo circunscrito (p2 não usado); livre, nenhum (os pontos vêm da seção 142). lados: número de lados do polígono regular, 3 a 64 (0 nas demais formas). rot: rotação do perfil em torno do seu centro, em rad. escala: fator de escala do perfil, maior que 0. dx, dy: deslocamento do centro do perfil em relação à origem da massa, em m. O polígono regular tem um vértice no ângulo 0 local (+x). O perfil de cada seção é parametrizado por comprimento de arco normalizado, anti-horário, a partir da semirreta +x local (A.4 regra 1)."
+    },
+    {
+      "id": 142,
+      "nome": "massa_pontos",
+      "chave": "id_num",
+      "colunas": [
+        {
+          "nome": "id_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "secao_num",
+          "tipo": "u32"
+        },
+        {
+          "nome": "ordem",
+          "tipo": "u32"
+        },
+        {
+          "nome": "x",
+          "tipo": "f64"
+        },
+        {
+          "nome": "y",
+          "tipo": "f64"
+        }
+      ],
+      "descricao": "Pontos do perfil livre (forma 3 da seção 141), só para essas seções. secao_num: id_num de uma linha da seção 141; ordem: posição do ponto no polígono (0 = o primeiro), lido em ordem crescente. x, y: coordenadas locais do perfil, em m (origem no centro do perfil, antes de escala, rotação e deslocamento). Polígono simples, anti-horário, 3 a 256 pontos, sem arcos e sem repetir o primeiro ponto no fim."
+    }
+  ],
+  "consultas": [
+    {
+      "id": 1,
+      "nome": "estatisticas_nivel",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "n_paredes",
+          "tipo": "u32",
+          "elementos": 1
+        },
+        {
+          "nome": "caixa",
+          "tipo": "f64",
+          "elementos": 4,
+          "descricao": "minx, miny, maxx, maxy da união das caixas dos segmentos (sem espessura); [0,0,0,0] se não há paredes"
+        },
+        {
+          "nome": "comprimento_total",
+          "tipo": "f64",
+          "elementos": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "nome": "paredes_na_caixa",
+      "args": [
+        "nivel_num",
+        "minx",
+        "miny",
+        "maxx",
+        "maxy"
+      ],
+      "saidas": [
+        {
+          "nome": "ids",
+          "tipo": "u32",
+          "elementos": "n",
+          "descricao": "id_num das paredes do nível cuja caixa (segmento + metade da espessura de cada lado) cruza a caixa pedida, em ordem crescente de id_num"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "nome": "pares_proximos",
+      "args": [
+        "nivel_num",
+        "tol"
+      ],
+      "saidas": [
+        {
+          "nome": "pares",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "pares (a, b) com a < b de paredes do nível cujas caixas (segmento + metade da espessura) expandidas por tol se cruzam, em ordem lexicográfica"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "nome": "quadros_e_juncoes",
+      "descricao": "Sub-etapa A1: quadros (WallFrame), estado de cada extremidade (joinStatus), pontas resolvidas (computeEnds) e grupos (clusterWalls) das paredes de um nível. Os quadros são os de levelFrames: paredes do nível ordenadas por (ordem, id_num), sem as de corda < 1e-4 m. Em todas as saídas, a parede `i` é a i-ésima desta ordem (ids[i]). nivel_num = 0xFFFFFFFF é ENTRADA. Parede sem linha em `paredes_quadro`, tipo inexistente ou camadas incoerentes => ENTRADA.",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "argsDescricao": {
+        "tol_juncao": "tolerância de junção em metros (Project.settings.joinTolerance ?? 0.02); finita e >= 0"
+      },
+      "saidas": [
+        {
+          "nome": "ids",
+          "tipo": "u32",
+          "elementos": "n",
+          "descricao": "id_num de cada parede com quadro, na ordem dos quadros"
+        },
+        {
+          "nome": "quadro",
+          "tipo": "f64",
+          "elementos": "17n",
+          "descricao": "17 valores por parede: ax, ay, bx, by, ux, uy, nx, ny, length, sign, ext_offset, thickness, s_ext, s_int, s_hi, s_lo, s_mid (a, b, u e n do WallFrame; u e n são a tangente e a normal do INÍCIO)"
+        },
+        {
+          "nome": "arco",
+          "tipo": "f64",
+          "elementos": "8n",
+          "descricao": "8 valores por parede: tem_arco (0 ou 1), cx, cy, radius, a0, sweep, length, k. Reta: tudo 0"
+        },
+        {
+          "nome": "estado_pontas",
+          "tipo": "u32",
+          "elementos": "8n",
+          "descricao": "Por parede, extremidade a depois b (índice 2i+e), 4 valores por extremidade: tipo, id_hospedeira, ini_parceiros, n_parceiros. tipo: 0 free, 1 disallowed, 2 pair, 3 node, 4 tee. id_hospedeira (id_num) só em tee, senão 0xFFFFFFFF. ini_parceiros/n_parceiros: faixa (em parceiros, não em u32) da saída `parceiros`; 0,0 se não há"
+        },
+        {
+          "nome": "parceiros",
+          "tipo": "u32",
+          "elementos": "livre",
+          "descricao": "Pares (id_num da parede, extremidade 0=a 1=b) dos parceiros de pair/node, na ordem de joinStatus"
+        },
+        {
+          "nome": "pontas_cab",
+          "tipo": "u32",
+          "elementos": "6n",
+          "descricao": "Por parede, extremidade a depois b (índice 2i+e), 3 valores por extremidade: tipo_corte, ini, len em f64 de `pontas_dados`. tipo_corte: 0 flat, 1 miter, 2 steps, 3 plane. hi e lo do EndSpec são sempre o mesmo corte e só um vai"
+        },
+        {
+          "nome": "pontas_dados",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Dados dos cortes. flat: [t]. miter: [lado_self, lado_other], cada lado = [id_parede, ox, oy, ux, uy, nx, ny, sHi, sLo, sigma, outerToCore, coreEnd, tem_arco, cx, cy, radius, k, n_bounds, bounds...]. steps: [n_runs, runs...] cada run = [s, s1, t, t1, on, host] com NaN em s1/t1/on e -1 em host quando ausentes (host = id_num). plane: [px, py, qx, qy, n_pts, (x, y)...]"
+        },
+        {
+          "nome": "cordas_cab",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por parede: ini, n em cordas (não em f64) da saída `cordas`; as cordas que as outras paredes deixam nas faces de arco desta"
+        },
+        {
+          "nome": "cordas",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "5 valores por corda: s, px, py, qx, qy"
+        },
+        {
+          "nome": "grupos",
+          "tipo": "u32",
+          "elementos": "n",
+          "descricao": "Índice do grupo (cluster) de cada parede. Grupos numerados na ordem da primeira parede de cada um; caixas de ponta e arco expandidas por CLUSTER_PAD = 0.02 m, sobreposição inclusiva, união transitiva"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "nome": "itens_pintados",
+      "descricao": "Sub-etapa A2: itens por camada (buildItems) e pintor (paint) de cada grupo de paredes de um nível, só em planta. Itens na ordem do TypeScript: grupos na ordem de clusterWalls; dentro do grupo, as paredes em ordem de quadro e, em cada parede, as camadas (ordem do tipo, sem as de espessura < 1e-6) e depois as faixas verticais. Todo item sai, mesmo com fragmento vazio. `fragment` só é calculado para item em planta (pintura entre os itens em planta do grupo) ou de contorno (pintura só entre os itens de contorno do grupo); item que não é nem um nem outro sai com fragmento vazio. Parede sem linha em `paredes_z`, `paredes_quadro`, camadas/faixas incoerentes ou tipo inexistente => ENTRADA. nivel_num = 0xFFFFFFFF é ENTRADA.",
+      "args": [
+        "nivel_num",
+        "tol_juncao",
+        "tem_corte_z",
+        "corte_z",
+        "n_contorno"
+      ],
+      "argsVariaveis": "depois dos 5 fixos vêm n_contorno valores: id_num das paredes de contorno (PlanResolveOptions.outlineWalls)",
+      "argsDescricao": {
+        "tol_juncao": "como em quadros_e_juncoes",
+        "tem_corte_z": "1 se PlanResolveOptions.cutZ foi dado, senão 0 (o corte fica 1,20 m acima da base de cada parede)",
+        "corte_z": "cota absoluta do plano de corte (ignorada se tem_corte_z = 0, mas finita)",
+        "n_contorno": "quantas paredes de contorno vêm a seguir (inteiro >= 0)"
+      },
+      "saidas": [
+        {
+          "nome": "itens",
+          "tipo": "u32",
+          "elementos": "9n",
+          "descricao": "9 valores por item: id_num da parede, grupo (índice do grupo, como `grupos` de quadros_e_juncoes), faixa (0 camada, 1 faixa vertical), indice (índice da camada no tipo, ou da faixa em `faixas`; layerIndex do TS é -(indice+1) nas faixas), material_num, core, em_planta (inPlan), contorno (outline), atravessa (through)"
+        },
+        {
+          "nome": "itens_num",
+          "tipo": "f64",
+          "elementos": "6n",
+          "descricao": "6 valores por item: prioridade, ordem (Wall.order), nucleo_t (coreT), z0, z1 (absolutas), espessura"
+        },
+        {
+          "nome": "formas_cab",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por item: bruto_ini, bruto_n, fragmento_ini, fragmento_n: faixas (em polígonos, não em u32) da saída `poligonos` para o `shape` bruto e para o `fragment` pintado"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por polígono: ini, n em anéis (não em u32) da saída `aneis`; o primeiro anel é o externo, os demais furos"
+        },
+        {
+          "nome": "aneis",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por anel: ini, n em pontos (não em f64) da saída `pontos`"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Pares (x, y) em metros, na ordem das saídas anteriores"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "nome": "aberturas_geom",
+      "descricao": "Sub-etapa A3a: `openingGeometry` (resolve.ts) e `openingRect` (openingCut.ts) de cada abertura cuja parede hospedeira está num nível. Ordem: paredes na ordem dos quadros de `quadros_e_juncoes` (ordem, id_num; sem as de corda < 1e-4 m) e, em cada parede, aberturas por id_num crescente. Abertura de parede que não tem quadro, ou de parede de outro nível, não sai. Tipo inexistente em `tipos_abertura`, valores não finitos ou enums fora do domínio => ENTRADA. nivel_num = 0xFFFFFFFF é ENTRADA.",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "ids",
+          "tipo": "u32",
+          "elementos": "n",
+          "descricao": "id_num de cada abertura"
+        },
+        {
+          "nome": "dados",
+          "tipo": "u32",
+          "elementos": "7n",
+          "descricao": "7 valores por abertura: parede_num, tipo_num, kind, folhas, plano, flip_mao, flip_frente (os mesmos de `aberturas`/`tipos_abertura`, devolvidos como estão)"
+        },
+        {
+          "nome": "medidas",
+          "tipo": "f64",
+          "elementos": "16n",
+          "descricao": "16 valores por abertura: cx, cy (center), ux, uy (u: tangente no deslocamento), nx, ny (n: normal à esquerda), largura, altura (width, height efetiva), vao_largura, vao_altura (roughWidth, roughHeight), peitoril (sill), espessura (thickness da parede), s_hi, s_lo, deslocamento (offset), meia_prof (cutHalf; NaN se a parede é reta, onde o TS deixa `cutHalf` ausente)"
+        },
+        {
+          "nome": "retangulo",
+          "tipo": "f64",
+          "elementos": "8n",
+          "descricao": "8 valores por abertura: os 4 vértices (x, y) de `openingRect` (orientedRect(center, u, roughWidth/2, cutHalf ?? thickness/2 + 0,02)), na ordem do TS"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "nome": "retornos_geom",
+      "descricao": "Sub-etapa A3b: retornos de acabamento nos vãos (`insertMode` e `insertReturns` de wrap.ts) e o recorte de cada um pelo `makeReturnClipper` (clipReturn.ts) contra o pintado em planta do grupo. Mesmos argumentos e mesma orquestração de `itens_pintados` (grupos, pontas livres, paredes que atravessam um T, corte da planta): o `painted` do recorte é o `fragment` dos itens em planta do grupo (pintura entre os itens em planta). Ordem dos retornos: grupos na ordem de clusterWalls; dentro do grupo, as paredes em ordem de quadro, em cada parede as aberturas por id_num crescente e, em cada abertura, a ordem de `insertReturns` (lados exterior depois interior; em cada lado, as camadas envolventes do núcleo para fora). Abertura de parede sem quadro não sai; tipo de abertura inexistente, camadas/tipos incoerentes ou parede sem linha em `paredes_z` => ENTRADA. A escala das booleanas é a de `ops::diferenca`/`interseccao` (1 µm, a da ABI v1), inclusive no recorte (`differenceClipper`). nivel_num = 0xFFFFFFFF é ENTRADA.",
+      "args": [
+        "nivel_num",
+        "tol_juncao",
+        "tem_corte_z",
+        "corte_z",
+        "n_contorno"
+      ],
+      "argsVariaveis": "depois dos 5 fixos vêm n_contorno valores: id_num das paredes de contorno (PlanResolveOptions.outlineWalls)",
+      "argsDescricao": {
+        "tol_juncao": "como em quadros_e_juncoes",
+        "tem_corte_z": "1 se PlanResolveOptions.cutZ foi dado, senão 0 (o corte fica 1,20 m acima da base de cada parede)",
+        "corte_z": "cota absoluta do plano de corte (ignorada se tem_corte_z = 0, mas finita)",
+        "n_contorno": "quantas paredes de contorno vêm a seguir (inteiro >= 0)"
+      },
+      "saidas": [
+        {
+          "nome": "retornos",
+          "tipo": "u32",
+          "elementos": "5n",
+          "descricao": "5 valores por retorno: parede_num, abertura_num, camada (layerIndex), grupo (índice do grupo, como em `grupos` de quadros_e_juncoes), modo (insertMode efetivo: 0 none, 1 exterior, 2 interior, 3 both; um retorno só existe com modo diferente de none)"
+        },
+        {
+          "nome": "formas_cab",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por retorno: bruto_ini, bruto_n, recorte_ini, recorte_n: faixas (em polígonos, não em u32) da saída `poligonos` para o retorno de `insertReturns` e para o resultado de `makeReturnClipper` sobre ele"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por polígono: ini, n em anéis (não em u32) da saída `aneis`; o primeiro anel é o externo, os demais furos"
+        },
+        {
+          "nome": "aneis",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por anel: ini, n em pontos (não em f64) da saída `pontos`"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Pares (x, y) em metros, na ordem das saídas anteriores"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "nome": "cluster_resolvido",
+      "descricao": "Sub-etapa A3c: `solveCluster` (resolve.ts) de cada grupo (cluster) de um nível, sem o cache `resolveMemo`: camadas por parede com `raw`, `fragment`, `cut` e faixas verticais (altura relativa à base da parede, já fundidas quando contíguas e de mesma assinatura), regiões por material e silhueta de cada grupo. Mesma orquestração e mesmos primeiros argumentos de `itens_pintados` (grupos, pontas livres, paredes que atravessam um T, corte da planta, paredes de contorno); `wallZRange` vem de `paredes_z` (z0 e altura) e os vãos, de `aberturas`/`tipos_abertura`; os retornos são os de `retornos_geom`. Camadas na ordem de `resolveLevel`: grupos na ordem de clusterWalls; dentro do grupo, as paredes na ordem do grupo que têm alguma camada e, em cada parede, ordenadas por layerIndex (faixas verticais do tipo, de índice negativo, primeiro; empate estável na ordem dos itens). Camada sem fragmento e sem faixas não sai; camada em planta de fragmento vazio também não (mesmo com faixas). `cut` vazio em paredes de contorno. Regiões por material na ordem em que o material aparece nos cortes; só com `cut` não vazio. Uma silhueta por grupo (vazia se não há corte). Parede sem linha em `paredes_z`, `paredes_quadro`, camadas/faixas incoerentes, tipo de parede ou de abertura inexistente => ENTRADA. nivel_num = 0xFFFFFFFF é ENTRADA. Escala das booleanas: 1 nm (`ESCALA_FINA`) no pintor, nos furos, no recorte dos retornos e no corte; 1 µm na união de regiões e silhueta e no fechamento de frestas (as do Clipper do TypeScript). Faixas verticais, `fragment` e `cut` herdam o pintor e seguem a tolerância da decisão 0048 (região); `raw` e a identidade são exatos.",
+      "args": [
+        "nivel_num",
+        "tol_juncao",
+        "tem_corte_z",
+        "corte_z",
+        "n_contorno",
+        "tem_aberturas_planta",
+        "n_aberturas_planta"
+      ],
+      "argsVariaveis": "depois dos 7 fixos vêm n_contorno valores (id_num das paredes de contorno, PlanResolveOptions.outlineWalls) e depois n_aberturas_planta valores (id_num das aberturas que furam a parede na planta, PlanResolveOptions.planOpenings)",
+      "argsDescricao": {
+        "tol_juncao": "como em quadros_e_juncoes",
+        "tem_corte_z": "1 se PlanResolveOptions.cutZ foi dado, senão 0 (o corte fica 1,20 m acima da base de cada parede)",
+        "corte_z": "cota absoluta do plano de corte (ignorada se tem_corte_z = 0, mas finita)",
+        "n_contorno": "quantas paredes de contorno vêm a seguir (inteiro >= 0)",
+        "tem_aberturas_planta": "1 se PlanResolveOptions.planOpenings foi dado (só essas furam a parede na planta; a lista pode ser vazia), 0 se foi omitido (todas furam)",
+        "n_aberturas_planta": "quantas aberturas de planta vêm depois das de contorno (inteiro >= 0; 0 se tem_aberturas_planta = 0)"
+      },
+      "saidas": [
+        {
+          "nome": "camadas",
+          "tipo": "u32",
+          "elementos": "6n",
+          "descricao": "6 valores por camada resolvida: id_num da parede, grupo (índice do grupo, como `grupos` de quadros_e_juncoes), faixa (0 camada do tipo, 1 faixa vertical do tipo), indice (da camada, ou da faixa em `faixas`; layerIndex do TS é -(indice+1) nas faixas), material_num, core"
+        },
+        {
+          "nome": "camadas_num",
+          "tipo": "f64",
+          "elementos": "n",
+          "descricao": "prioridade de cada camada resolvida"
+        },
+        {
+          "nome": "camadas_formas",
+          "tipo": "u32",
+          "elementos": "8n",
+          "descricao": "8 valores por camada resolvida: raw_ini, raw_n, fragment_ini, fragment_n, cut_ini, cut_n (faixas em polígonos da saída `poligonos`) e faixas_ini, faixas_n (faixas em `faixas`/`faixas_forma`, não em f64)"
+        },
+        {
+          "nome": "faixas",
+          "tipo": "f64",
+          "elementos": "2n",
+          "descricao": "Por faixa vertical: z0 e z1 relativos à base da parede, na ordem crescente de altura de cada camada"
+        },
+        {
+          "nome": "faixas_forma",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por faixa vertical: poligono_ini, poligono_n (faixa em polígonos da saída `poligonos`)"
+        },
+        {
+          "nome": "regioes",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por região por material: grupo, material_num, poligono_ini, poligono_n; na ordem dos grupos e, em cada grupo, na ordem em que o material aparece nos cortes"
+        },
+        {
+          "nome": "silhuetas",
+          "tipo": "u32",
+          "elementos": "3n",
+          "descricao": "3 valores por grupo, na ordem dos grupos (uma linha por grupo, vazia se não há corte): grupo, poligono_ini, poligono_n"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por polígono: ini, n em anéis (não em u32) da saída `aneis`; o primeiro anel é o externo, os demais furos"
+        },
+        {
+          "nome": "aneis",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por anel: ini, n em pontos (não em f64) da saída `pontos`"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Pares (x, y) em metros, na ordem das saídas anteriores"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "nome": "resolver_nivel",
+      "descricao": "Sub-etapa A3d: `resolveLevel` completo (ResolvedLevel) de um nível: tudo o que `cluster_resolvido` (A3c) devolve e mais, por parede, os campos de ResolvedWall (a, b, u, n, length, sHi, sLo, baseZ, height, nominalZ0, nominalZ1), as membranas (`membranesOf`), os perfis de topo e de base copiados (`profileTop`, `profileBottom`, de `perfis_z` listas 0 e 1) e as faixas verticais de cada camada já recortadas pelos perfis (`withBottomProfile` e depois `withProfile`; o perfil superior é o da lista 0 ou, se não existe, o `Wall.topProfile` da lista 2; só em parede reta e com ao menos 2 pontos), com a inclinação do topo (`slope`) quando o trecho do perfil é inclinado. Mesmos argumentos, mesma orquestração, mesma ordem e mesma escala de `cluster_resolvido`; a interseção das fatias do perfil com as faixas usa 1 nm (`ESCALA_FINA`), como o pintor. Paredes em `paredes`: grupos na ordem de clusterWalls e, em cada um, as paredes na ordem do grupo (a de `ResolvedCluster.wallIds`; toda parede do grupo sai, mesmo sem camadas). Ordem das camadas, regiões e silhuetas: as de `cluster_resolvido`. nivel_num = 0xFFFFFFFF é ENTRADA. Lista de perfil com índice repetido ou com lacuna => ENTRADA.",
+      "args": [
+        "nivel_num",
+        "tol_juncao",
+        "tem_corte_z",
+        "corte_z",
+        "n_contorno",
+        "tem_aberturas_planta",
+        "n_aberturas_planta"
+      ],
+      "argsVariaveis": "depois dos 7 fixos vêm n_contorno valores (id_num das paredes de contorno, PlanResolveOptions.outlineWalls) e depois n_aberturas_planta valores (id_num das aberturas que furam a parede na planta, PlanResolveOptions.planOpenings)",
+      "argsDescricao": {
+        "tol_juncao": "como em quadros_e_juncoes",
+        "tem_corte_z": "1 se PlanResolveOptions.cutZ foi dado, senão 0 (o corte fica 1,20 m acima da base de cada parede)",
+        "corte_z": "cota absoluta do plano de corte (ignorada se tem_corte_z = 0, mas finita)",
+        "n_contorno": "quantas paredes de contorno vêm a seguir (inteiro >= 0)",
+        "tem_aberturas_planta": "1 se PlanResolveOptions.planOpenings foi dado (só essas furam a parede na planta; a lista pode ser vazia), 0 se foi omitido (todas furam)",
+        "n_aberturas_planta": "quantas aberturas de planta vêm depois das de contorno (inteiro >= 0; 0 se tem_aberturas_planta = 0)"
+      },
+      "saidas": [
+        {
+          "nome": "paredes",
+          "tipo": "u32",
+          "elementos": "8n",
+          "descricao": "8 valores por parede resolvida: id_num, grupo, tem_perfil_topo, topo_ini, topo_n, tem_perfil_base, base_ini, base_n (faixas em pontos da saída `perfis`, não em f64; zeros quando a lista não existe)"
+        },
+        {
+          "nome": "paredes_num",
+          "tipo": "f64",
+          "elementos": "15n",
+          "descricao": "15 valores por parede resolvida: ax, ay, bx, by (a, b), ux, uy, nx, ny (u, n), length, s_hi, s_lo, base_z, height, nominal_z0, nominal_z1"
+        },
+        {
+          "nome": "perfis",
+          "tipo": "f64",
+          "elementos": "2n",
+          "descricao": "Pares (t, h) dos perfis copiados (`profileTop` e `profileBottom`), na ordem das paredes: topo e depois base"
+        },
+        {
+          "nome": "membranas",
+          "tipo": "u32",
+          "elementos": "3n",
+          "descricao": "3 valores por membrana (`membranesOf`; só parede reta, camadas de espessura < 1e-6): parede_num, camada (layerIndex), material_num; na ordem das paredes e, em cada uma, das camadas"
+        },
+        {
+          "nome": "membranas_pts",
+          "tipo": "f64",
+          "elementos": "4n",
+          "descricao": "4 valores por membrana: ax, ay, bx, by (os dois pontos de `pts`)"
+        },
+        {
+          "nome": "camadas",
+          "tipo": "u32",
+          "elementos": "6n",
+          "descricao": "6 valores por camada resolvida: id_num da parede, grupo (índice do grupo, como `grupos` de quadros_e_juncoes), faixa (0 camada do tipo, 1 faixa vertical do tipo), indice (da camada, ou da faixa em `faixas`; layerIndex do TS é -(indice+1) nas faixas), material_num, core"
+        },
+        {
+          "nome": "camadas_num",
+          "tipo": "f64",
+          "elementos": "n",
+          "descricao": "prioridade de cada camada resolvida"
+        },
+        {
+          "nome": "camadas_formas",
+          "tipo": "u32",
+          "elementos": "8n",
+          "descricao": "8 valores por camada resolvida: raw_ini, raw_n, fragment_ini, fragment_n, cut_ini, cut_n (faixas em polígonos da saída `poligonos`) e faixas_ini, faixas_n (faixas em `faixas`/`faixas_forma`, não em f64)"
+        },
+        {
+          "nome": "faixas",
+          "tipo": "f64",
+          "elementos": "11n",
+          "descricao": "Por faixa vertical: z0 e z1 relativos à base da parede (z1 é a maior altura quando há inclinação), tem_slope (0 ou 1) e, se 1, ox, oy, dx, dy, t0, t1, h0, h1 de `LayerBand.slope`; zeros quando tem_slope = 0. Ordem das faixas de cada camada: a de `withProfile`"
+        },
+        {
+          "nome": "faixas_forma",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por faixa vertical: poligono_ini, poligono_n (faixa em polígonos da saída `poligonos`)"
+        },
+        {
+          "nome": "regioes",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por região por material: grupo, material_num, poligono_ini, poligono_n; na ordem dos grupos e, em cada grupo, na ordem em que o material aparece nos cortes"
+        },
+        {
+          "nome": "silhuetas",
+          "tipo": "u32",
+          "elementos": "3n",
+          "descricao": "3 valores por grupo, na ordem dos grupos (uma linha por grupo, vazia se não há corte): grupo, poligono_ini, poligono_n"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por polígono: ini, n em anéis (não em u32) da saída `aneis`; o primeiro anel é o externo, os demais furos"
+        },
+        {
+          "nome": "aneis",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por anel: ini, n em pontos (não em f64) da saída `pontos`"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Pares (x, y) em metros, na ordem das saídas anteriores"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "nome": "pisos_lajes_nivel",
+      "descricao": "Sub-etapa B1: resolveFloors e resolveSlabs de um nível: primeiro os pisos e depois as lajes do nível, cada grupo em ordem crescente de ordem (empate por id_num). Por elemento: tipo, cotas, inclinação, problema e polígono (contorno menos furos de escada e rampa); por camada: cotas z0/z1, prioridade, núcleo, membrana, regra explícita e polígono. Os términos que dependem de paredes (face, núcleo, passa e ate com paredes do nível) entram com precisa_paredes = 1 e o contorno SEM paredes (as paredes chegam na B2). Elementos com tipo ausente, com contorno de menos de 3 pontos ou cujo polígono some nos furos não saem. nivel_num = 0xFFFFFFFF é ENTRADA. Tipo cujas camadas não batem com n_camadas, lista de vértices com índice repetido ou com lacuna => ENTRADA.",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "elementos",
+          "tipo": "u32",
+          "elementos": "9n",
+          "descricao": "9 valores por elemento: tipo_el (0 piso, 1 laje), id_num, tipo_num, problema (0 nenhum, 1 aberto, 2 fora), tem_inclinacao, camada_ini, camada_n (faixa em camadas), poligono_ini, poligono_n (faixa em polígonos da saída poligonos)"
+        },
+        {
+          "nome": "elementos_num",
+          "tipo": "f64",
+          "elementos": "7n",
+          "descricao": "7 valores por elemento: topo_z, base_z, inc_ox, inc_oy, inc_dx, inc_dy, inc_percentual (zeros sem inclinação)"
+        },
+        {
+          "nome": "camadas",
+          "tipo": "u32",
+          "elementos": "8n",
+          "descricao": "8 valores por camada, do topo para baixo e na ordem dos elementos: indice, material_num, nucleo, membrana, explicita, precisa_paredes, poligono_ini, poligono_n"
+        },
+        {
+          "nome": "camadas_num",
+          "tipo": "f64",
+          "elementos": "3n",
+          "descricao": "3 valores por camada: z0, z1 (cotas absolutas na origem da inclinação; a membrana de espessura zero tem z0 = z1) e prioridade efetiva"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por polígono: ini, n em anéis (não em u32) da saída aneis; o primeiro anel é o externo, os demais furos"
+        },
+        {
+          "nome": "aneis",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por anel: ini, n em pontos (não em f64) da saída pontos"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Pares (x, y) em metros, na ordem das saídas anteriores"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "nome": "pisos_lajes_com_paredes",
+      "descricao": "Sub-etapa B2: resolveFloors e resolveSlabs de um nível COM as paredes do projeto (o contorno por camada de layerOutlines e a zona bloqueada de terminoBlock, aplicados por dentro). Mesma ordem, mesmos elementos e mesma codificação de pisos_lajes_nivel, menos a coluna precisa_paredes (todo término é resolvido aqui). As paredes são as de wallsOfLevel (resolveLevel com flatAttach): o Rust usa resolver_nivel (A3d) sobre as seções de parede da cena, que o JS monta com a cota de paredes_z do término por camada (flatAttach = true), mais aberturas_geom (portas que chegam ao piso); piso lê as paredes do próprio nível, laje as do nível, do anterior e do seguinte (seção niveis). Paredes só são resolvidas quando alguma camada do nível as consulta (nível sem término por parede nem as seções da A não as exige). tol_juncao é a tolerância de junção do projeto (a de resolver_nivel), tol_juncao >= 0. Escala: as booleanas das zonas usam 1 nm (ESCALA_FINA), como o corte dos furos da B1. nivel_num = 0xFFFFFFFF é ENTRADA. Demais regras de pisos_lajes_nivel.",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "saidas": [
+        {
+          "nome": "elementos",
+          "tipo": "u32",
+          "elementos": "9n",
+          "descricao": "9 valores por elemento: tipo_el (0 piso, 1 laje), id_num, tipo_num, problema (0 nenhum, 1 aberto, 2 fora), tem_inclinacao, camada_ini, camada_n (faixa em camadas), poligono_ini, poligono_n (faixa em polígonos da saída poligonos)"
+        },
+        {
+          "nome": "elementos_num",
+          "tipo": "f64",
+          "elementos": "7n",
+          "descricao": "7 valores por elemento: topo_z, base_z, inc_ox, inc_oy, inc_dx, inc_dy, inc_percentual (zeros sem inclinação)"
+        },
+        {
+          "nome": "camadas",
+          "tipo": "u32",
+          "elementos": "7n",
+          "descricao": "7 valores por camada, do topo para baixo e na ordem dos elementos: indice, material_num, nucleo, membrana, explicita, poligono_ini, poligono_n"
+        },
+        {
+          "nome": "camadas_num",
+          "tipo": "f64",
+          "elementos": "3n",
+          "descricao": "3 valores por camada: z0, z1 (cotas absolutas na origem da inclinação; a membrana de espessura zero tem z0 = z1) e prioridade efetiva"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por polígono: ini, n em anéis (não em u32) da saída aneis; o primeiro anel é o externo, os demais furos"
+        },
+        {
+          "nome": "aneis",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por anel: ini, n em pontos (não em f64) da saída pontos"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Pares (x, y) em metros, na ordem das saídas anteriores"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "nome": "junction_nivel",
+      "descricao": "Sub-etapa B3: `levelCutterSet` (junctionNet.ts) e `junctionLevel` (junctionLevel.ts) de um nível. Cortadores: os pisos, as lajes e as faixas de parede do próprio nível (sempre) mais os de OUTROS níveis (seção `niveis`, na ordem de nivel_num) que tocam a faixa de cota do nível (peças `external`: só cortam, e só parede x piso/laje); ordem: pisos, lajes e paredes, o próprio nível primeiro e depois cada outro nível. Pisos e lajes vêm de `pisos_lajes_com_paredes` (B2) de cada nível; as faixas de parede, de `resolver_nivel` (A3d) sobre a variante da JUNÇÃO (`paredes_z_juncao`, `perfis_z_juncao`, sem flatAttach). O cortador do próprio nível para paredes é sempre um só (mesmo sem peças); os de outros níveis só saem com peças. Junção: `resolveJunction` sobre as peças com `meta` (laje inclinada fica fora; membrana, de espessura zero, também), com `winsOver` (núcleo, prioridade, tipo, explícita), `zOverlaps` e as partes por camada (a camada perde a região das que a vencem, por faixa de cota). `cut` = alguma camada perdeu volume (tolerância 1e-9 m³); `region` = união das partes (só com `cut`). Peças externas não saem na junção. Paredes: só faixas planas entram nas faixas de junção. As booleanas usam 1 nm (ESCALA_FINA). Nível sem a seção `niveis` não tem vizinhos. tol_juncao >= 0 (a de `resolver_nivel`). nivel_num = 0xFFFFFFFF = ENTRADA. Na v11, as faixas de parede vêm de `faixas_juncao` e `pontos_faixas_juncao` quando a seção `faixas_juncao` tem linhas (a partição e a região já resolvidas pelo TS); sem ela, o cálculo anterior.",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "saidas": [
+        {
+          "nome": "cortadores",
+          "tipo": "u32",
+          "elementos": "3n",
+          "descricao": "3 valores por cortador (CutterSolid): kind (0 parede, 1 piso, 2 laje), n_pecas, peca_ini (faixa em pecas)"
+        },
+        {
+          "nome": "pecas",
+          "tipo": "u32",
+          "elementos": "11n",
+          "descricao": "11 valores por peça (SolidPiece), na ordem dos cortadores: tem_meta, kind_meta (0 parede, 1 piso, 2 laje), owner (id_num do elemento dono: piso, laje ou parede), explicita, nucleo, external, flat (cota constante), tem_banda (parede), banda (índice da faixa de altura), poligono_ini, poligono_n (faixa em poligonos)"
+        },
+        {
+          "nome": "pecas_num",
+          "tipo": "f64",
+          "elementos": "16n",
+          "descricao": "16 valores por peça: layer_index (camada do elemento; faixa vertical de parede é negativa), prioridade, span_tipo (0 constante z0..z1; 1 laje: z0 e z1 mais a subida da inclinação; 2 faixa de parede: base_z + z0 .. base_z + topo da faixa), z0, z1, base_z (só faixa), ox, oy, dx, dy (inclinação da laje ou da faixa; o da faixa só com a inclinação), a (percentual da laje ou t0 da faixa), t1, h0, h1 (só faixa inclinada), env0, env1 (spanRange: menor base e maior topo pelos vértices; env0 > env1 = sem vértices). Faixa inclinada: span_tipo 2 e dx, dy diferentes de zero; zeros sem inclinação"
+        },
+        {
+          "nome": "elementos",
+          "tipo": "u32",
+          "elementos": "7n",
+          "descricao": "7 valores por piso ou laje na junção, na ordem de primeira aparição: kind (1 piso, 2 laje), owner (id_num), cut, camada_ini, camada_n (faixa em camadas), regiao_ini, regiao_n (faixa em poligonos; vazia sem cut)"
+        },
+        {
+          "nome": "camadas",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "2 valores por camada de elemento na junção: parte_ini, parte_n (faixa em partes)"
+        },
+        {
+          "nome": "camadas_indice",
+          "tipo": "f64",
+          "elementos": "n",
+          "descricao": "layer_index de cada camada de `camadas`"
+        },
+        {
+          "nome": "paredes",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por parede na junção, na ordem de primeira aparição: owner (id_num), cut, faixa_ini, faixa_n (faixa em faixas)"
+        },
+        {
+          "nome": "faixas",
+          "tipo": "u32",
+          "elementos": "3n",
+          "descricao": "3 valores por faixa plana de parede na junção: parte_ini, parte_n (faixa em partes), banda (índice da faixa de altura)"
+        },
+        {
+          "nome": "faixas_camada",
+          "tipo": "f64",
+          "elementos": "n",
+          "descricao": "layer_index de cada faixa de `faixas`"
+        },
+        {
+          "nome": "partes",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "2 valores por parte (ResolvedPrism): poligono_ini, poligono_n (faixa em poligonos)"
+        },
+        {
+          "nome": "partes_z",
+          "tipo": "f64",
+          "elementos": "2n",
+          "descricao": "2 valores por parte: z0, z1 (cotas absolutas)"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por polígono: ini, n em anéis (não em u32) da saída aneis; o primeiro anel é o externo, os demais furos"
+        },
+        {
+          "nome": "aneis",
+          "tipo": "u32",
+          "elementos": "2n",
+          "descricao": "Por anel: ini, n em pontos (não em f64) da saída pontos"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "livre",
+          "descricao": "Pares (x, y) em metros, na ordem das saídas anteriores"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "nome": "quant_paredes",
+      "descricao": "Quantidades por camada de parede de um nível (quantifyLevel): bruto = soma de volume_faixa; cortado = volume das faixas dentro de piso e laje (cuts par a par); altura média com os perfis. Parede sem camada sai com flag 2.",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por camada: dono_id (id_num da parede, piso, laje ou forro), indice_camada (layerIndex em complemento de dois), n_faixas, flags (bit 0 membrana; bit 1 linha de parede sem camada)"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n",
+          "descricao": "5 valores por camada: bruto, cortado, liquido = max(0, bruto - cortado), area_de_face, altura (altura média da parede; 0 nas demais)"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "nome": "quant_pisos",
+      "descricao": "Quantidades por camada de piso de um nível (quantifyFloors): bruto = área da camada x espessura; cortado = lajes, pisos e paredes, salvo a laje que cobre o piso inteiro no mesmo nível; membrana: área de face líquida.",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por camada: dono_id (id_num da parede, piso, laje ou forro), indice_camada (layerIndex em complemento de dois), n_faixas, flags (bit 0 membrana; bit 1 linha de parede sem camada)"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n",
+          "descricao": "5 valores por camada: bruto, cortado, liquido = max(0, bruto - cortado), area_de_face, altura (altura média da parede; 0 nas demais)"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "nome": "quant_lajes",
+      "descricao": "Quantidades por camada de laje de um nível (quantifySlabs): bruto = área em planta x espessura; area_de_face leva o fator 1/cos(atan(|percentual|/100)).",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por camada: dono_id (id_num da parede, piso, laje ou forro), indice_camada (layerIndex em complemento de dois), n_faixas, flags (bit 0 membrana; bit 1 linha de parede sem camada)"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n",
+          "descricao": "5 valores por camada: bruto, cortado, liquido = max(0, bruto - cortado), area_de_face, altura (altura média da parede; 0 nas demais)"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "nome": "quant_forros",
+      "descricao": "Quantidades por camada de forro de um nível (quantifyCeilings): área do contorno (pontos_forro) x espessura (camadas_forro); cortado sempre zero. tol_juncao é ignorada.",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n",
+          "descricao": "4 valores por camada: dono_id (id_num da parede, piso, laje ou forro), indice_camada (layerIndex em complemento de dois), n_faixas, flags (bit 0 membrana; bit 1 linha de parede sem camada)"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n",
+          "descricao": "5 valores por camada: bruto, cortado, liquido = max(0, bruto - cortado), area_de_face, altura (altura média da parede; 0 nas demais)"
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "nome": "guarda_caminhos",
+      "args": [
+        "nivel_num",
+        "tol_juncao"
+      ],
+      "saidas": [
+        {
+          "nome": "trechos",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "nos",
+          "tipo": "f64",
+          "elementos": "3n"
+        },
+        {
+          "nome": "avisos",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n"
+        }
+      ],
+      "descricao": "Cadeias 3D do eixo de cada guarda-corpo do nível, por lado ligado. trechos: [guarda_num, trecho, origem (0 lance, 1 patamar, 2 manual, 3 caracol), n_nos, flags]; nos: x, y, z de todos os trechos em sequência. avisos: [guarda_num, codigo, trecho, indice]; valores: [medido, limite, x, y, z]. Fase 3a."
+    },
+    {
+      "id": 61,
+      "nome": "guarda_malha",
+      "args": [
+        "nivel_num",
+        "lod"
+      ],
+      "saidas": [
+        {
+          "nome": "grupos",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "vertices",
+          "tipo": "f64",
+          "elementos": "3n"
+        },
+        {
+          "nome": "indices",
+          "tipo": "u32",
+          "elementos": "n"
+        }
+      ],
+      "descricao": "Malha triangulada por peça lógica. grupos: [guarda_num, papel (0 poste, 1 balaustre, 2 trilho, 3 corrimao, 4 suporte, 5 painel, 6 cabo, 7 travessa superior), material_num, primeiro_indice, n_indices]; vertices: x, y, z; indices: 3 por triângulo. lod: 0 grosso, 1 médio, 2 fino. Fase 3."
+    },
+    {
+      "id": 62,
+      "nome": "guarda_planta",
+      "args": [
+        "nivel_num",
+        "corte_z",
+        "detalhe"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Linhas de planta. linhas: [guarda_num, papel, estilo (0 cortado, 1 projetado, 2 oculto), n_pontos]; pontos: x, y. Fase 4a."
+    },
+    {
+      "id": 63,
+      "nome": "guarda_corte",
+      "args": [
+        "nivel_num",
+        "ox",
+        "oy",
+        "dx",
+        "dy",
+        "profundidade"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        },
+        {
+          "nome": "poligonos",
+          "tipo": "f64",
+          "elementos": "livre"
+        }
+      ],
+      "descricao": "Linhas de um plano de corte vertical (origem ox, oy; direção dx, dy; profundidade). linhas e pontos como em guarda_planta, em (s, z); poligonos: polígonos cortados em formato livre, definido na Fase 4a."
+    },
+    {
+      "id": 64,
+      "nome": "quant_guarda",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "4n"
+        }
+      ],
+      "descricao": "Quantidades por guarda-corpo, papel, perfil e material. linhas: [guarda_num, papel, perfil_num, material_num, n_pecas]; valores: comprimento, area, volume, area_projetada. Fase 4a."
+    },
+    {
+      "id": 65,
+      "nome": "guarda_avisos",
+      "args": [
+        "nivel_num",
+        "norma_num"
+      ],
+      "saidas": [
+        {
+          "nome": "avisos",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n"
+        }
+      ],
+      "descricao": "Medidas para os avisos de norma (ADR 0055 §8). norma_num: chave de `normas_guarda` (ID_AUSENTE = a de cada tipo). avisos: [guarda_num, codigo, trecho, indice]; valores: [medido, limite, x, y, z]. Fase 4a."
+    },
+    {
+      "id": 100,
+      "nome": "cortina_grade",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "linhas_pos",
+          "tipo": "f64",
+          "elementos": "n"
+        },
+        {
+          "nome": "celulas",
+          "tipo": "u32",
+          "elementos": "6n"
+        },
+        {
+          "nome": "celulas_ret",
+          "tipo": "f64",
+          "elementos": "4n"
+        },
+        {
+          "nome": "segmentos",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "segmentos_ext",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Grade de cada cortina do nível. linhas: [cortina_num, eixo, indice, origem (0 gerada, 1 extra, 2 manual), flags (bit 0 = travada, linha com sobrescrita travada ou extra travada)] só das linhas internas (indice 1 a n-1; 0 e n são as bordas); linhas_pos: posição (m) de cada uma. celulas: [cortina_num, i, j, regiao (i · nv + j da célula canônica da região, a de menor (j, i)), painel_tipo_num, flags (bit 0 = menor lado livre menor que a célula mínima; bit 1 = célula com sobrescrita de painel adotada; bit 2 = região com mais de uma célula)]; celulas_ret: [s0, s1, z0, z1] da célula cheia. segmentos: [cortina_num, linha, k, removido (1 se a remoção vale ou se o segmento fica dentro de uma região fundida, e nesse caso montante_tipo_num é ID_AUSENTE), montante_tipo_num (ID_AUSENTE = sem montante)]; linha é o índice GLOBAL (U = 0..nu com 0 = borda início e nu = borda fim; V = nu+1..nu+1+nv com nu+1 = borda base); k corre de baixo para cima nas verticais e do início ao fim nas horizontais; segmentos_ext: [de, ate] (m), nominal de linha a linha, sem aparo. Ordem: cortina, U antes de V, índice; células por i e depois j. Grade de 1 µm. Fase 1."
+    },
+    {
+      "id": 101,
+      "nome": "cortina_malha",
+      "args": [
+        "nivel_num",
+        "lod"
+      ],
+      "saidas": [
+        {
+          "nome": "prototipos",
+          "tipo": "u32",
+          "elementos": "8n"
+        },
+        {
+          "nome": "vertices",
+          "tipo": "f64",
+          "elementos": "3n"
+        },
+        {
+          "nome": "indices",
+          "tipo": "u32",
+          "elementos": "n"
+        },
+        {
+          "nome": "instancias",
+          "tipo": "u32",
+          "elementos": "6n"
+        },
+        {
+          "nome": "matrizes",
+          "tipo": "f64",
+          "elementos": "12n"
+        },
+        {
+          "nome": "grupos",
+          "tipo": "u32",
+          "elementos": "6n"
+        },
+        {
+          "nome": "vertices_av",
+          "tipo": "f64",
+          "elementos": "3n"
+        },
+        {
+          "nome": "indices_av",
+          "tipo": "u32",
+          "elementos": "n"
+        }
+      ],
+      "descricao": "Peças instanciáveis. prototipos: [proto, papel (0 montante, 1 painel de vidro, 2 painel sólido), tipo_num, material_num, primeiro_vertice, n_vertices, primeiro_indice, n_indices]; vertices: x, y, z locais; indices: 3 por triângulo, LOCAIS ao protótipo (a partir do primeiro_vertice). Montante: perfil em (x largura vista, y profundidade com o deslocamento do tipo) extrudado em z de 0 a 1; painel: caixa x de -0,5 a 0,5, y na espessura, z de 0 a 1. instancias: [cortina_num, proto, papel, ref_i, ref_j, transparente]; montante: ref_i = aresta da linha, ref_j = (k << 1) | eixo (0 vertical, 1 horizontal), uma instância por segmento; painel sem área livre não gera instância; painel: ref_i, ref_j = célula (i, j); transparente = 1 no vidro. matrizes: 12 por instância, 3 linhas de [r0 r1 r2 t] (linha-maior), mundo = M · (x, y, z, 1), base destra, translação na grade de 1 µm. lod: 0 grosso (redondos com 8 lados), 1 médio, 2 fino (redondos com 16 lados, 24 acima de 80 mm). grupos, vertices_av e indices_av (peças avulsas: [cortina_num, papel, material_num, primeiro_indice, n_indices, transparente]; vertices_av no MUNDO e indices_av absolutos, um grupo por cortina e material): na fase 1 ficam vazios; desde a fase 3 levam os montantes L, trapézio e canto com esquadria e o montante de canto entre cortinas (prisma de altura total). Mais de 20 000 instâncias devolve LIMITE. Fase 1."
+    },
+    {
+      "id": 102,
+      "nome": "cortina_planta",
+      "args": [
+        "nivel_num",
+        "corte_z",
+        "detalhe"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Linhas de planta. linhas: [cortina_num, papel (0 contorno, 1 vidro, 2 montante, 3 painel sólido), estilo (0 cortado, 1 projetado, 2 oculto), n_pontos]; pontos: x, y. Contornos fechados repetem o primeiro ponto; a linha do eixo do vidro (detalhe 0) é aberta, de 2 pontos. corte_z: cota absoluta; peça que cruza sai cortada, inteira abaixo projetada, inteira acima oculta. detalhe: 0 grosso (contorno e eixo do painel padrão), 1 médio (e um retângulo por coluna e tipo de painel e um perfil por linha vertical), 2 fino (e um retângulo por painel e o perfil de cada peça de montante). Fase 1."
+    },
+    {
+      "id": 104,
+      "nome": "quant_cortina",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "4n"
+        }
+      ],
+      "descricao": "Quantidades por cortina, papel, tipo e material. linhas: [cortina_num, papel, tipo_num, material_num, n]; papel: 0 a 5 montante (interior vertical, interior horizontal, borda início, borda fim, borda base, borda topo), 10 painel de vidro, 11 sólido, 12 vazio, 20 sistema (tipo_num = material_num = 0). valores: [comprimento, area, area_liquida, volume]. Montante: n peças (uma por segmento, aparadas), comprimento total, area = area_liquida = comprimento × largura vista, volume = comprimento × área do perfil. Painel (um por célula): comprimento 0, area = área bruta (livre mais o encaixe nos lados com montante), area_liquida = área visível (livre), volume = bruta × espessura (0 no vazio; no vazio area = area_liquida). Sistema: n 1, comprimento L, area = area_liquida = L × H, volume 0. Grade de 1 µm. Fase 1."
+    },
+    {
+      "id": 105,
+      "nome": "cortina_avisos",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "avisos",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n"
+        }
+      ],
+      "descricao": "Medidas para os avisos (ADR 0056 §5.8). avisos: [cortina_num, codigo, i, j]; valores: [medido, limite, x, y, z] (x, y, z no mundo). codigo: 1 célula pequena (i, j = célula; medido = menor lado livre, limite = célula mínima), 2 montante sobreposto (eixo U: i = aresta da esquerda e j = ID_AUSENTE; eixo V: i = ID_AUSENTE e j = aresta de baixo; medido = distância entre os centros dos montantes, limite = meia soma das larguras), 3 sobra fundida (eixo U: i = índice da célula e j = ID_AUSENTE; V: o inverso; medido = célula resultante, limite = 1,5 · lado nominal), 4 posição fora (índices como o 3, com a ordem da posição manual; medido = posição com âncora e deslocamento, limite = comprimento do eixo), 5 profundidade menor que o perfil (i = id_num do tipo de montante; medido = profundidade do perfil, limite = a do sistema), 6 arco não suportado (medido = flecha). ID_AUSENTE onde não se aplica. Ordem: cortina, código, i, j, medido. Fase 1. Fase 2: 7 órfã de célula (i, j = a célula gravada; medido e limite = a posição aproximada s e z, em m), 8 órfã de linha (i = índice da linha gerada ou id da extra; j = ID_AUSENTE), 9 órfã de segmento (i = linha, como no 8; j = k gravado), 10 remoção de segmento recusada porque a região deixaria de ser retângulo (i, j = célula de referência; medido = células da região, limite = área do retângulo que a envolve). Os códigos 7 a 9 são o cortina-override-orfao do ADR; x, y e z são o ponto no mundo."
+    },
+    {
+      "id": 106,
+      "nome": "cortina_recorte_hospedeiro",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "recortes",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "retangulos",
+          "tipo": "f64",
+          "elementos": "4n"
+        },
+        {
+          "nome": "colisoes",
+          "tipo": "u32",
+          "elementos": "3n"
+        },
+        {
+          "nome": "colisoes_ret",
+          "tipo": "f64",
+          "elementos": "4n"
+        }
+      ],
+      "descricao": "Recorte da cortina embutida no hospedeiro e colisões (ADR 0056 §8.2), por nível (NIVEL_TODOS é ENTRADA). Uma linha por linha da seção 113 cujo hospedeiro está no nível, em ordem de cortina_num. recortes: [cortina_num, hospedeiro_num, diag, n_colisoes]; diag: bit 0 o vão passa das pontas ou do topo do hospedeiro (o recorte sai limitado ao hospedeiro), bit 1 colide em parte com uma abertura do hospedeiro, bit 2 cobriria uma abertura por inteiro (o comando recusa), bit 3 hospedeiro curvo (sem recorte; retângulo zerado); hospedeiro que não está no nível não sai. retangulos: [t0, t1, z0, z1] no referencial do hospedeiro (t ao longo de a para b, z acima da base do hospedeiro), já limitado ao hospedeiro. colisoes: [cortina_num, abertura_num, total (0 parcial, 1 cobre por inteiro)] e colisoes_ret: [t0, t1, z0, z1] da interseção, na ordem das linhas de recortes e, dentro de cada uma, por abertura_num. Fase 5."
+    },
+    {
+      "id": 107,
+      "nome": "cortina_celula_porta",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "portas",
+          "tipo": "u32",
+          "elementos": "10n"
+        },
+        {
+          "nome": "vaos",
+          "tipo": "f64",
+          "elementos": "10n"
+        },
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "linhas_pos",
+          "tipo": "f64",
+          "elementos": "n"
+        }
+      ],
+      "descricao": "Vão virtual de cada esquadria numa célula (ADR 0056 §7.6), em ordem de cortina_num, i, j (célula canônica da região). portas: [cortina_num, i, j, tipo_abertura_num, ajuste, flip_mao, flip_sentido, janela, lados, flags]; lados: bits 0 esquerda, 1 direita, 2 base e 3 topo = o lado TEM montante e o batente próprio é omitido ali; flags: bit 0 soleira derivada (o segmento da base some), bit 1 vão limitado à célula livre, bit 2 largura livre menor que a folha mínima, bit 3 porta sem soleira acima do piso, bit 4 região de mais de uma célula. vaos: [s0, s1, z0, z1, profundidade, soleira, largura_livre, altura_livre, folha_minima, z_regiao] em coordenadas da parede (s ao longo do eixo da cortina, z acima da base da cortina); [s0, s1, z0, z1] é o vão da esquadria; largura_livre e altura_livre são as da região entre as faces dos montantes. linhas e linhas_pos: no ajuste 1, as linhas que a grade deve receber para a esquadria nominal (ADR §7.4): [cortina_num, i, j, eixo] e a posição em m; sobra menor que o limiar (resto_minimo ou célula mínima) é absorvida. Fase 5."
+    },
+    {
+      "id": 160,
+      "nome": "terreno_malha",
+      "args": [
+        "nivel_num",
+        "superficie"
+      ],
+      "saidas": [
+        {
+          "nome": "grupos",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "vertices",
+          "tipo": "f64",
+          "elementos": "3n"
+        },
+        {
+          "nome": "indices",
+          "tipo": "u32",
+          "elementos": "n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Malha de desenho (PLANO A.4 regra 9). superficie: 0 existente, 1 proposta; nivel_num aceita 4294967295 (todos). grupos: [terreno_num, regiao_num (ID_AUSENTE = sem região), papel (0 superfície, 1 saia, 2 base), primeiro_indice, n_indices]. vertices: [x, y, z]. indices: u32. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 161,
+      "nome": "terreno_curvas",
+      "args": [
+        "nivel_num",
+        "superficie",
+        "tolerancia"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        },
+        {
+          "nome": "cotas",
+          "tipo": "f64",
+          "elementos": "n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Curvas de nível (regra 10). tolerancia (m, finita, >= 0): 0 = curvas exatas (polilinha da malha); > 0 = suavizadas por Chaikin com desvio máximo `tolerancia` em relação à curva crua. linhas: [terreno_num, mestra (0/1), fechada (0/1), n_pontos]. pontos: [x, y]. cotas: [z], uma por linha. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 162,
+      "nome": "terreno_planta",
+      "args": [
+        "nivel_num",
+        "superficie"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Borda em planta. linhas: [terreno_num, papel (0 borda), fechada (0/1), n_pontos]. pontos: [x, y]. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 163,
+      "nome": "terreno_cotas",
+      "args": [
+        "superficie"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "2n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Cota e declividade nas sondas da seção 165. linhas: [sonda_num, terreno_num (ID_AUSENTE = fora de todo terreno)]. valores: [z, declividade]. Terrenos sobrepostos: responde o de menor id_num. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 164,
+      "nome": "terreno_corte",
+      "args": [
+        "nivel_num",
+        "ox",
+        "oy",
+        "dx",
+        "dy",
+        "profundidade"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Corte vertical (regra 11), saída em (s, z) com a convenção de guarda_corte. linhas: [terreno_num, papel (0 cortado, 1 perfil existente, 2 silhueta), fechada (0/1), n_pontos]. pontos: [s, z]. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 165,
+      "nome": "quant_terreno",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "8n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Quantidades por terreno (regra 12). linhas: [terreno_num]. valores: [area_planta, area_sup_existente, area_sup_proposta, z_min, z_max, volume_corte, volume_aterro, n_triangulos]. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 166,
+      "nome": "quant_terreno_regioes",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "2n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "4n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Quantidades por região. linhas: [regiao_num, terreno_num]. valores: [area_planta, area_superficie, volume_corte, volume_aterro]. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 167,
+      "nome": "terreno_corte_aterro",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "grupos",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Mapa de corte e aterro (regra 13). grupos: [terreno_num, tipo (0 corte, 1 aterro), primeiro_ponto, n_pontos]. pontos: [x, y], 3 por triângulo. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 168,
+      "nome": "terreno_avisos",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "avisos",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n"
+        }
+      ],
+      "descricao": "Terreno (decisão D1, frente do terreno; esquema v19; PLANO A.5). Avisos do kernel (regra 14). avisos: [terreno_num, codigo, regiao_num, indice]. valores: [medido, limite, x, y, z]. Ainda sem implementação: devolve NAO_IMPLEMENTADO."
+    },
+    {
+      "id": 140,
+      "nome": "massa_malha",
+      "args": [
+        "nivel_num",
+        "lod"
+      ],
+      "saidas": [
+        {
+          "nome": "grupos",
+          "tipo": "u32",
+          "elementos": "5n"
+        },
+        {
+          "nome": "vertices",
+          "tipo": "f64",
+          "elementos": "3n"
+        },
+        {
+          "nome": "indices",
+          "tipo": "u32",
+          "elementos": "n"
+        }
+      ],
+      "descricao": "Malha triangulada fechada de cada massa do nível, uma casca por cópia do arranjo. grupos: [massa_num, copia, papel (0 lateral, 1 base, 2 topo), primeiro_indice, n_indices]; vertices: x, y, z no mundo; indices: 3 por triângulo, normais para fora (laterais com a mesma diagonal; tampas por orelhas, base para baixo e topo para cima). lod: 0 grosso (15° e 3 m entre anéis), 1 médio (5° e 1 m), 2 fino (2,5° e 0,5 m). Ordem de saída: massa_num, cópia, anel, t. Passou de 512 parâmetros por anel, 256 anéis por trecho ou 2048 por cópia, erro LIMITE. Regras de A.4 (regras 1 a 7 e 13)."
+    },
+    {
+      "id": 141,
+      "nome": "massa_planta",
+      "args": [
+        "nivel_num",
+        "corte_z",
+        "z_min",
+        "z_max"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Anéis de planta de cada massa do nível, na cota de corte corte_z e na faixa de vista [z_min, z_max] (cotas absolutas). linhas: [massa_num, copia, estilo (0 cortado, 1 projetado, 2 acima), n_pontos]; pontos: x, y no mundo, de todas as linhas em sequência, anel fechado sem repetir o primeiro ponto. Estilo 0: a fatia exata na cota de corte; estilo 1: anéis das seções do usuário abaixo do corte e dentro da faixa (linha fina); estilo 2: anéis das seções acima do corte (tracejado). Sem união 2D entre massas nem entre cópias. Os anéis vêm direto das seções, independentes de lod. A.4 regras 8 e 10."
+    },
+    {
+      "id": 142,
+      "nome": "massa_fatias",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "fatias",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "3n"
+        }
+      ],
+      "descricao": "Fatia de cada massa na cota de cada nível do projeto que cai dentro dela (lê também a seção `niveis`), um anel por cópia. fatias: [massa_num, copia, nivel_alvo_num, n_pontos]; pontos: x, y no mundo, de todas as fatias em sequência; valores: [area, perimetro, z], z a cota absoluta do nível alvo. Alimenta a tabela \"Massas por pavimento\" e a derivação de pisos e paredes. Os anéis são calculados direto das seções, independentes de lod. Ordem de saída: massa_num, cópia, nível alvo. A.4 regras 8 e 11."
+    },
+    {
+      "id": 143,
+      "nome": "massa_corte",
+      "args": [
+        "nivel_num",
+        "ox",
+        "oy",
+        "dx",
+        "dy",
+        "profundidade"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "pontos",
+          "tipo": "f64",
+          "elementos": "2n"
+        }
+      ],
+      "descricao": "Linhas de um plano de corte vertical (origem ox, oy; direção dx, dy; profundidade para o lado visível), em (s, z) como guarda_corte, com s ao longo da direção e z absoluto. linhas: [massa_num, copia, estilo (0 cortado, 1 projetado, 3 feição), n_pontos]; pontos: s, z de todas as linhas em sequência. Estilo 0: polígonos fechados da interseção do plano com a malha lod 2 (triângulo com vértice exatamente no plano conta como lado positivo); estilo 1: contorno da projeção da parte visível até a profundidade; estilo 3: linhas de feição (horizontal em cada seção do usuário e curva de cada vértice de perfil cuja normal aponta para o observador). A.4 regra 9."
+    },
+    {
+      "id": 144,
+      "nome": "quant_massa",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "linhas",
+          "tipo": "u32",
+          "elementos": "n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n"
+        }
+      ],
+      "descricao": "Quantidades por massa, somadas sobre as cópias do arranjo. linhas: [massa_num]; valores: [volume, area_lateral, area_base, area_topo, altura], na ordem de linhas; volume pelo teorema da divergência sobre a malha lod 2; altura = z da última seção. A área e o perímetro por pavimento saem de massa_fatias. A.4 regra 11."
+    },
+    {
+      "id": 145,
+      "nome": "massa_avisos",
+      "args": [
+        "nivel_num"
+      ],
+      "saidas": [
+        {
+          "nome": "avisos",
+          "tipo": "u32",
+          "elementos": "4n"
+        },
+        {
+          "nome": "valores",
+          "tipo": "f64",
+          "elementos": "5n"
+        }
+      ],
+      "descricao": "Avisos do kernel (não bloqueiam). avisos: [massa_num, codigo, copia, indice]; valores: [medido, limite, x, y, z]. Códigos: 1 anel autointersecta (indice = seção do usuário ou trecho); 2 cópias do arranjo se sobrepõem numa cota de nível (a área pode contar em dobro; indice = nível alvo); 3 limite atingido; 4 face lateral inclinada mais de 5° da vertical em algum pavimento (informativo, usado por \"Paredes da massa\"; medido = inclinação em graus, limite = 5). A.4 regra 12."
+    }
+  ],
+  "args": {
+    "$comentario": "Todos os argumentos de consulta viajam num Float64Array (inteiros são exatos em f64). nivel_num = 4294967295 (0xFFFFFFFF) significa 'todos os níveis'.",
+    "nivel_todos": 4294967295
+  },
+  "codigos": {
+    "OK": 0,
+    "VERSAO": 1,
+    "HANDLE": 2,
+    "ENTRADA": 3,
+    "NAO_IMPLEMENTADO": 4,
+    "LIMITE": 5,
+    "INTERNO": 6,
+    "$comentario": "ENTRADA, NAO_IMPLEMENTADO e LIMITE são 'leves' (só esta chamada cai para o TypeScript); VERSAO, HANDLE e INTERNO são 'graves' (descarta e recria a instância)."
+  },
+  "limites": {
+    "linhas_por_secao": 4194304,
+    "bytes_por_chamada": 268435456
+  }
+}

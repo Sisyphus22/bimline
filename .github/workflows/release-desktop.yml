@@ -1,0 +1,270 @@
+name: release-desktop
+
+# Gera os pacotes do Hestia (Tauri) para Windows, Linux e macOS (experimental) e publica no GitHub Releases.
+# Como publicar: veja docs/desktop.md.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # fail-fast: false para o Linux ainda ser publicado se o Windows falhar (e vice-versa).
+    # max-parallel: 1 porque o latest.json do atualizador é um arquivo único: cada job
+    # lê o que existe e mescla a sua plataforma, então rodar em paralelo pode perder a
+    # entrada da outra plataforma. Três plataformas em fila levam ~30 min no total.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - platform: windows-latest
+            args: "--bundles nsis"
+          - platform: ubuntu-22.04
+            args: "--bundles appimage,deb,rpm"
+          - platform: macos-latest
+            args: "--target universal-apple-darwin --bundles app,dmg"
+            # macOS é EXPERIMENTAL: sem assinatura da Apple e ainda não testado em Mac real.
+            # Se este job falhar, Windows e Linux seguem publicados (continue-on-error).
+            experimental: true
+    runs-on: ${{ matrix.platform }}
+    continue-on-error: ${{ matrix.experimental == true }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Instalar toolchain Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      # O projeto fixa o Rust em rust-toolchain.toml: os alvos do binário universal precisam ser
+      # adicionados NESSE toolchain (rodando dentro da pasta do projeto), não no stable acima.
+      - name: Adicionar alvos do macOS (só no macOS)
+        if: matrix.platform == 'macos-latest'
+        working-directory: desktop/src-tauri
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Instalar dependências do Linux (só no Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils libfuse2
+
+      - name: Instalar dependências da raiz
+        run: npm ci
+
+      - name: Gerar o app web (apps/web/dist)
+        # O app web ficou grande: o Node do runner de macOS (pouca RAM) estourava o limite padrão de memória do JavaScript.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+
+      - name: Instalar dependências do desktop
+        working-directory: desktop
+        run: npm ci
+
+      - name: Baixar Intel OIDN 2.3.3 CPU (resources/oidn)
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="desktop/src-tauri/resources/oidn"
+          mkdir -p "$dest"
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          case "$PLATFORM" in
+            ubuntu-22.04)
+              url="https://github.com/RenderKit/oidn/releases/download/v2.3.3/oidn-2.3.3.x86_64.linux.tar.gz"
+              sha="3c385230d9e6f63527ba72f2229594dbac5051674219d72e0044b5d0b841796f"
+              curl -fsSL "$url" -o "$stage/oidn.tar.gz"
+              echo "$sha  $stage/oidn.tar.gz" | sha256sum -c -
+              tar -xzf "$stage/oidn.tar.gz" -C "$stage"
+              # Só o que o app usa (mesma disposição do AppImage local): libtbbbind* exige libhwloc e quebra o linuxdeploy.
+              lib="$(find "$stage" -type d -name lib | head -n 1)"
+              for n in libOpenImageDenoise.so.2 libOpenImageDenoise_core.so.2.3.3 libOpenImageDenoise_device_cpu.so.2.3.3 libtbb.so.12; do
+                cp -L "$lib/$n" "$dest/$n"
+                # O pacote original procura as vizinhas em $ORIGIN/../lib; aqui elas ficam na mesma pasta.
+                patchelf --force-rpath --set-rpath '$ORIGIN' "$dest/$n"
+              done
+              lic="$(find "$stage" -type f -iname 'LICENSE.txt' | head -n 1 || true)"
+              [ -n "$lic" ] && cp "$lic" "$dest/LICENSE.txt"
+              ;;
+            windows-latest)
+              url="https://github.com/RenderKit/oidn/releases/download/v2.3.3/oidn-2.3.3.x64.windows.zip"
+              sha="30e41f6fe648536ef5657b45bccd2b27c6caed6461c832bde4949b0f965be0e0"
+              curl -fsSL "$url" -o "$stage/oidn.zip"
+              echo "$sha  $stage/oidn.zip" | sha256sum -c -
+              unzip -q "$stage/oidn.zip" -d "$stage/ext"
+              find "$stage/ext" -type f \( -iname 'OpenImageDenoise.dll' -o -iname 'OpenImageDenoise_core.dll' -o -iname 'OpenImageDenoise_device_cpu.dll' -o -iname 'tbb12.dll' \) -exec cp {} "$dest/" \;
+              lic="$(find "$stage/ext" -type f -iname 'LICENSE.txt' | head -n 1 || true)"
+              [ -n "$lic" ] && cp "$lic" "$dest/LICENSE.txt"
+              ;;
+            macos-latest)
+              url_arm="https://github.com/RenderKit/oidn/releases/download/v2.3.3/oidn-2.3.3.arm64.macos.tar.gz"
+              sha_arm="b3c005ed437547fca5460ae43c8631ff46bc4ec4f9d5f219940ef941601a9d81"
+              url_x64="https://github.com/RenderKit/oidn/releases/download/v2.3.3/oidn-2.3.3.x86_64.macos.tar.gz"
+              sha_x64="3ed832b24b3d2c7da3e4c59436df56c2566bc83e86b1252a681ee26757d391a6"
+              curl -fsSL "$url_arm" -o "$stage/arm.tar.gz"
+              curl -fsSL "$url_x64" -o "$stage/x64.tar.gz"
+              echo "$sha_arm  $stage/arm.tar.gz" | shasum -a 256 -c -
+              echo "$sha_x64  $stage/x64.tar.gz" | shasum -a 256 -c -
+              mkdir -p "$stage/arm" "$stage/x64"
+              tar -xzf "$stage/arm.tar.gz" -C "$stage/arm"
+              tar -xzf "$stage/x64.tar.gz" -C "$stage/x64"
+              find "$stage/arm" \( -type f -o -type l \) | grep -E '/(libOpenImageDenoise(_core|_device_cpu)?|libtbb)(\.[0-9]+)*\.dylib$' | while IFS= read -r f; do
+                base="$(basename "$f")"
+                if [ -L "$f" ]; then
+                  cp -a "$f" "$dest/$base"
+                else
+                  mate="$(find "$stage/x64" -type f -name "$base" | head -n 1 || true)"
+                  if [ -n "$mate" ]; then
+                    lipo -create -output "$dest/$base" "$f" "$mate"
+                  else
+                    cp "$f" "$dest/$base"
+                  fi
+                fi
+              done
+              lic="$(find "$stage/arm" -type f -iname 'LICENSE.txt' | head -n 1 || true)"
+              [ -n "$lic" ] && cp "$lic" "$dest/LICENSE.txt"
+              ;;
+            *)
+              echo "::error::Plataforma não mapeada para OIDN: $PLATFORM"
+              exit 1
+              ;;
+          esac
+
+      - name: Compilar sidecar hestia-renderer (externalBin)
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target_root="${CARGO_TARGET_DIR:-crates/render/target}"
+          mkdir -p desktop/src-tauri/binaries
+          case "$PLATFORM" in
+            ubuntu-22.04)
+              cargo build --release --manifest-path crates/render/Cargo.toml -p render-service --bin hestia-renderer --target x86_64-unknown-linux-gnu
+              cp "$target_root/x86_64-unknown-linux-gnu/release/hestia-renderer" "desktop/src-tauri/binaries/hestia-renderer-x86_64-unknown-linux-gnu"
+              chmod +x "desktop/src-tauri/binaries/hestia-renderer-x86_64-unknown-linux-gnu"
+              ;;
+            windows-latest)
+              cargo build --release --manifest-path crates/render/Cargo.toml -p render-service --bin hestia-renderer --target x86_64-pc-windows-msvc
+              cp "$target_root/x86_64-pc-windows-msvc/release/hestia-renderer.exe" "desktop/src-tauri/binaries/hestia-renderer-x86_64-pc-windows-msvc.exe"
+              ;;
+            macos-latest)
+              cargo build --release --manifest-path crates/render/Cargo.toml -p render-service --bin hestia-renderer --target aarch64-apple-darwin
+              cargo build --release --manifest-path crates/render/Cargo.toml -p render-service --bin hestia-renderer --target x86_64-apple-darwin
+              cp "$target_root/aarch64-apple-darwin/release/hestia-renderer" "desktop/src-tauri/binaries/hestia-renderer-aarch64-apple-darwin"
+              cp "$target_root/x86_64-apple-darwin/release/hestia-renderer" "desktop/src-tauri/binaries/hestia-renderer-x86_64-apple-darwin"
+              lipo -create -output "desktop/src-tauri/binaries/hestia-renderer-universal-apple-darwin" \
+                "desktop/src-tauri/binaries/hestia-renderer-aarch64-apple-darwin" \
+                "desktop/src-tauri/binaries/hestia-renderer-x86_64-apple-darwin"
+              chmod +x desktop/src-tauri/binaries/hestia-renderer-*
+              ;;
+            *)
+              echo "::error::Plataforma não mapeada para o sidecar: $PLATFORM"
+              exit 1
+              ;;
+          esac
+
+      - name: Conferir que a tag e as versões batem
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::A execução precisa ser de uma tag vX.Y.Z (ref atual: '$REF_NAME'). Em execução manual, escolha a tag no seletor de branch/tag."
+            exit 1
+          fi
+          tag_versao="${REF_NAME#v}"
+          versao_tauri=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
+          versao_raiz=$(node -p "require('./package.json').version")
+          echo "tag: $tag_versao | desktop/src-tauri/tauri.conf.json: $versao_tauri | package.json (raiz): $versao_raiz"
+          if [[ "$tag_versao" != "$versao_tauri" || "$tag_versao" != "$versao_raiz" ]]; then
+            echo "::error::Versões diferentes: tag=$tag_versao, tauri.conf.json=$versao_tauri, package.json=$versao_raiz. Suba a versão nos dois arquivos antes de criar a tag."
+            exit 1
+          fi
+
+      - name: Preparar notas da versão
+        id: notas
+        shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          arquivo="docs/releases/${REF_NAME}.md"
+          if [[ -f "$arquivo" ]]; then
+            {
+              echo "body<<FIM_DAS_NOTAS"
+              cat "$arquivo"
+              echo "FIM_DAS_NOTAS"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "body=Instaladores para Windows (.exe), Linux (.AppImage, .deb, .rpm) e macOS (.dmg, experimental). Notas desta versão ainda não foram escritas." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Empacotar e publicar
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: desktop
+          args: ${{ matrix.args }}
+          tagName: ${{ github.ref_name }}
+          releaseName: Bimline ${{ github.ref_name }}
+          releaseBody: ${{ steps.notas.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: false
+
+      # O site (repo `hestia-web`) publica o /app copiando exatamente estes assets: o HTML carrega a
+      # meta `hestia-version` (carimbada no build) e os workers/wasm ficam ao lado dele, com os nomes
+      # que o próprio bundle referencia. Nomes sem versão no asset: o pacote é por release.
+      # Roda só no job do Windows: os arquivos são idênticos nos dois runners e, com a matriz em
+      # fila, publicar de novo pelo Linux seria trabalho repetido (mas inofensivo, com --clobber).
+      - name: Publicar app web no Release
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for padrao in resolveWorker avisosWorker ifcWorker; do
+            compgen -G "apps/web/dist/${padrao}-*.js" > /dev/null || {
+              echo "::error::worker ${padrao} ausente em apps/web/dist"
+              exit 1
+            }
+          done
+          [[ -f apps/web/dist/geom_wasm.wasm ]] || {
+            echo "::error::geom_wasm.wasm ausente em apps/web/dist"
+            exit 1
+          }
+
+          versao_no_html="$(grep -o 'name="hestia-version" content="[^"]*"' apps/web/dist/index.html | sed 's/.*content="//; s/"$//')"
+          if [[ "v${versao_no_html}" != "$TAG" ]]; then
+            echo "::error::meta hestia-version='${versao_no_html}' não bate com a tag '$TAG'"
+            exit 1
+          fi
+
+          shopt -s nullglob
+          arquivos=(apps/web/dist/index.html apps/web/dist/geom_wasm.wasm apps/web/dist/*Worker-*.js)
+          gh release upload "$TAG" "${arquivos[@]}" --clobber
+          echo "app web publicado em $TAG: ${arquivos[*]}"

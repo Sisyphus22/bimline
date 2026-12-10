@@ -1,0 +1,298 @@
+import { diagnosticoDeGeometria, type PecaResolvida } from '@hestia/engine';
+import {
+  cortesDaFachada,
+  gradeDaCaixaria,
+  resolverVaosCaixaria,
+  retanguloDaParteMm,
+  type Familia,
+} from '@hestia/model';
+import { VisualizadorFamilia, type AlvoSelecao3D } from '@hestia/render';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useT, type Dict } from '../../editor/i18n.ts';
+import { Familia3DControles } from './Familia3DControles.tsx';
+import { Familia3DCota } from './Familia3DCota.tsx';
+import { indiceDaPeca, limitesDaFamilia, limitarPosicao, type Vista3D } from './familia3d.ts';
+import { tratarCliqueFace3D, tratarCliqueVao3D, tratarSonda3D } from './familia3dSonda.ts';
+import { indicesDoGrupo } from './familiaAninhadoSel.ts';
+import { dadosAuxiliarLuz, luzDaFamilia } from './familiaLuz.ts';
+import { useMateriaisFamilia } from './familiaMateriais3d.ts';
+import { useFamilia, type Corte, type DetalheFamilia } from './familiaStore.ts';
+import { temFrentesNaFamilia } from './frente3dTipo.ts';
+import { avisoDaMarcacao } from './frenteMarcas.ts';
+import { medidasParaGrade } from './frentesTela.ts';
+import { chaveDoModo3d } from './modo3dRotulo.ts';
+import { useFachadaGesto } from './useFachadaGesto.ts';
+import { useGizmoAninhado } from './useGizmoAninhado.ts';
+import { usePecaArrasto } from './usePecaArrasto.ts';
+import './familia3d.css';
+import './familiaCaixaria.css';
+
+/*
+ * Vista 3D real da família: envolve o `VisualizadorFamilia` de `@hestia/render` (three.js) e repassa mudanças de peças,
+ * materiais (E9), luz, fachada e alças de redimensionamento. Cliques e sondas vivem em `familia3dSonda.ts`.
+ */
+
+export interface Familia3DProps {
+  familia: Familia;
+  env: Record<string, unknown>;
+  pecas: readonly PecaResolvida[];
+  sel: string | null;
+  onSel: (id: string | null) => void;
+  explodir: number;
+  opacidade: number;
+  corte: Corte;
+  portas: boolean;
+  detalhe: DetalheFamilia;
+}
+
+export function Familia3D({
+  familia,
+  env,
+  pecas,
+  sel,
+  onSel,
+  explodir,
+  opacidade,
+  corte,
+  portas,
+  detalhe,
+}: Familia3DProps): ReactElement {
+  const { t } = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const visualizadorRef = useRef<VisualizadorFamilia | null>(null);
+  const pecasRef = useRef(pecas);
+  const envRef = useRef(env);
+  const onSelRef = useRef(onSel);
+  const [indisponivel, setIndisponivel] = useState(false);
+
+  const materiais = useMateriaisFamilia();
+  const modo3d = useFamilia((s) => s.modo3d);
+  const alvoPorta = useFamilia((s) => s.alvoPorta);
+  const vaoSel = useFamilia((s) => s.vaoSel);
+  const hoverVao = useFamilia((s) => s.hoverVao);
+  const aninhadosSel = useFamilia((s) => s.aninhadosSel);
+  const vaosMarcados = useFamilia((s) => s.vaosMarcados);
+  const temFrentes = useFamilia((s) => temFrentesNaFamilia(s.historico.atual));
+  const alvoSelecao = useFamilia((s) => s.alvoSelecao);
+  const parteSel = useFamilia((s) => s.parteSel);
+
+  const limites = useMemo(() => limitesDaFamilia(pecas), [pecas]);
+  const indiceSel = useMemo(() => indiceDaPeca(pecas, sel), [pecas, sel]);
+  const corteEfetivo = useMemo(
+    () => ({ ...corte, posicao: limitarPosicao(corte.posicao, limites[corte.eixo]) }),
+    [corte, limites],
+  );
+  const vaos = useMemo(() => (familia.caixaria ? resolverVaosCaixaria(familia, env) : []), [familia, env]);
+  const espessuraPadrao = useMemo(() => {
+    const bruto = env['esp'];
+    return typeof bruto === 'number' && Number.isFinite(bruto) && bruto > 0 ? bruto : 18;
+  }, [env]);
+  const auxiliarLuz = useMemo(() => {
+    const comprimento = (['x', 'y', 'z'] as const).reduce((soma, eixo) => {
+      const faixa = limites[eixo];
+      return faixa === null ? soma : soma + (faixa.max - faixa.min) ** 2;
+    }, 0);
+    const alcancePadrao = Math.max(0.6, Math.sqrt(comprimento) * 0.8);
+    return dadosAuxiliarLuz(luzDaFamilia(familia), env, alcancePadrao);
+  }, [familia, env, limites]);
+  const gradeFrentes = useMemo(() => {
+    const cx = familia.caixaria;
+    if (cx === undefined) return null;
+    const medidas = medidasParaGrade(env, familia.parametros ?? []);
+    return gradeDaCaixaria(cx, medidas.L, medidas.A, medidas.P, medidas.esp);
+  }, [familia, env]);
+  const avisoMarcas = useMemo(
+    () => (gradeFrentes === null ? null : avisoDaMarcacao(vaosMarcados, vaos, gradeFrentes)),
+    [vaosMarcados, vaos, gradeFrentes],
+  );
+
+  useEffect(() => { pecasRef.current = pecas; }, [pecas]);
+  useEffect(() => { envRef.current = env; }, [env]);
+  useEffect(() => { onSelRef.current = onSel; }, [onSel]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (canvas === null || container === null) return;
+    let visualizador: VisualizadorFamilia;
+    try {
+      visualizador = new VisualizadorFamilia(canvas, { materiais: {} });
+    } catch {
+      setIndisponivel(true);
+      return;
+    }
+    visualizadorRef.current = visualizador;
+    const cancelarSelecao = visualizador.aoSondar((sonda) => {
+      tratarSonda3D(sonda, pecasRef.current, envRef.current, (id) => onSelRef.current(id), tRef.current);
+    });
+    const cancelarHoverVao = visualizador.aoPassarVao((hover) => {
+      useFamilia.getState().set({ hoverVao: hover });
+    });
+    const cancelarCliqueVao = visualizador.aoClicarVao((clique) => tratarCliqueVao3D(clique, envRef.current));
+    const cancelarCliqueFace = visualizador.aoClicarFaceExterna(tratarCliqueFace3D);
+    const observador = new ResizeObserver((entradas) => {
+      const entrada = entradas[0];
+      if (entrada === undefined) return;
+      visualizador.redimensionar(entrada.contentRect.width, entrada.contentRect.height);
+    });
+    observador.observe(container);
+    return () => {
+      cancelarSelecao();
+      cancelarHoverVao();
+      cancelarCliqueVao();
+      cancelarCliqueFace();
+      observador.disconnect();
+      visualizador.destruir();
+      visualizadorRef.current = null;
+      useFamilia.getState().set({ hoverVao: null });
+    };
+  }, []);
+
+  useEffect(() => { visualizadorRef.current?.definirMateriais(materiais.cores); }, [materiais]);
+  useEffect(() => { visualizadorRef.current?.definirPecas(pecas); }, [pecas]);
+  useEffect(() => { visualizadorRef.current?.definirVaos(vaos); }, [vaos]);
+  useEffect(() => { visualizadorRef.current?.definirAuxiliarLuz(auxiliarLuz); }, [auxiliarLuz]);
+  useEffect(() => { visualizadorRef.current?.definirModoInteracao(modo3d, espessuraPadrao); }, [modo3d, espessuraPadrao]);
+  useEffect(() => { visualizadorRef.current?.definirGradeFrentes(gradeFrentes); }, [gradeFrentes]);
+  useEffect(() => { visualizadorRef.current?.definirVaosMarcados(vaosMarcados); }, [vaosMarcados]);
+  useEffect(() => { visualizadorRef.current?.definirAlvoSelecao(alvoSelecao); }, [alvoSelecao]);
+
+  useEffect(() => {
+    const cx = familia.caixaria;
+    if (cx === undefined || gradeFrentes === null) {
+      visualizadorRef.current?.definirGradeFachada(null);
+      return;
+    }
+    const medidas = medidasParaGrade(env, familia.parametros ?? []);
+    const cortes = cortesDaFachada(cx, medidas);
+    visualizadorRef.current?.definirGradeFachada({
+      xs: gradeFrentes.xs,
+      zs: gradeFrentes.zs,
+      cortesX: cortes.filter((c) => c.eixo === 'x').map((c) => c.posMm),
+      cortesZ: cortes.filter((c) => c.eixo === 'z').map((c) => c.posMm),
+    });
+  }, [familia, env, gradeFrentes]);
+
+  useEffect(() => {
+    const cx = familia.caixaria;
+    if (cx === undefined || parteSel === null) {
+      visualizadorRef.current?.definirParteFachadaSelecionada(null);
+      return;
+    }
+    const celula = /^area-c(\d+)-r(\d+)$/.exec(parteSel);
+    const area = cx.frentes?.frentes.find((f) => f.id === parteSel)?.area
+      ?? (celula === null ? null : { id: parteSel, c0: Number(celula[1]), c1: Number(celula[1]), r0: Number(celula[2]), r1: Number(celula[2]) });
+    const ret = area === null ? null : retanguloDaParteMm(cx, area, medidasParaGrade(env, familia.parametros ?? []));
+    visualizadorRef.current?.definirParteFachadaSelecionada(ret);
+  }, [familia, env, parteSel]);
+
+  useEffect(() => {
+    if (modo3d === 'frente') return;
+    if (useFamilia.getState().vaosMarcados.length > 0) useFamilia.getState().limparMarcados();
+  }, [modo3d]);
+
+  useEffect(() => {
+    visualizadorRef.current?.definirAlvoPorta(temFrentes ? 'vao' : alvoPorta);
+  }, [alvoPorta, temFrentes]);
+
+  useEffect(() => { visualizadorRef.current?.selecionarVao(vaoSel); }, [vaoSel]);
+  useEffect(() => { visualizadorRef.current?.selecionar(indiceSel); }, [indiceSel, aninhadosSel]);
+
+  const indicesAlerta = useMemo(() => diagnosticoDeGeometria(pecas, env).indices, [pecas, env]);
+  useEffect(() => { visualizadorRef.current?.definirAlertaPecas(indicesAlerta); }, [indicesAlerta]);
+
+  useEffect(() => {
+    const indices = Array.from(new Set(aninhadosSel.flatMap((id) => indicesDoGrupo(pecas, id))));
+    visualizadorRef.current?.definirRealceGrupo(indices);
+  }, [pecas, aninhadosSel]);
+
+  useEffect(() => { visualizadorRef.current?.definirExplodir(explodir); }, [explodir]);
+  useEffect(() => { visualizadorRef.current?.definirOpacidade(opacidade); }, [opacidade]);
+  useEffect(() => { visualizadorRef.current?.definirDetalhe(detalhe, portas); }, [detalhe, portas]);
+  useEffect(() => { visualizadorRef.current?.definirCorte(corteEfetivo); }, [corteEfetivo]);
+
+  const arrastoGizmo = useGizmoAninhado(visualizadorRef, canvasRef, pecas, explodir);
+  const cotaPeca = usePecaArrasto(visualizadorRef, canvasRef, pecas, vaos, explodir);
+  const gesto = useFachadaGesto(visualizadorRef, canvasRef, familia, env);
+
+  const aoVista = (nome: Vista3D): void => {
+    visualizadorRef.current?.vista(nome);
+  };
+
+  return (
+    <div ref={containerRef} className="fam3d-root">
+      {indisponivel ? (
+        <p className="fam3d-aviso" role="alert">3D is not available in this browser (WebGL)</p>
+      ) : (
+        <>
+          <canvas ref={canvasRef} className="fam3d-canvas" aria-label="Family, 3D view" />
+          <Familia3DControles
+            aoVista={aoVista}
+            explodir={explodir}
+            aoExplodir={(valor) => useFamilia.getState().set({ explodir: valor })}
+            opacidade={opacidade}
+            aoOpacidade={(valor) => useFamilia.getState().set({ opacidade: valor })}
+            corte={corte}
+            aoCorte={(patch) => useFamilia.setState((s) => ({ corte: { ...s.corte, ...patch } }))}
+            limites={limites}
+          />
+          {arrastoGizmo !== null && (
+            <div className="fam3d-badge" role="status" aria-live="polite">
+              <span className="fam3d-badge-medida">{arrastoGizmo}</span>
+            </div>
+          )}
+          <Familia3DCota estado={cotaPeca} />
+          {gesto.texto !== null && (
+            <div className={`fam3d-badge fam3d-badge-cota${gesto.invalido ? ' fam3d-badge-aviso' : ''}`} role="status" aria-live="polite">
+              <span className="fam3d-badge-medida">{gesto.texto}</span>
+            </div>
+          )}
+          {modo3d === 'selecionar' && (
+            <div className="fam3d-alvo" role="group" aria-label={t('famf_sel_alvo')}>
+              <span>{t('famf_sel_alvo')}</span>
+              {(['peca', 'espaco', 'fachada'] as AlvoSelecao3D[]).map((a) => (
+                <button key={a} type="button" className={alvoSelecao === a ? 'on' : ''} aria-pressed={alvoSelecao === a}
+                  title={t(`famf_sel_alvo_${a}_dica` as keyof Dict)}
+                  onClick={() => useFamilia.getState().set({ alvoSelecao: a })}>{t(`famf_sel_alvo_${a}` as keyof Dict)}</button>
+              ))}
+            </div>
+          )}
+          {avisoMarcas !== null && (
+            <div className="fam3d-badge fam3d-badge-aviso" role="alert">
+              <span className="fam3d-badge-medida">{avisoMarcas}</span>
+            </div>
+          )}
+          {hoverVao !== null && (
+            <div className="fam3d-badge" role="status" aria-live="polite">
+              <span className="fam3d-badge-modo">{t(chaveDoModo3d(modo3d) ?? 'famf_rb_selecionar')}</span>
+              <span className="fam3d-badge-medida">
+                {Math.round(hoverVao.medidaInicioMm)} mm | {Math.round(hoverVao.medidaFimMm)} mm
+              </span>
+              {modo3d === 'porta' && !temFrentes && (
+                <button
+                  type="button"
+                  className="fam3d-badge-voltar"
+                  onClick={() => useFamilia.getState().set({ alvoPorta: alvoPorta === 'inteiro' ? 'vao' : 'inteiro' })}
+                >
+                  {alvoPorta === 'inteiro' ? `${t('famf_onde_porta')}: ${t('famf_movel_inteiro')}` : `${t('famf_onde_porta')}: ${t('famf_so_este_espaco')}`}
+                </button>
+              )}
+              {modo3d !== 'selecionar' && (
+                <button
+                  type="button"
+                  className="fam3d-badge-voltar"
+                  onClick={() => useFamilia.getState().set({ modo3d: 'selecionar' })}
+                >
+                  {t('famf_rb_selecionar')}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

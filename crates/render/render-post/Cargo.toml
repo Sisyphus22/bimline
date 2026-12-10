@@ -1,0 +1,21 @@
+[package]
+name = "render-post"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Pós-processamento do renderizador Hestia: exposição, tonemap, bloom, grade e encode de imagem."
+
+# Sem feature de plataforma: o encode é o mesmo; só o destino da escrita muda (ARQUITETURA-RUST §2.5).
+[dependencies]
+render-core = { path = "../render-core" }
+render-raster = { path = "../render-raster", default-features = false }
+# Mesmo `wgpu` do raster (o tonemap é um passe de tela cheia).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "gles", "webgpu", "wgsl"] }
+bytemuck = { version = "1", features = ["derive"] }
+# PNG 8-bit sRGB do still/preview (ARQUITETURA-RUST §3.9).
+png = "0.17"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Carregamento dinâmico opcional do Intel OIDN em tempo de execução (G-ia-denoise).
+libloading = "0.8"

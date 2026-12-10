@@ -1,0 +1,875 @@
+//! Upload de malha para a GPU. A malha é cacheada por `mesh.hash` + transform; o **material** não
+//! entra no vértice (F2.2, `DV-56`): cada grupo de índices vira um [`MaterialDraw`] com o índice do
+//! material numa tabela por cena ([`SceneUpload::materials`]), montada a cada upload. Trocar a cor
+//! de um material só muda essa tabela, não a malha.
+//!
+//! Malhas `binary` só sobem quando o estado já remontou os arrays (`CONTRATO-CENA §3.3`); sem arrays,
+//! a entidade é pulada e contada — nunca se inventa geometria.
+//!
+//! As texturas entram por [`MeshUploader::register_image`] (bytes já decodificados); um slot cuja
+//! textura não foi registrada cai para o fator do material, como no preview (`CONTRATO-CENA §3.5`).
+//! Cor e emissivo sRGB são amostrados como `Rgba8UnormSrgb`; normal, roughness, metalness e AO, como
+//! dado linear (`material.rs`). Texturas lineares do mesmo id (ORM) sobem uma única vez (W20d).
+//!
+//! A chave do cache de tabela de materiais inclui a **assinatura do material efetivo** (cor, gloss,
+//! opacidade, metalness, alpha, double-sided, normal scale, texturas e mapeamento): editar qualquer
+//! um desses campos com o mesmo id muda a entrada e nunca reutiliza um valor velho (A1/F1.10).
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use bytemuck::{Pod, Zeroable};
+use render_core::scene::{MeshGroup, SceneEntity, SceneMaterial, SceneSnapshot, TextureSlot, UvSource};
+use render_core::{Mat4, Vec3};
+
+use crate::gpu::GpuContext;
+use crate::material::{create_gpu_texture, is_transparent_material, ByteLru, GpuTexture, MaterialEntry, MaterialGpu, MaterialUploadConfig};
+use crate::params::{TEXTURE_CPU_BUDGET_BYTES, TEXTURE_GPU_BUDGET_BYTES};
+use crate::texture_cpu::{decode_png_rgba8, downscale_to_max_side, mip_chain, CpuImage, MipKind, TextureCache, TextureError};
+
+/// Vértice do GBuffer: posição, normal e UV, 32 bytes, `repr(C)`, sem padding.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
+pub struct Vertex {
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+    pub uv: [f32; 2],
+}
+
+/// Um draw de um grupo de índices com o seu material.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MaterialDraw {
+    pub first_index: u32,
+    pub index_count: u32,
+    /// Índice em [`SceneUpload::materials`] (vai no `first_instance` do draw).
+    pub material: u32,
+}
+
+impl Vertex {
+    /// Layout de vértice do pipeline de GBuffer (`shaders/gbuffer.wgsl`).
+    #[must_use]
+    pub const fn layout() -> wgpu::VertexBufferLayout<'static> {
+        const ATTRIBUTES: [wgpu::VertexAttribute; 3] = [
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x3,
+                offset: 0,
+                shader_location: 0,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x3,
+                offset: 12,
+                shader_location: 1,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x2,
+                offset: 24,
+                shader_location: 2,
+            },
+        ];
+        wgpu::VertexBufferLayout {
+            array_stride: std::mem::size_of::<Vertex>() as wgpu::BufferAddress,
+            step_mode: wgpu::VertexStepMode::Vertex,
+            attributes: &ATTRIBUTES,
+        }
+    }
+}
+
+/// Malha residente na GPU.
+pub struct GpuMesh {
+    pub vertex_buffer: wgpu::Buffer,
+    pub index_buffer: wgpu::Buffer,
+    pub index_count: u32,
+    /// AABB local (`min xyz`, `max xyz`).
+    pub bounds: [f32; 6],
+    pub bytes: u64,
+}
+
+/// Entidade pronta para o culling/draw. `draws` cobre os índices por grupo, cada um com o seu material.
+#[derive(Clone)]
+pub struct UploadedEntity {
+    pub id: String,
+    pub mesh: Arc<GpuMesh>,
+    pub bounds_world: [f32; 6],
+    pub draws: Vec<MaterialDraw>,
+}
+
+/// Resultado do upload de uma cena.
+pub struct SceneUpload {
+    pub entities: Vec<UploadedEntity>,
+    /// Entidades visíveis sem arrays inline (binárias não remontadas nesta chamada).
+    pub skipped_binary: usize,
+    /// Entidades visíveis sem malha.
+    pub skipped_meshless: usize,
+    /// Entidades reutilizadas diretamente do cache da GPU (evitou vértices/buffers duplicados).
+    pub cache_hits: usize,
+    /// Malhas efetivamente enviadas à GPU nesta chamada.
+    pub uploaded_meshes: usize,
+    /// Grupos de material `uvSource = mesh` desenhados em malha sem `uvs`: caíram no fator de cor (W9).
+    pub uv_fallback_groups: usize,
+    pub upload_bytes: u64,
+    /// Tabela de materiais da cena. O índice 0 é o neutro de fallback (entidade sem material).
+    pub materials: Vec<MaterialEntry>,
+}
+
+struct CachedMesh {
+    gpu: Arc<GpuMesh>,
+    has_uvs: bool,
+}
+
+/// Chave determinística de cache de malha na GPU (`mesh.hash` + matriz em mundo).
+#[must_use]
+pub fn mesh_cache_key(hash: &str, transform: &[f32; 16]) -> String {
+    format!("{hash}:{transform:?}")
+}
+
+/// Cache de malhas por `hash + transform`, texturas decodificadas e texturas da GPU com LRU.
+pub struct MeshUploader {
+    cache: HashMap<String, CachedMesh>,
+    bytes: u64,
+    /// Bytes decodificados das texturas registradas (fonte; não é evictada).
+    images: HashMap<String, Arc<CpuImage>>,
+    /// Cadeias de mips por `id#slot` (LRU por bytes, `TEXTURE_CPU_BUDGET_BYTES`).
+    chains: TextureCache,
+    /// Texturas da GPU por `id#slot` (LRU por bytes, `TEXTURE_GPU_BUDGET_BYTES`).
+    gpu_textures: ByteLru<Arc<GpuTexture>>,
+    /// Último teto de resolução aplicado às texturas; mudar força reupload na nova escala.
+    last_texture_max_side: u32,
+}
+
+impl Default for MeshUploader {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl MeshUploader {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::with_budgets(TEXTURE_CPU_BUDGET_BYTES, TEXTURE_GPU_BUDGET_BYTES)
+    }
+
+    /// Como [`Self::new`], com orçamentos próprios para as cadeias de mips (CPU) e as texturas da GPU.
+    /// Os valores de produção vêm de `params.rs`; o teste de evicção usa orçamentos pequenos.
+    #[must_use]
+    pub fn with_budgets(cpu_bytes: u64, gpu_bytes: u64) -> Self {
+        Self {
+            cache: HashMap::new(),
+            bytes: 0,
+            images: HashMap::new(),
+            chains: TextureCache::new(cpu_bytes),
+            gpu_textures: ByteLru::new(gpu_bytes),
+            last_texture_max_side: u32::MAX,
+        }
+    }
+
+    /// Bytes de vértice/índice residentes.
+    #[must_use]
+    pub fn resident_bytes(&self) -> u64 {
+        self.bytes
+    }
+
+    /// Bytes de textura residentes na GPU (LRU).
+    #[must_use]
+    pub fn texture_resident_bytes(&self) -> u64 {
+        self.gpu_textures.bytes()
+    }
+
+    /// Número de malhas residentes.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.cache.len()
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.cache.is_empty()
+    }
+
+    /// Registra os pixels de uma textura (`id` do contrato). Substitui um registro anterior do mesmo id
+    /// e descarta as cadeias e texturas da GPU que ficaram velhas.
+    pub fn register_image(&mut self, id: &str, image: CpuImage) {
+        self.images.insert(id.to_owned(), Arc::new(image));
+        self.drop_derived(id);
+    }
+
+    /// Tira a textura `id` do registro (arquivo removido ou inválido): o material que a referencia
+    /// volta a usar o fator. Devolve `true` se o id estava registrado.
+    pub fn unregister_image(&mut self, id: &str) -> bool {
+        let existed = self.images.remove(id).is_some();
+        self.drop_derived(id);
+        existed
+    }
+
+    /// Descarta as cadeias de mips e as texturas da GPU derivadas de `id`.
+    ///
+    /// A chave é o **tipo de mip** (`srgb`, `normal`, `linear`), não o slot: uma textura ORM
+    /// referenciada por roughness/metalness/ao sobe uma única vez e cada slot lê o seu canal (W20d).
+    fn drop_derived(&mut self, id: &str) {
+        for kind in ["srgb", "normal", "linear"] {
+            let key = format!("{id}#{kind}");
+            self.chains.remove(&key);
+            self.gpu_textures.remove(&key);
+        }
+    }
+
+    /// Decodifica um PNG de 8 bits e registra a textura (`TextureError` se o PNG não for suportado).
+    pub fn register_png(&mut self, id: &str, bytes: &[u8]) -> Result<(), TextureError> {
+        let image = decode_png_rgba8(bytes)?;
+        self.register_image(id, image);
+        Ok(())
+    }
+
+    /// Sobe a textura `id` para o slot dado (cadeia de mips e GPU, com cache). `None` se não foi registrada.
+    fn texture_for(&mut self, gpu: &GpuContext, id: &str, slot: TextureSlot) -> Option<Arc<GpuTexture>> {
+        let kind = match slot {
+            TextureSlot::Color | TextureSlot::Emissive => MipKind::SrgbColor,
+            TextureSlot::Normal => MipKind::Normal,
+            TextureSlot::Roughness | TextureSlot::Metalness | TextureSlot::Ao | TextureSlot::Height => MipKind::LinearData,
+            TextureSlot::Unsupported => return None,
+        };
+        // Chave pelo tipo de mip: ORM (roughness/metalness/ao) e cor/emissivo compartilham o upload.
+        let kind_key = match kind {
+            MipKind::SrgbColor => "srgb",
+            MipKind::Normal => "normal",
+            MipKind::LinearData => "linear",
+        };
+        let key = format!("{id}#{kind_key}");
+        if let Some(texture) = self.gpu_textures.get(&key) {
+            return Some(texture);
+        }
+        let image = self.images.get(id)?.clone();
+        let chain = match self.chains.get(&key) {
+            Some(chain) => chain,
+            None => {
+                let capped = downscale_to_max_side(&image, self.last_texture_max_side, kind);
+                let built = Arc::new(mip_chain(&capped, kind));
+                // Chain maior que o orçamento inteiro: usada sem cache.
+                self.chains.insert(&key, Arc::clone(&built));
+                built
+            }
+        };
+        let texture = Arc::new(create_gpu_texture(gpu, &key, &chain, kind == MipKind::SrgbColor));
+        self.gpu_textures.insert(&key, Arc::clone(&texture), texture.bytes);
+        Some(texture)
+    }
+
+    /// Monta a entrada de material (com texturas resolvidas) de um material do contrato.
+    ///
+    /// `extents` = extensões de mundo da malha (W74, orientam o veio da projeção planar). O modo da
+    /// coordenada de textura continua vindo do material (`uvSource`: `world` planar em metros, `mesh`
+    /// usa os `uvs` da malha; `CONTRATO-CENA §2.4`).
+    fn material_entry(&mut self, gpu: &GpuContext, material: &SceneMaterial, config: MaterialUploadConfig, extents: [f32; 4]) -> MaterialEntry {
+        let slot_texture = |slot: TextureSlot| {
+            material
+                .textures
+                .iter()
+                .find(|reference| reference.slot == slot)
+                .map(|reference| reference.texture_id.clone())
+        };
+        let color = slot_texture(TextureSlot::Color).and_then(|id| self.texture_for(gpu, &id, TextureSlot::Color));
+        let normal = slot_texture(TextureSlot::Normal).and_then(|id| self.texture_for(gpu, &id, TextureSlot::Normal));
+        let rough = slot_texture(TextureSlot::Roughness).and_then(|id| self.texture_for(gpu, &id, TextureSlot::Roughness));
+        // W20d: cada slot avançado usa o mesmo cache de `roughness`; sem a textura registrada, o shader
+        // cai no fator (metalness), em 1,0 (AO) ou em zero (emissivo) — `with_textures` desliga o bit.
+        let metal = slot_texture(TextureSlot::Metalness).and_then(|id| self.texture_for(gpu, &id, TextureSlot::Metalness));
+        let ao = slot_texture(TextureSlot::Ao).and_then(|id| self.texture_for(gpu, &id, TextureSlot::Ao));
+        let emissive = slot_texture(TextureSlot::Emissive).and_then(|id| self.texture_for(gpu, &id, TextureSlot::Emissive));
+        let mut gpu_material = MaterialGpu::from_material_with_config(material, config);
+        gpu_material.extents = extents;
+        MaterialEntry::plain(gpu_material, material.double_sided)
+            .with_transparent(is_transparent_material(material.alpha_mode, material.opacity))
+            .with_textures(color, normal, rough, metal, ao, emissive)
+    }
+
+    /// Sobe as malhas visíveis da cena e devolve as entidades com AABB de mundo.
+    pub fn upload_scene(&mut self, gpu: &mut GpuContext, scene: &SceneSnapshot) -> SceneUpload {
+        self.upload_scene_with(gpu, scene, &[], &[])
+    }
+
+    /// Como [`Self::upload_scene`], mais entidades e materiais **extras** que não pertencem à cena
+    /// (o chão sintético da F2.8). Não são copiados para a cena: o chamador os mantém.
+    pub fn upload_scene_with(
+        &mut self,
+        gpu: &mut GpuContext,
+        scene: &SceneSnapshot,
+        extra_entities: &[SceneEntity],
+        extra_materials: &[SceneMaterial],
+    ) -> SceneUpload {
+        self.upload_scene_with_config(gpu, scene, extra_entities, extra_materials, MaterialUploadConfig::default())
+    }
+
+    /// Upload com configuração global de texturas (teto de resolução, relevo e anti-repetição).
+    pub fn upload_scene_with_config(
+        &mut self,
+        gpu: &mut GpuContext,
+        scene: &SceneSnapshot,
+        extra_entities: &[SceneEntity],
+        extra_materials: &[SceneMaterial],
+        config: MaterialUploadConfig,
+    ) -> SceneUpload {
+        if config.texture_max_side != self.last_texture_max_side {
+            self.chains.clear();
+            self.gpu_textures.clear();
+            self.last_texture_max_side = config.texture_max_side;
+        }
+        let mut entities = Vec::new();
+        let mut skipped_binary = 0;
+        let mut skipped_meshless = 0;
+        let mut cache_hits = 0;
+        let mut uploaded_meshes = 0;
+        let mut uv_fallback_groups = 0;
+        let mut upload_bytes = 0;
+        let mut active_keys: HashSet<String> = HashSet::new();
+        // Tabela de materiais: a ordem é a da primeira aparição (determinística). Índice 0 = neutro.
+        let mut materials = vec![MaterialEntry::plain(MaterialGpu::neutral(), false)];
+        let mut material_index: HashMap<u64, u32> = HashMap::new();
+
+        for entity in scene.entities.iter().chain(extra_entities) {
+            if !entity.visible {
+                continue;
+            }
+            let Some(mesh) = entity.mesh.as_ref() else {
+                skipped_meshless += 1;
+                continue;
+            };
+            let key = mesh_cache_key(&mesh.hash, &entity.transform.0);
+            let (gpu_mesh, mesh_has_uvs) = if let Some(cached) = self.cache.get(&key) {
+                cache_hits += 1;
+                active_keys.insert(key);
+                (Arc::clone(&cached.gpu), cached.has_uvs)
+            } else {
+                if mesh.positions.is_empty() || mesh.indices.is_empty() {
+                    skipped_binary += 1;
+                    continue;
+                }
+                let (created, bytes) = upload_mesh(gpu, mesh, entity.transform);
+                let created = Arc::new(created);
+                let has_uvs = mesh.uvs.len() >= (mesh.positions.len() / 3) * 2;
+                self.cache.insert(
+                    key.clone(),
+                    CachedMesh {
+                        gpu: Arc::clone(&created),
+                        has_uvs,
+                    },
+                );
+                active_keys.insert(key);
+                self.bytes += bytes;
+                upload_bytes += bytes;
+                uploaded_meshes += 1;
+                (created, has_uvs)
+            };
+            // W74: extensões de mundo da malha (uma por entidade) orientam o veio da projeção planar.
+            let extents = world_extents(gpu_mesh.bounds);
+
+            // Um draw por grupo com o material do grupo; sem grupos, um draw com o material da entidade.
+            let fallback = effective_material(scene, extra_materials, entity);
+            let index_total = gpu_mesh.index_count;
+            let mut ranges: Vec<(u32, u32, Option<&SceneMaterial>)> = Vec::new();
+            if mesh.groups.is_empty() {
+                ranges.push((0, index_total, fallback));
+            } else {
+                for group in &mesh.groups {
+                    let start = group.start.min(index_total);
+                    let count = group.count.min(index_total - start);
+                    if count == 0 {
+                        continue;
+                    }
+                    let material = group
+                        .material_id
+                        .as_deref()
+                        .and_then(|id| material_by_id(scene, extra_materials, id))
+                        .or(fallback);
+                    ranges.push((start, count, material));
+                }
+            }
+            let mut draws = Vec::with_capacity(ranges.len());
+            for (first_index, index_count, material) in ranges {
+                // `uvSource = mesh` sem UVs na malha: usa o fator de cor, sem textura (W9).
+                let uv_fallback = material.is_some_and(|m| m.uv_source == UvSource::Mesh && !m.textures.is_empty()) && !mesh_has_uvs;
+                if uv_fallback {
+                    uv_fallback_groups += 1;
+                }
+                let signature = material_signature(material, config, extents) ^ if uv_fallback { 0x9e37_79b9_7f4a_7c15 } else { 0 };
+                let index = if let Some(index) = material_index.get(&signature) {
+                    *index
+                } else {
+                    let entry = match material {
+                        Some(material) if uv_fallback => {
+                            let mut gpu_material = MaterialGpu::from_material_with_config(material, config);
+                            gpu_material.mapping[3] = 0.0;
+                            gpu_material.extents = extents;
+                            MaterialEntry::plain(gpu_material, material.double_sided)
+                                .with_transparent(is_transparent_material(material.alpha_mode, material.opacity))
+                        }
+                        Some(material) => self.material_entry(gpu, material, config, extents),
+                        None => MaterialEntry::plain(MaterialGpu::neutral(), false),
+                    };
+                    let index = materials.len() as u32;
+                    materials.push(entry);
+                    material_index.insert(signature, index);
+                    index
+                };
+                draws.push(MaterialDraw {
+                    first_index,
+                    index_count,
+                    material: index,
+                });
+            }
+            entities.push(UploadedEntity {
+                id: entity.id.clone(),
+                mesh: Arc::clone(&gpu_mesh),
+                bounds_world: gpu_mesh.bounds,
+                draws,
+            });
+        }
+
+        // Poda malhas que saíram da cena para liberar buffers na GPU em edições incrementais.
+        self.prune_unused_meshes(&active_keys);
+
+        SceneUpload {
+            entities,
+            skipped_binary,
+            skipped_meshless,
+            cache_hits,
+            uploaded_meshes,
+            uv_fallback_groups,
+            upload_bytes,
+            materials,
+        }
+    }
+
+    fn prune_unused_meshes(&mut self, active_keys: &HashSet<String>) {
+        if self.cache.len() == active_keys.len() {
+            return;
+        }
+        self.cache.retain(|key, _| active_keys.contains(key));
+        self.bytes = self.cache.values().map(|entry| entry.gpu.bytes).sum();
+    }
+}
+
+/// Normal plana (unitária) do triângulo `a, b, c` pelo enrolamento; degenerado cai em `+Z`.
+///
+/// É o substituto determinístico das malhas que chegam sem `normals` (blocos de alvenaria,
+/// cobertura e aberturas do exportador). Sem ele o vértice usava `+Z` e a face de baixo da
+/// cobertura era sombreada/amostrada como se olhasse para cima (DDGI lia o hemisfério errado).
+#[must_use]
+pub fn triangle_face_normal(a: [f32; 3], b: [f32; 3], c: [f32; 3]) -> [f32; 3] {
+    let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+    if len > 1e-12 {
+        [n[0] / len, n[1] / len, n[2] / len]
+    } else {
+        [0.0, 0.0, 1.0]
+    }
+}
+
+/// Expande uma malha **sem `normals`** em vértices por triângulo com a normal plana do triângulo.
+///
+/// A ordem dos vértices de cada triângulo é trocada quando o transform é espelhado (winding
+/// horário → anti-horário), como no caminho que usa as normais declaradas. Devolve `None` quando
+/// os índices não formam triângulos completos ou saem do intervalo de posições: aí o chamador
+/// mantém o caminho antigo (nunca inventa geometria).
+fn expanded_flat_mesh(mesh: &render_core::scene::SceneMesh, model: &Mat4) -> Option<(Vec<Vertex>, Vec<u32>)> {
+    let vertex_count = mesh.positions.len() / 3;
+    let tri_count = mesh.indices.len() / 3;
+    if tri_count == 0 || !mesh.indices.len().is_multiple_of(3) || mesh.indices.iter().any(|&i| i as usize >= vertex_count) {
+        return None;
+    }
+    let mirrored = model.determinant() < 0.0;
+    let order = if mirrored { [0_usize, 2, 1] } else { [0_usize, 1, 2] };
+    let mut vertices = Vec::with_capacity(tri_count * 3);
+    let mut indices = Vec::with_capacity(tri_count * 3);
+    for tri in mesh.indices.chunks_exact(3) {
+        let local: [[f32; 3]; 3] = std::array::from_fn(|c| {
+            let i = tri[c] as usize;
+            [mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2]]
+        });
+        let local_normal = triangle_face_normal(local[0], local[1], local[2]);
+        // Bake em mundo: posição afim e normal por `transform_vector` normalizado (mesmo contrato
+        // do caminho com normais declaradas; escala não uniforme não é corrigida na F1).
+        let world_normal = model
+            .transform_vector(Vec3::new(local_normal[0], local_normal[1], local_normal[2]))
+            .try_normalized()
+            .unwrap_or(Vec3::new(0.0, 0.0, 1.0));
+        for c in order {
+            let i = tri[c] as usize;
+            let uv = if mesh.uvs.len() >= (i + 1) * 2 {
+                [mesh.uvs[i * 2], mesh.uvs[i * 2 + 1]]
+            } else {
+                [0.0, 0.0]
+            };
+            let world = model.transform_point(Vec3::new(local[c][0], local[c][1], local[c][2]));
+            vertices.push(Vertex {
+                position: [world.x, world.y, world.z],
+                normal: [world_normal.x, world_normal.y, world_normal.z],
+                uv,
+            });
+            indices.push((vertices.len() - 1) as u32);
+        }
+    }
+    Some((vertices, indices))
+}
+
+fn upload_mesh(gpu: &GpuContext, mesh: &render_core::scene::SceneMesh, model: Mat4) -> (GpuMesh, u64) {
+    let vertex_count = mesh.positions.len() / 3;
+    // Malha sem `normals` (ou com a contagem incompleta): normais planas do enrolamento. É o caso
+    // dos blocos/cobertura exportados só com posições; o `+Z` fixo anterior deixava o teto com
+    // normal para cima (G-buffer, AO, DDGI e IBL liam o hemisfério errado).
+    let flat = (mesh.normals.len() < vertex_count * 3).then(|| expanded_flat_mesh(mesh, &model)).flatten();
+    let (vertices, indices) = match flat {
+        Some((vertices, indices)) => (vertices, indices),
+        None => {
+            let mut vertices = Vec::with_capacity(vertex_count);
+            for index in 0..vertex_count {
+                let local = [mesh.positions[index * 3], mesh.positions[index * 3 + 1], mesh.positions[index * 3 + 2]];
+                let local_normal = if mesh.normals.len() >= (index + 1) * 3 {
+                    [mesh.normals[index * 3], mesh.normals[index * 3 + 1], mesh.normals[index * 3 + 2]]
+                } else {
+                    [0.0, 0.0, 1.0]
+                };
+                let uv = if mesh.uvs.len() >= (index + 1) * 2 {
+                    [mesh.uvs[index * 2], mesh.uvs[index * 2 + 1]]
+                } else {
+                    [0.0, 0.0]
+                };
+                // Bake em mundo: posição afim e normal por `transform_vector` normalizado. Escala
+                // não-uniforme não é corrigida na F1 (declarado); o contrato usa transform rígido.
+                let world = model.transform_point(Vec3::new(local[0], local[1], local[2]));
+                let world_normal = model
+                    .transform_vector(Vec3::new(local_normal[0], local_normal[1], local_normal[2]))
+                    .try_normalized()
+                    .unwrap_or(Vec3::new(0.0, 0.0, 1.0));
+                vertices.push(Vertex {
+                    position: [world.x, world.y, world.z],
+                    normal: [world_normal.x, world_normal.y, world_normal.z],
+                    uv,
+                });
+            }
+            // Transform espelhada (determinante negativo, ex.: bloco espelhado): a ordem dos vértices vira
+            // horária vista de fora; troca dois índices por triângulo para o corte de faces continuar certo (W9).
+            let mirrored = model.determinant() < 0.0;
+            let flipped: Vec<u32>;
+            let indices: Vec<u32> = if mirrored {
+                flipped = mesh
+                    .indices
+                    .chunks_exact(3)
+                    .flat_map(|tri| [tri[0], tri[2], tri[1]])
+                    .chain(mesh.indices.chunks_exact(3).remainder().iter().copied())
+                    .collect();
+                flipped
+            } else {
+                mesh.indices.clone()
+            };
+            (vertices, indices)
+        }
+    };
+    let index_count = indices.len() as u32;
+    let vertex_bytes = bytemuck::cast_slice(&vertices);
+    let index_bytes = bytemuck::cast_slice(&indices);
+    let vertex_buffer = create_buffer(gpu, "hestia.vertices", vertex_bytes, wgpu::BufferUsages::VERTEX);
+    let index_buffer = create_buffer(gpu, "hestia.indices", index_bytes, wgpu::BufferUsages::INDEX);
+    let bytes = (vertex_bytes.len() + index_bytes.len()) as u64;
+
+    let bounds = {
+        let points: Vec<Vec3> = vertices.iter().map(|v| Vec3::new(v.position[0], v.position[1], v.position[2])).collect();
+        Mat4::bounds_of_points(&points).unwrap_or([0.0; 6])
+    };
+
+    (
+        GpuMesh {
+            vertex_buffer,
+            index_buffer,
+            index_count,
+            bounds,
+            bytes,
+        },
+        bytes,
+    )
+}
+
+fn create_buffer(gpu: &GpuContext, label: &str, bytes: &[u8], usage: wgpu::BufferUsages) -> wgpu::Buffer {
+    // `wgpu` exige tamanho > 0; malha vazia já foi recusada antes daqui.
+    let size = bytes.len().max(4) as wgpu::BufferAddress;
+    let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size,
+        usage: usage | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    gpu.queue.write_buffer(&buffer, 0, bytes);
+    buffer
+}
+
+/// Material efetivo da entidade: primeiro `materialId` válido, senão o primeiro grupo, senão
+/// `None` (o chamador usa o fallback neutro).
+fn effective_material<'a>(scene: &'a SceneSnapshot, extra: &'a [SceneMaterial], entity: &SceneEntity) -> Option<&'a SceneMaterial> {
+    let by_id = entity.material_ids.first().and_then(|id| material_by_id(scene, extra, id));
+    let group_id = entity.mesh.as_ref().and_then(first_group_material);
+    by_id.or_else(|| group_id.and_then(|id| material_by_id(scene, extra, id)))
+}
+
+fn first_group_material(mesh: &render_core::scene::SceneMesh) -> Option<&str> {
+    let group: Option<&MeshGroup> = mesh.groups.first();
+    group.and_then(|group| group.material_id.as_deref())
+}
+
+fn material_by_id<'a>(scene: &'a SceneSnapshot, extra: &'a [SceneMaterial], id: &str) -> Option<&'a SceneMaterial> {
+    scene.materials.iter().chain(extra).find(|material| material.id == id)
+}
+
+/// Extensões de mundo `(sx, sy, sz)` do AABB `[minx,miny,minz,maxx,maxy,maxz]` da malha.
+///
+/// A W74 usa-as para orientar o veio da projeção planar (o maior lado do painel vira U); a espessura
+/// é o eixo da normal e fica fora do par U/V. Sem malha/o AABB degenerado, zero (ordem histórica).
+#[must_use]
+pub fn world_extents(bounds: [f32; 6]) -> [f32; 4] {
+    [(bounds[3] - bounds[0]).abs(), (bounds[4] - bounds[1]).abs(), (bounds[5] - bounds[2]).abs(), 0.0]
+}
+
+/// Assinatura estável do material efetivo para a chave do cache (A1).
+///
+/// Inclui **todos** os campos que a entrada da tabela de materiais usa ou que mudariam o resultado visual:
+/// cor, gloss (→ roughness), opacidade, metalness, alpha, `double_sided`, normal scale, texturas,
+/// mapeamento e (W74) as extensões da malha que orientam o veio da projeção planar.
+fn material_signature(material: Option<&SceneMaterial>, config: MaterialUploadConfig, extents: [f32; 4]) -> u64 {
+    use std::hash::{Hash, Hasher};
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    config.normal_strength.to_bits().hash(&mut hasher);
+    config.global_anti_tiling.hash(&mut hasher);
+    config.emissive_scale.to_bits().hash(&mut hasher);
+    // Extensões só mudam o resultado na projeção planar com textura; nos demais casos (material sem
+    // textura ou UV da malha) a entrada é compartilhada como antes.
+    let extents_relevantes = material.is_some_and(|m| m.uv_source == UvSource::World && !m.textures.is_empty());
+    if extents_relevantes {
+        for value in extents {
+            value.to_bits().hash(&mut hasher);
+        }
+    }
+    match material {
+        None => 0_u8.hash(&mut hasher),
+        Some(material) => {
+            1_u8.hash(&mut hasher);
+            material.id.hash(&mut hasher);
+            material.color.hash(&mut hasher);
+            for value in [
+                material.gloss,
+                material.opacity,
+                material.metalness,
+                material.normal_scale,
+                material.texture_mapping.scale_meters,
+                material.texture_mapping.rotation_deg,
+                material.texture_mapping.offset_meters[0],
+                material.texture_mapping.offset_meters[1],
+            ] {
+                value.to_bits().hash(&mut hasher);
+            }
+            material.alpha_mode.as_str().hash(&mut hasher);
+            material.uv_source.as_str().hash(&mut hasher);
+            material.double_sided.hash(&mut hasher);
+            material.texture_mapping.repeat.hash(&mut hasher);
+            material.texture_mapping.variation.hash(&mut hasher);
+            for texture in &material.textures {
+                texture.slot.as_str().hash(&mut hasher);
+                texture.texture_id.hash(&mut hasher);
+            }
+            // 1.3: emissivo e limiar de mask entram no cache (mudança reconstrói o material).
+            if let Some(emissive) = &material.emissive {
+                emissive.color.hash(&mut hasher);
+                emissive.intensity.to_bits().hash(&mut hasher);
+            }
+            material.alpha_cutoff.map(f32::to_bits).hash(&mut hasher);
+            material.ior.map(f32::to_bits).hash(&mut hasher);
+        }
+    }
+    hasher.finish()
+}
+
+/// `#rrggbb` sRGB → RGB linear pela EOTF exata (DV-11), sem tabela e sem fatiar `str` por
+/// índice (B8: bytes multibyte nunca caem em fronteira UTF-8).
+#[must_use]
+pub fn srgb_hex_to_linear(hex: &str) -> [f32; 3] {
+    let bytes = hex.as_bytes();
+    if bytes.len() != 7 || bytes[0] != b'#' {
+        return [0.6, 0.6, 0.6];
+    }
+    let channel = |offset: usize| -> f32 {
+        // Nibble inválido mantém o fallback histórico (0x99/255), agora sem risco de panic.
+        let high = char::from(bytes[offset]).to_digit(16).unwrap_or(9);
+        let low = char::from(bytes[offset + 1]).to_digit(16).unwrap_or(9);
+        srgb_to_linear((high * 16 + low) as f32 / 255.0)
+    };
+    [channel(1), channel(3), channel(5)]
+}
+
+/// EOTF sRGB: `c <= 0,04045 → c/12,92`, senão `((c+0,055)/1,055)^2,4`.
+#[must_use]
+pub fn srgb_to_linear(value: f32) -> f32 {
+    if value <= 0.040_45 {
+        value / 12.92
+    } else {
+        ((value + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vertice_do_gbuffer_tem_32_bytes_sem_material() {
+        // Posição (12) + normal (12) + UV (8) = 32. O material vai por grupo (F2.2), não no vértice.
+        assert_eq!(std::mem::size_of::<Vertex>(), 32);
+        let layout = Vertex::layout();
+        assert_eq!(layout.array_stride, 32);
+        let offsets: Vec<u64> = layout.attributes.iter().map(|attribute| attribute.offset).collect();
+        assert_eq!(offsets, vec![0, 12, 24]);
+    }
+
+    #[test]
+    fn w74_extensoes_do_painel_saem_do_aabb_de_mundo() {
+        // AABB do painel 0,018 × 0,4 × 1,8 m: extensões literais (w reservado = 0).
+        let a = world_extents([0.0, 0.0, 0.0, 0.018, 0.4, 1.8]);
+        assert!((a[0] - 0.018).abs() < 1e-9 && (a[1] - 0.4).abs() < 1e-9 && (a[2] - 1.8).abs() < 1e-9);
+        assert_eq!(a[3], 0.0);
+        // AABB com origem deslocada usa a diferença (max − min), não a coordenada.
+        let b = world_extents([2.0, 1.0, -0.5, 2.018, 1.4, 1.3]);
+        assert!((b[0] - 0.018).abs() < 1e-6 && (b[1] - 0.4).abs() < 1e-6 && (b[2] - 1.8).abs() < 1e-6);
+        assert_eq!(b[3], 0.0);
+    }
+
+    #[test]
+    fn normal_plana_do_enrolamento_para_malhas_sem_normais() {
+        // Triângulo CCW no plano XY: +Z. Invertendo dois vértices: −Z (face de baixo).
+        assert_eq!(triangle_face_normal([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), [0.0, 0.0, 1.0]);
+        assert_eq!(triangle_face_normal([0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]), [0.0, 0.0, -1.0]);
+        // Degenerado não produz NaN: cai em +Z.
+        assert_eq!(triangle_face_normal([1.0, 2.0, 3.0], [1.0, 2.0, 3.0], [1.0, 2.0, 3.0]), [0.0, 0.0, 1.0]);
+
+        // Malha de cobertura vista por baixo (1 triângulo, sem normals): os 3 vértices recebem a
+        // normal da face (−Z), não o +Z fixo que fazia o DDGI ler o hemisfério de cima.
+        let mesh = render_core::scene::SceneMesh {
+            positions: vec![0.0, 0.0, 3.0, 0.0, 1.0, 3.0, 1.0, 0.0, 3.0],
+            indices: vec![0, 1, 2],
+            ..Default::default()
+        };
+        let (vertices, indices) = expanded_flat_mesh(&mesh, &Mat4::IDENTITY).expect("triângulo completo");
+        assert_eq!(indices, vec![0, 1, 2]);
+        assert_eq!(vertices.len(), 3);
+        for vertex in &vertices {
+            assert_eq!(vertex.normal, [0.0, 0.0, -1.0]);
+        }
+        // Índice fora do intervalo não inventa geometria: devolve None (o upload mantém o caminho antigo).
+        let broken = render_core::scene::SceneMesh {
+            indices: vec![0, 1, 9],
+            ..mesh
+        };
+        assert!(expanded_flat_mesh(&broken, &Mat4::IDENTITY).is_none());
+    }
+
+    #[test]
+    fn srgb_do_contrato_decodifica_para_linear() {
+        // CONTRATO-CENA §2.4 / REF-praca-v1: 0,25 linear = #898989 e 0,5 linear = #BCBCBC.
+        let quarter = srgb_hex_to_linear("#898989");
+        assert!((quarter[0] - 0.25).abs() < 0.005, "0,25 linear = {quarter:?}");
+        let half = srgb_hex_to_linear("#BCBCBC");
+        assert!((half[1] - 0.5).abs() < 0.005, "0,5 linear = {half:?}");
+        assert!((srgb_to_linear(0.0)).abs() < 1e-9);
+        assert!((srgb_to_linear(1.0) - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn hex_invalido_ou_multibyte_nao_entra_em_panic() {
+        // B8: `&hex[1..3]` panicaria em fronteira UTF-8; o parse por bytes nunca fatia `str`.
+        // `#éaéa` tem 7 bytes com multibyte em offsets alternados.
+        let parsed = srgb_hex_to_linear("#éaéa");
+        assert!(parsed.iter().all(|value| value.is_finite() && (0.0..=1.0).contains(value)), "{parsed:?}");
+        assert_eq!(srgb_hex_to_linear("#é"), [0.6, 0.6, 0.6]);
+        assert_eq!(srgb_hex_to_linear("sem hash"), [0.6, 0.6, 0.6]);
+        // ASCII inválido mantém o fallback neutro, sem panic.
+        assert_eq!(srgb_hex_to_linear("#zzzzzz"), srgb_hex_to_linear("#999999"));
+    }
+
+    #[test]
+    fn assinatura_do_material_inclui_cor_gloss_e_texturas() {
+        use render_core::scene::{MaterialTexture, TextureSlot};
+
+        let mut material = SceneMaterial::renderer_default();
+        material.id = "m_teste".to_owned();
+        material.color = "#BCBCBC".to_owned();
+        let cfg = MaterialUploadConfig::default();
+        // Extensões desconhecidas (ordem histórica) e sem UV de malha: o caso de antes da W74.
+        let ext = [0.0; 4];
+        let base = material_signature(Some(&material), cfg, ext);
+
+        let mut recolor = material.clone();
+        recolor.color = "#898989".to_owned();
+        assert_ne!(base, material_signature(Some(&recolor), cfg, ext), "mudar a cor deve mudar a chave");
+
+        let mut gloss = material.clone();
+        gloss.gloss = 0.9;
+        assert_ne!(base, material_signature(Some(&gloss), cfg, ext), "mudar o gloss deve mudar a chave");
+
+        let mut opacity = material.clone();
+        opacity.opacity = 0.5;
+        assert_ne!(base, material_signature(Some(&opacity), cfg, ext), "mudar a opacidade deve mudar a chave");
+
+        let mut textured = material.clone();
+        textured.textures.push(MaterialTexture {
+            slot: TextureSlot::Color,
+            texture_id: "tex_albedo".to_owned(),
+        });
+        assert_ne!(base, material_signature(Some(&textured), cfg, ext), "trocar textura deve mudar a chave");
+
+        let mut varied = material.clone();
+        varied.texture_mapping.variation = true;
+        assert_ne!(base, material_signature(Some(&varied), cfg, ext), "ligar variacao deve mudar a chave");
+
+        let cfg_anti = MaterialUploadConfig {
+            global_anti_tiling: true,
+            normal_strength: 1.5,
+            ..cfg
+        };
+        assert_ne!(base, material_signature(Some(&material), cfg_anti, ext), "config global deve mudar a chave");
+
+        // W74: numa projeção planar com textura as extensões entram na chave (entidades com painéis
+        // de tamanhos diferentes não compartilham a orientação do veio); sem textura, não.
+        assert_ne!(
+            base,
+            material_signature(Some(&textured), cfg, [1.8, 0.4, 0.018, 0.0]),
+            "extensões mudam a chave"
+        );
+        assert_eq!(
+            material_signature(Some(&material), cfg, ext),
+            material_signature(Some(&material), cfg, [1.8, 0.4, 0.018, 0.0]),
+            "sem textura as extensões não mudam o resultado"
+        );
+
+        let cfg_emissive = MaterialUploadConfig { emissive_scale: 2.0, ..cfg };
+        assert_ne!(
+            base,
+            material_signature(Some(&material), cfg_emissive, ext),
+            "mudar emissive_scale deve mudar a chave"
+        );
+
+        // Sem mudança de campo, a assinatura é estável (cache continua valendo).
+        assert_eq!(base, material_signature(Some(&material.clone()), cfg, ext));
+        assert_ne!(base, material_signature(None, cfg, ext));
+    }
+
+    #[test]
+    fn chave_cache_malha_depende_do_hash_e_transform() {
+        let m_id = Mat4::IDENTITY.0;
+        let mut m_move = Mat4::IDENTITY.0;
+        m_move[12] = 2.5;
+        let k1 = mesh_cache_key("blake3:abc", &m_id);
+        let k2 = mesh_cache_key("blake3:abc", &m_id);
+        let k3 = mesh_cache_key("blake3:def", &m_id);
+        let k4 = mesh_cache_key("blake3:abc", &m_move);
+        assert_eq!(k1, k2);
+        assert_ne!(k1, k3);
+        assert_ne!(k1, k4);
+    }
+}

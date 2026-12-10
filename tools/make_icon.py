@@ -1,4 +1,4 @@
-"""Draws Bimline's original app icon: a blue rounded square (#2878B0 -> #5AA9E0, top to bottom),
+"""Draws Bimline's original app icon: a teal rounded square (#0F5E59 -> #2A9D8F, top to bottom),
 a bold white "B", and a thin white plan motif (an L-shaped wall with a door swing).
 
 Writes desktop/build/icon.png (1024 px) and icon.ico (16-256 px), plus bimline.ico and
@@ -10,9 +10,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 SIZE = 1024
-TOP = (0x28, 0x78, 0xB0)
-BOTTOM = (0x5A, 0xA9, 0xE0)
-OUT = Path(__file__).resolve().parent.parent / "desktop" / "build"
+TOP = (0x0F, 0x5E, 0x59)
+BOTTOM = (0x2A, 0x9D, 0x8F)
+OUT = Path(__file__).resolve().parent.parent / "desktop" / "icon-source"
 FONTS = ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf",
          "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
@@ -40,7 +40,7 @@ def draw(scale=4):
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     img.paste(grad, (0, 0), mask)
 
-    layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))  # drawn apart, then blended over the blue
+    layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))  # drawn apart, then blended over the teal
     d = ImageDraw.Draw(layer)
     white = (255, 255, 255, 255)
     soft = (255, 255, 255, 150)

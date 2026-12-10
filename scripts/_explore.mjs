@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const out = process.argv[2] || '/home/claude/shots';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+const errs=[]; p.on('console', m => { if (m.type()==='error') errs.push(m.text().slice(0,200)); });
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(4000);
+await p.getByText('New project').click(); await p.waitForTimeout(2500);
+await p.screenshot({ path: out+'/new1.png' });
+const btns = await p.locator('button').allInnerTexts(); console.log(btns.slice(0,40).join(' | '));
+await b.close(); console.log(errs.slice(0,5));

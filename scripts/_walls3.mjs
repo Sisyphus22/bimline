@@ -1,0 +1,27 @@
+import { chromium } from 'playwright-core';
+const out='/home/claude/shots';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+const errs=[]; p.on('pageerror', e=>errs.push(String(e).slice(0,200)));
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(4000);
+await p.getByText('New project').click(); await p.waitForTimeout(3000);
+const btn=(n)=>p.getByRole('button', { name: n, exact: true }).first();
+const status=async()=> (await p.locator('.statusbar, footer').first().innerText().catch(()=> '?')).split('\n')[0];
+await btn('Wall').click(); await p.waitForTimeout(500);
+const pts=[[650,350],[1150,350],[1150,700],[650,700],[650,350]];
+for (const [x,y] of pts) { await p.mouse.move(x-5,y-5); await p.mouse.move(x,y,{steps:3}); await p.waitForTimeout(150); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(300); }
+console.log('after walls:', await status());
+await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+await btn('Door').click().catch(()=>{}); await p.waitForTimeout(400); console.log('door:', await status());
+await p.mouse.move(890,352,{steps:3}); await p.waitForTimeout(300); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(500);
+await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+await btn('Window').click().catch(()=>{}); await p.waitForTimeout(400);
+await p.mouse.move(1152,520,{steps:3}); await p.waitForTimeout(300); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(500);
+await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+await p.screenshot({ path: out+'/w_plan.png' });
+await p.screenshot({ path: out+'/w_corner.png', clip:{x:600,y:300,width:200,height:150} });
+await p.getByRole('button',{name:'View',exact:true}).first().click(); await p.waitForTimeout(300);
+await btn('3D View').click().catch(e=>console.log('3d fail',String(e).slice(0,100))); await p.waitForTimeout(6000);
+await p.screenshot({ path: out+'/w_3d.png' });
+console.log('errors', errs);
+await b.close();

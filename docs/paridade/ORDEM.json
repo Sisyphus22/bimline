@@ -1,0 +1,66 @@
+{
+  "regra": "Um elemento só abre o próximo quando pelo menos `limiar` dos itens do seu checklist estiver resolvido (feito ou fora de escopo justificado) e todos os itens (bloqueante) estiverem feitos.",
+  "limiar": 0.95,
+  "elementos": [
+    {
+      "id": "paredes",
+      "arquivo": "paredes.md",
+      "status": "concluido"
+    },
+    {
+      "id": "pisos",
+      "arquivo": "pisos.md",
+      "status": "concluido"
+    },
+    {
+      "id": "lajes",
+      "arquivo": "lajes.md",
+      "status": "concluido"
+    },
+    {
+      "id": "telhados",
+      "arquivo": "telhados.md",
+      "status": "concluido"
+    },
+    {
+      "id": "escadas",
+      "arquivo": "escadas.md",
+      "status": "concluido"
+    },
+    {
+      "id": "aberturas",
+      "arquivo": "aberturas.md",
+      "status": "concluido"
+    },
+    {
+      "id": "ambientes",
+      "arquivo": "ambientes.md",
+      "status": "concluido"
+    },
+    {
+      "id": "forros",
+      "arquivo": "forros.md",
+      "status": "concluido"
+    },
+    {
+      "id": "pranchas",
+      "arquivo": "pranchas.md",
+      "status": "concluido"
+    },
+    {
+      "id": "massas",
+      "arquivo": "massas.md",
+      "status": "concluido"
+    },
+    {
+      "id": "terrenos",
+      "arquivo": "terrenos.md",
+      "status": "concluido"
+    },
+    {
+      "id": "lotes",
+      "arquivo": "lotes.md",
+      "status": "em-curso"
+    }
+  ]
+}
