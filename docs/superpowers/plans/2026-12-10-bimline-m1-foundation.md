@@ -9,12 +9,18 @@ side by side, and save, open and recover projects.
 **Architecture:** The model is plain data in `src/model/` (levels, types and elements, with undo),
 and pure functions turn it into plan drawing primitives and 3D mesh data. Thin canvas and three.js
 renderers draw those, and `src/ui/` wires up the ribbon, panels and tools. esbuild bundles
-everything into a single offline HTML file. A pywebview `launcher.py`, packed by PyInstaller, turns
-that file into `Bimline.exe`, the same recipe as Draftline.
+everything into a single offline HTML file. An Electron
+wrapper in `desktop/` turns that file into installers for Windows, macOS and Linux.
 
 **Tech Stack:** JavaScript (ES modules), Node 26 built-in test runner (`node --test`), esbuild
-(dev only), three.js r128 and JSZip 3.10.1 (vendored), Python 3.12 + pywebview + PyInstaller +
-Pillow.
+(dev only), three.js r128 and JSZip 3.10.1 (vendored), Electron + electron-builder (desktop apps for
+Windows, macOS and Linux, same recipe as Valeria's HIC app), Python 3.12 + Pillow (icon only).
+
+> **Change 2026-12-10 (Valeria):** a bluish app icon, the code on GitHub, and downloads for
+> **Windows, Mac and Linux (Ubuntu)**. pywebview + PyInstaller can't make Mac and Linux builds
+> from Windows, so the desktop wrapper is **Electron**, built by a GitHub Actions matrix, exactly
+> like `C:\Users\valer\HIC\.github\workflows\build-apps.yml`. Task 10 changes accordingly, and
+> Task 11 is new.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-bimline-design.md`
 
@@ -446,11 +452,12 @@ test('build makes one offline html with the blue palette', () => {
   in both.
 - [ ] **Step 5: Commit** with the message `feat: live 3D view`.
 
-### Task 10: Save, open, autosave, recovery and the .exe
+### Task 10: Save, open, autosave, recovery and the desktop app
 
 **Files:**
-- Create: `src/model/file.js`, `src/ui/file-menu.js`, `tests/file.test.js`, `launcher.py`,
-  `Build exe.ps1`, `Install Bimline.ps1`, `tools/make_icon.py`
+- Create: `src/model/file.js`, `src/ui/file-menu.js`, `src/ui/host.js`, `tests/file.test.js`,
+  `tools/make_icon.py`, `desktop/package.json`, `desktop/main.js`, `desktop/preload.js`,
+  `desktop/build/icon.png`, `desktop/build/icon.ico`
 
 **Interfaces:**
 - Produces:
@@ -458,20 +465,27 @@ test('build makes one offline html with the blue palette', () => {
   - `deserialize(obj) → Model`, which throws `BimlineFileError(message)` for anything else.
   - `saveZip(model) → Promise<Uint8Array>` (a `.bimline` zip holding `model.json`).
   - `openZip(bytes) → Promise<Model>`.
-  - `launcher.py` exposes the pywebview `js_api`:
-    - `open_file() → {name, base64} | None`
-    - `save_file(base64, suggested_name, path | None) → path | None`
-    - `autosave_write(text)`
-    - `autosave_read() → {text, mtime} | None`
-    - `autosave_clear()`
-    - Autosave lives in `%LOCALAPPDATA%\Bimline\autosave.json`. When there is no pywebview (a
-      plain browser), `localStorage` is used.
+  - `src/ui/host.js` exports `host`, which uses `window.bimlineHost` (Electron preload) when it is
+    there, and otherwise browser fallbacks (file input, download link, `localStorage`):
+    - `host.openFile() → Promise<{name, bytes: Uint8Array} | null>`
+    - `host.saveFile(bytes, suggestedName, path?) → Promise<path | null>`
+    - `host.autosaveWrite(text)`
+    - `host.autosaveRead() → Promise<{text, mtime} | null>`
+    - `host.autosaveClear()`
+  - `desktop/preload.js` exposes `window.bimlineHost` through `contextBridge`, with the same five
+    methods as IPC calls handled in `desktop/main.js`. Autosave is written to
+    `app.getPath('userData')/autosave.json`. File dialogs use the filter
+    `Bimline project (*.bimline)`.
 - Behaviour:
   - The File menu has New, Open… (Ctrl+O), Save (Ctrl+S) and Save As….
   - Autosave runs 30 s after the last change and on window blur. On start, if the autosave is newer
     than the last save, a blue "Recover unsaved project" banner appears.
   - On a failed open, the status shows `Could not open <name>: <reason>` and the current project
     stays.
+- Icon: `tools/make_icon.py` (Pillow) draws an **original bluish icon**: a rounded square with a
+  vertical gradient from `#2878B0` to `#5AA9E0`, a white bold "B", and a thin white plan-line motif
+  (an L-shaped wall with a door swing). It is saved as `desktop/build/icon.png` (1024 px) and
+  `desktop/build/icon.ico` (16–256 px).
 
 - [ ] **Step 1: Write the failing tests.**
   - A round trip of a model with walls, doors, windows and a duplicated type through
@@ -483,23 +497,59 @@ test('build makes one offline html with the blue palette', () => {
   - `a failed open leaves the project untouched`: after the rejection, the app's current model
     still has its walls (test the `openInto(app, bytes)` helper in `file-menu.js`).
 - [ ] **Step 2: Run** `npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement `file.js` and `file-menu.js`, and write `launcher.py` following
-  Draftline's launcher pattern (read it, don't change it).
-- [ ] **Step 3b:** Write `tools/make_icon.py` (Pillow). It draws an original icon: a `#2878B0`
-  rounded square with a white "B" and a thin white plan-line motif, saved as `App/Bimline.ico` and
-  `App/Bimline.png`.
-- [ ] **Step 3c:** Write `Build exe.ps1`, modelled on Draftline's:
-  - It runs `npm run build` and `tools/make_icon.py`.
-  - It builds a private venv in `%LOCALAPPDATA%\Bimline\build` and installs pywebview, pyinstaller
-    and pillow.
-  - It runs `PyInstaller --onefile --windowed --name Bimline --icon App\Bimline.ico
-    --add-data "App\Bimline.html;."` with the output in the project root.
-  - Then it calls `Install Bimline.ps1`, which adds the Desktop and Start-menu shortcuts.
-- [ ] **Step 4: Run** `npm test`. Expected: PASS. Run `powershell -File "Build exe.ps1"`. Expected:
-  `Bimline.exe` exists and the Desktop shortcut opens it.
-- [ ] **Step 4b: Manual check.** Draw a house in the `.exe`, save it, reopen it, end the process
-  from Task Manager, then restart. The recovery banner appears and restores the house.
-- [ ] **Step 5: Commit** with the message `feat: bimline files, autosave and recovery, windows exe`.
+- [ ] **Step 3:** Implement `file.js`, `host.js` and `file-menu.js`.
+- [ ] **Step 4:** Run `python tools/make_icon.py`. Expected: both icon files exist, and the PNG is
+  1024×1024. Look at it.
+- [ ] **Step 5:** Write `desktop/` following HIC's `desktop/` layout:
+  - The `package.json` has `"main": "main.js"`, the script `"page": "cd .. && npm run build &&
+    node -e \"require('fs').cpSync('App/Bimline.html','desktop/app/index.html')\""` and
+    devDependencies `electron` and `electron-builder`.
+  - Its `build` config: `appId: com.bimline.app`, `productName: Bimline`, `files: [main.js,
+    preload.js, app/**]`, win `nsis`, mac `dmg`, linux `AppImage` + `deb` (category `Graphics`),
+    `icon: build/icon.png`, and `fileAssociations` for `.bimline`.
+  - `main.js` opens a 1400×900 window (minimum 1000×700) with the title "Bimline". It has no menu
+    bar, `contextIsolation: true` and a preload, and loads `app/index.html`.
+- [ ] **Step 6: Run** `npm test`. Expected: PASS. Run `cd desktop && npm install && npm run page &&
+  npx electron-builder --win --publish never`. Expected: `desktop/dist/Bimline Setup *.exe`
+  exists.
+- [ ] **Step 6b: Manual check.** Install and run the `.exe`. Check that it shows the blue icon in
+  the taskbar. Draw a house, save it, reopen it, end the process from Task Manager, then restart.
+  The recovery banner appears and restores the house.
+- [ ] **Step 7: Commit** with the message `feat: bimline files, autosave and recovery, desktop app
+  and icon`.
+
+### Task 11: GitHub repo and Windows, Mac and Linux downloads
+
+**Files:**
+- Create: `.github/workflows/build-apps.yml`, `LICENSE`, and the `README.md` download section
+
+**Interfaces:**
+- Consumes: `desktop/` from Task 10.
+- Produces: a GitHub repository `Sisyphus22/bimline`, and a release `v0.1.0` with
+  `Bimline-Setup-0.1.0.exe`, `Bimline-0.1.0.dmg` (Apple Silicon and Intel), `Bimline-0.1.0.AppImage`
+  and `bimline_0.1.0_amd64.deb`.
+
+- [ ] **Step 1:** Write `build-apps.yml`, copied from HIC's workflow with these changes:
+  - The name is "Build Bimline apps".
+  - Node version 22.
+  - `working-directory: desktop`, and the build command is `npm run page && npx electron-builder
+    ${{ matrix.target }} --publish never`.
+  - Uploads include `dist/*.exe`, `dist/*.dmg`, `dist/*.AppImage` and `dist/*.deb`.
+  - The page build runs `npm ci` in the repo root first, so esbuild exists.
+- [ ] **Step 2:** Write `README.md`: what Bimline is, a screenshot, download links to
+  `releases/latest`, and install notes for each system. Include the macOS "unidentified developer
+  → right-click → Open" note (the app is unsigned), and the Ubuntu
+  `sudo apt install ./bimline_*.deb` or `chmod +x Bimline-*.AppImage` steps. Write `LICENSE` in
+  the same "© 2026 Valeria · All rights reserved" style as HIC.
+- [ ] **Step 3: Ask Valeria** whether the repo should be **public** (like HIC) or **private**
+  before creating it. Then run `gh repo create Sisyphus22/bimline --<visibility> --source . --push`.
+  Expected: the repo exists and `main` + `m1-foundation` are pushed.
+- [ ] **Step 4:** Tag and release: `git tag v0.1.0 && git push origin v0.1.0` and
+  `gh release create v0.1.0 --title "Bimline 0.1.0" --notes-file docs/release-0.1.0.md`.
+  Expected: the Actions run "Build Bimline apps" goes green on all 3 systems, and the release shows
+  4 files.
+- [ ] **Step 5: Commit** with the message `ci: build Windows, macOS and Linux apps on release`
+  (before Step 3's push).
 
 ## Spec coverage (milestone 1)
 
@@ -512,7 +562,7 @@ test('build makes one offline html with the blue palette', () => {
 | Plan per level, 3D | 6, 9 |
 | Type editing with live update | 3, 8 |
 | Save, open, autosave, recovery | 10 |
-| `.exe` with the same recipe as Draftline; Draftline untouched | 1, 10 |
+| Desktop app for Windows, Mac and Linux; bluish icon; on GitHub; Draftline untouched | 1, 10, 11 |
 | Blue Revit-style look, original branding | 1, 10 |
 | IFC readiness (ids, classes, metres) | 2 |
 | Floors, roofs, stairs, sections, elevations, annotation, rooms, schedules, sheets, PDF, furniture library | Milestones 2–5 |
