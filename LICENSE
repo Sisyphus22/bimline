@@ -1,0 +1,8 @@
+Bimline – draw a building fast
+Copyright (c) 2026 Valeria. All rights reserved.
+
+Made with Claude (Anthropic).
+
+Bundled third-party libraries keep their own licences:
+- three.js r128 (vendor/three.min.js) – MIT License, Copyright © 2010-2021 three.js authors
+- JSZip 3.10.1 (vendor/jszip.min.js) – MIT License (dual-licensed MIT/GPLv3), Copyright © 2009-2016 Stuart Knightley and contributors
