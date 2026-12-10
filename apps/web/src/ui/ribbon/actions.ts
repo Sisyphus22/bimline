@@ -3,6 +3,8 @@ import { definirMapaCorteAterro } from '@hestia/engine';
 import { beamTypeMap, columnTypeMap, copyLinkOf, isBeam, isCeiling, isColumn, isComponent, isFloor, isFooting, isOpening, isRamp, isRoof, isRoom, isSlab, isStair, isTerrain, isWall, type Element, type Id, type Project, type Ramp, type Wall } from '@hestia/model';
 import { agruparSelecao, desagruparSelecao, criarGuardaCorpoDeEscada, criarGuardaCorpoDeRampa, mensagensDeGuardaCorpo, placeFootingsAtColumns, TerrainRegionTool, type PerimeterModifyKind, type PredefinicaoRegiao, type ShortcutCommand, type ToolEnv, type ToolOptions } from '@hestia/tools';
 import { isConcrete, isSteel } from '../../structure/detailing.ts';
+import { pickAndLinkIfc } from '../../insert/linkIfc.ts';
+import { pedirConfirmacao } from '../../editor/confirmacaoPrompt.ts';
 import { t as translate, useI18n } from '../../editor/i18n.ts';
 import { numberOpeningMarks } from '../../editor/tagActions.ts';
 import { addMissingTagsAction } from '../../editor/areaPlanActions.ts';
@@ -562,6 +564,15 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     run: () => { iniciarInsercaoDeLuminaria(); },
     disabled: (c) => (c.view === 'plan' || c.view === '3d' ? false : t('Só em planta ou 3D.', 'Plan or 3D views only.')),
   },
+  // Bimline: Insert ▸ Link. IFC comes in as reference geometry (one Undo step); CAD and topography use the importers.
+  linkIfc: { label: t('Vincular IFC', 'Link IFC'), icon: 'link', hint: t('Mostra outro modelo IFC dentro deste projeto, como referência 3D.', 'Shows another IFC model inside this project as 3D reference geometry.'), run: () => pickAndLinkIfc((s) => useUi.setState({ status: s }), (s) => { useUi.setState({ status: `Link IFC: ${s}` }); pedirAlerta(s); }) },
+  linkRevit: {
+    label: t('Vincular Revit', 'Link Revit'), icon: 'link',
+    hint: t('Arquivos .rvt só abrem no Revit: no Revit use Arquivo ▸ Exportar ▸ IFC e vincule o IFC aqui.', 'Revit .rvt files only open in Revit: in Revit use File ▸ Export ▸ IFC, then link that IFC here.'),
+    run: () => { void pedirConfirmacao('Revit files (.rvt) can only be read by Revit itself. In Revit, use File ▸ Export ▸ IFC, then choose that IFC file here. Choose an IFC file now?').then((ok) => { if (ok) pickAndLinkIfc((s) => useUi.setState({ status: s }), (s) => { useUi.setState({ status: `Link IFC: ${s}` }); pedirAlerta(s); }); }); },
+  },
+  linkCad: { label: t('Vincular CAD', 'Link CAD'), icon: 'link', hint: t('Insere um desenho DXF no nível (DWG: salve como DXF antes).', 'Insert a DXF drawing on the level (DWG: save it as DXF first).'), run: openDialog('importCad') },
+  linkTopo: { label: t('Topografia', 'Topography'), icon: 'terrImport', hint: t('Cria o terreno a partir de um levantamento DXF ou CSV.', 'Creates the terrain from a DXF or CSV survey.'), run: () => abrirImportTerreno() },
   // Bimline: Concrete and Steel tabs. Framing buttons start the Structure tools already set to a concrete or steel type;
   // Rebar and Connection work on selected elements, like in Revit.
   concColumn: framing(t('Pilar de concreto', 'Concrete Column'), 'column', 'column', false),
