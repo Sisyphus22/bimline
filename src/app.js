@@ -12,6 +12,7 @@ import { createSelectTool } from './tools/select-tool.js';
 import { renderProperties } from './ui/properties.js';
 import { renderBrowser } from './ui/browser.js';
 import { openTypeEditor } from './ui/type-editor.js';
+import { View3D } from './views/view3d.js';
 
 const KEYS = { v: 'tool-select', w: 'tool-wall', d: 'tool-door', n: 'tool-window' };
 
@@ -56,6 +57,14 @@ export class App {
     const canvas = document.createElement('canvas');
     document.getElementById('view-plan').append(canvas);
     this.plan = new PlanView(canvas);
+    this.version = 0;
+    this.view3d = window.THREE ? new View3D(document.getElementById('view-3d'), this.model, {
+      onPick: (id, mods) => {
+        if (!(mods.ctrl || mods.shift)) this.selection.clear();
+        if (id) { if ((mods.ctrl || mods.shift) && this.selection.has(id)) this.selection.delete(id); else this.selection.add(id); }
+        this.refresh();
+      },
+    }) : null;
 
     this.ribbon = createRibbon(document.getElementById('ribbon'), TABS, (id) => this.command(id));
     this.ctx = {
@@ -68,6 +77,7 @@ export class App {
 
     let pending = false;
     this.model.on('change', () => {
+      this.version++;
       if (pending) return;
       pending = true;
       requestAnimationFrame(() => { pending = false; this.refresh(); });
@@ -150,6 +160,8 @@ export class App {
   refresh() {
     for (const id of [...this.selection]) if (!this.model.get(id)) this.selection.delete(id);
     this.refreshPanels();
+    const key = `${this.version}|${[...this.selection].join(',')}`;
+    if (this.view3d && key !== this._key3d) { this._key3d = key; this.view3d.render(this.selection); }
     this.plan.render(planPrimitives(this.model, this.levelId, { selection: this.selection }), this.tool?.preview() ?? []);
     document.getElementById('plan-tab').textContent = `Floor Plan: ${this.model.get(this.levelId).name}`;
   }
@@ -175,7 +187,7 @@ export class App {
     if (r === 'handled') { e.preventDefault(); this.refresh(); return; }
     if (KEYS[k.toLowerCase()]) { this.setTool(KEYS[k.toLowerCase()]); return; }
     if (k === 'm' || k === 'M') { this.command('tool-move'); this.refresh(); return; }
-    if (k === 'f' || k === 'F') this.plan.zoomExtents();
+    if (k === 'f' || k === 'F') { this.plan.zoomExtents(); this.view3d?.zoomExtents(); }
     this.refresh();
   }
 
@@ -183,6 +195,7 @@ export class App {
     buildDemoHouse(this.model, this.defaults);
     this.refresh();
     this.plan.zoomExtents();
+    this.view3d?.zoomExtents();
   }
 }
 
