@@ -3,6 +3,7 @@ import { definirMapaCorteAterro } from '@hestia/engine';
 import { beamTypeMap, columnTypeMap, copyLinkOf, isBeam, isCeiling, isColumn, isComponent, isFloor, isFooting, isOpening, isRamp, isRoof, isRoom, isSlab, isStair, isTerrain, isWall, type Element, type Id, type Project, type Ramp, type Wall } from '@hestia/model';
 import { agruparSelecao, desagruparSelecao, criarGuardaCorpoDeEscada, criarGuardaCorpoDeRampa, mensagensDeGuardaCorpo, placeFootingsAtColumns, TerrainRegionTool, type PerimeterModifyKind, type PredefinicaoRegiao, type ShortcutCommand, type ToolEnv, type ToolOptions } from '@hestia/tools';
 import { isConcrete, isSteel } from '../../structure/detailing.ts';
+import { EXTRA_ACTIONS } from './actionsExtra.ts';
 import { pickAndLinkIfc } from '../../insert/linkIfc.ts';
 import { pedirConfirmacao } from '../../editor/confirmacaoPrompt.ts';
 import { t as translate, useI18n } from '../../editor/i18n.ts';
@@ -228,6 +229,7 @@ function framing(label: Txt, icon: string, tool: 'column' | 'beam', steel: boole
 }
 
 export const ACTIONS: Record<ActionId, ActionDef> = {
+  ...EXTRA_ACTIONS,
   cotasAuto: {
     label: t('Cotas automáticas', 'Auto Dimensions'), icon: 'cotasAuto',
     hint: t('Cotas automáticas do nível ativo: escolha o que cotar, por onde medir e em quais lados.', 'Automatic dimensions for the active level.'),

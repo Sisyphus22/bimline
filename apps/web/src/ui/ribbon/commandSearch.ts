@@ -4,6 +4,8 @@ import { ACTIONS, type RibbonCtx } from './actions.ts';
 import { txt, type RibbonItem } from './model.ts';
 import { TABS } from './tabs.ts';
 import { SUPLEMENTOS_TAB } from './tabsSoon.ts';
+import { BUILTINS } from '../../builtin/catalog.ts';
+import { startBuiltin } from '../../builtin/runtime.ts';
 import { pluginRegistry, runPluginCommand } from '../../plugins/registry.ts';
 
 /** Busca de comandos da faixa (campo de pesquisa do InfoCenter): acha ferramentas e ações que existem e as executa. */
@@ -36,6 +38,12 @@ export function allCommands(lang: Lang): Command[] {
           seen.add(id);
           const def = ACTIONS[it.action];
           out.push({ id, label: txt(it.label ?? def.label, lang), where: `${txt(tab.label, lang)} › ${txt(panel.title, lang)}`, run: def.run });
+        } else if (it.kind === 'builtin') {
+          const id = `bi:${it.id}`;
+          const def = BUILTINS[it.id];
+          if (seen.has(id) || !def) continue;
+          seen.add(id);
+          out.push({ id, label: it.label ? txt(it.label, lang) : def.label, where: `${txt(tab.label, lang)} › ${txt(panel.title, lang)}`, run: () => startBuiltin(it.id) });
         }
       }
     }

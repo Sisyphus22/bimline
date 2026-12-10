@@ -17,7 +17,10 @@ export type RibbonTabId =
   | 'massa' | 'colaborar' | 'vista' | 'gerenciar' | 'suplementos' | 'ia' | 'modificar' | 'ctx';
 
 /** Ações pontuais da faixa (não são ferramenta). A implementação está em `actions.ts`. */
+import type { ExtraActionId } from './actionsExtra.ts';
+
 export type ActionId =
+  | ExtraActionId
   | 'cotasAuto' | 'dimensionFamilies' | 'typeProps' | 'properties' | 'browser' | 'sameType' | 'sameName' | 'moveLevel' | 'delete'
   | 'zoomFit' | 'thinLines' | 'grid' | 'underlay' | 'roofProjection' | 'graphicsVisibility' | 'view3d' | 'renderLive' | 'renderGallery' | 'genElevations' | 'newSheet'
   | 'materials' | 'levels' | 'levelTool' | 'lineWeights' | 'lineStyles' | 'penSets' | 'units' | 'shortcutsConfig' | 'shortcuts' | 'importCad' | 'manageCad'
@@ -48,6 +51,8 @@ export type RibbonItem =
   | { kind: 'option'; label: Txt; icon: string; size: Size; test: (o: ToolOptions) => boolean; patch: Partial<ToolOptions>; restart?: ToolId }
   /** SUPLEMENTOS: botão contribuído por um suplemento (só na aba Suplementos). `command` é o id qualificado `<pluginId>:<id>`. */
   | { kind: 'plugin'; command: string; label: Txt; size: Size; icon?: string }
+  /** Ferramenta de modelo embutida (dutos, tubos, treliça, armadura...): `id` em `builtin/catalog.ts`. */
+  | { kind: 'builtin'; id: string; size: Size; label?: Txt; icon?: string }
   /** Ainda não existe: aparece esmaecido, com tooltip. É o roteiro da interface. */
   | { kind: 'soon'; label: Txt; icon?: string; size: Size }
   /** Botão dividido: clicar no ícone roda `main`; o rótulo com ▾ abre `menu`. */
@@ -73,6 +78,7 @@ export const t = (pt: string, en: string): Txt => ({ pt, en });
 export const tool = (id: ToolId, size: Size = 'large', o: { label?: Txt; icon?: string } = {}): RibbonItem => ({ kind: 'tool', tool: id, size, ...o });
 export const act = (action: ActionId, size: Size = 'large', label?: Txt): RibbonItem => ({ kind: 'action', action, size, ...(label ? { label } : {}) });
 export const soon = (label: Txt, icon?: string, size: Size = 'large'): RibbonItem => ({ kind: 'soon', label, size, ...(icon ? { icon } : {}) });
+export const bi = (id: string, size: Size = 'large', label?: Txt): RibbonItem => ({ kind: 'builtin', id, size, ...(label ? { label } : {}) });
 export const soonS = (label: Txt, icon?: string): RibbonItem => soon(label, icon, 'small');
 export const split = (main: RibbonItem, menu: RibbonItem[], label?: Txt): RibbonItem => ({ kind: 'split', main, menu, size: main.kind === 'stack' ? 'large' : main.size, ...(label ? { label } : {}) });
 export const stack = (...items: RibbonItem[]): RibbonItem => ({ kind: 'stack', items });

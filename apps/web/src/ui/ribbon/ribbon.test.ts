@@ -39,7 +39,7 @@ describe('faixa guiada por dados', () => {
       for (const it of p.items) {
         if (it.kind !== 'stack') continue;
         expect(it.items.length, p.id).toBeLessThanOrEqual(3);
-        for (const s of it.items) expect(['tool', 'action', 'soon', 'option']).toContain(s.kind);
+        for (const s of it.items) expect(['tool', 'action', 'soon', 'option', 'builtin']).toContain(s.kind);
       }
     }
   });

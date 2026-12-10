@@ -49,7 +49,7 @@ describe('faixa: Sistemas ▸ Elétrico ▸ Luminária (L4)', () => {
     const emBreve = itens.filter((it) => it.kind === 'soon' && txt(it.label, 'pt') === 'Luminária');
     expect(emBreve).toHaveLength(0);
     // Os outros botões do painel continuam no roteiro.
-    expect(itens.filter((it) => it.kind === 'soon').map((it) => txt(it.label, 'pt'))).toEqual(['Eletroduto', 'Bandeja']);
+    expect(itens.filter((it) => it.kind === 'soon').map((it) => txt(it.label, 'pt'))).toEqual([]);
   });
 
   it('o rótulo da ação é Luminária/Lighting e ela não vale na prancha', () => {

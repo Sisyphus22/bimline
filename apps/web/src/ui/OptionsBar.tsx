@@ -1,4 +1,6 @@
 import { useRef, useState, type ReactElement } from 'react';
+import { useBuiltin } from '../builtin/runtime.ts';
+import { BuiltinOptionsBar } from './BuiltinOptionsBar.tsx';
 import { DEFAULT_DISJOIN, type ToolOptions } from '@hestia/tools';
 import { addRoomsAllCircuits } from '../editor/roomActions.ts';
 import { editor, useProject } from '../editor/controller.ts';
@@ -223,6 +225,8 @@ export function OptionsBar(): ReactElement {
   const invalidDistance = useRef(false);
   const areaPlan = useUi((s) => s.view === 'plan' && s.planKind === 'area' && !!s.areaPlanId);
   const set = (patch: Partial<typeof o>): void => useUi.setState({ options: { ...o, ...patch } });
+  const builtinActive = useBuiltin((s) => s.active);
+  if (tool === 'plugin' && builtinActive) return <BuiltinOptionsBar />;
   if (view === '3d' && facePaint.active) return <FacePaintOptionsBar />;
   if (perim.active) return <PerimeterOptionsBar target={perim.target} modify={perim.modify} options={perim.options} onChange={perimeterActions.setOptions} />;
   // A paleta Propriedades é a fonte de configuração antes da colocação; a barra superior fica como indicação da ferramenta.

@@ -1,5 +1,5 @@
 import { MASSA_NA_FAIXA } from './massaNaFaixa.ts';
-import { act, panel, soon, soonS, split, stack, t, tool, type RibbonTab } from './model.ts';
+import { act, bi, panel, soon, soonS, split, stack, t, tool, type RibbonTab } from './model.ts';
 import { P_CLIPBOARD, P_CREATE, P_GEOMETRY, P_MEASURE, P_MODIFY, P_PROPS, P_SELECT, P_SELECTION_EXTRA, P_VIEW_MOD } from './panelsShared.ts';
 
 /** Abas com ferramentas. Ordem e nomes dos painéis seguem o Revit 2024; o que ainda não existe é `soon` (esmaecido). */
@@ -22,7 +22,7 @@ export const TAB_ARQUITETURA: RibbonTab = {
       stack(act('groupComponents', 'small', t('Agrupar', 'Group')), act('ungroupComponents', 'small', t('Desagrupar', 'Ungroup'))),
       act('familyEditor', 'large', t('Criador de componentes', 'Component Creator')),
       stack(act('componentBudget', 'small', t('Orçamento', 'Budget')), act('componentRun', 'small', t('Fila', 'Run'))),
-      soon(t('Pilar', 'Column'), 'column'),
+      tool('column', 'large', { label: t('Pilar', 'Column') }),
       split(tool('roof', 'large', { label: t('Telhado', 'Roof'), icon: 'roof' }), [
         tool('roof', 'small', { label: t('Telhado por perímetro', 'Roof by Footprint') }),
         tool('roofextrusion', 'small'),
@@ -32,9 +32,9 @@ export const TAB_ARQUITETURA: RibbonTab = {
       split(tool('floor', 'large', { label: t('Piso', 'Floor') }), [
         tool('floor', 'small', { label: t('Piso: Arquitetônico', 'Floor: Architectural') }),
         tool('slab', 'small', { label: t('Piso: Estrutural (Laje)', 'Floor: Structural (Slab)') }),
-        soon(t('Piso por face', 'Floor by Face'), 'floor', 'small'),
+        act('pisosDaMassa', 'small', t('Piso por face', 'Floor by Face')),
       ]),
-      stack(soonS(t('Sistema de fachada cortina', 'Curtain System'), 'curtain'), soonS(t('Grade de fachada cortina', 'Curtain Grid'), 'curtain'), soonS(t('Mullion', 'Mullion'), 'curtain')),
+      stack(soonS(t('Sistema de fachada cortina', 'Curtain System'), 'curtain'), tool('curtainGridLine', 'small', { label: t('Grade de fachada cortina', 'Curtain Grid') }), soonS(t('Mullion', 'Mullion'), 'curtain')),
     ),
     panel(
       'circulacao',
@@ -46,16 +46,16 @@ export const TAB_ARQUITETURA: RibbonTab = {
         tool('stair', 'small'),
       ]),
     ),
-    panel('modelo', t('Modelo', 'Model'), stack(soonS(t('Texto do modelo', 'Model Text'), 'text'), soonS(t('Linha de modelo', 'Model Line'), 'detailLine'), soonS(t('Grupo de modelo', 'Model Group'), 'layers'))),
+    panel('modelo', t('Modelo', 'Model'), stack(tool('text', 'small', { label: t('Texto do modelo', 'Model Text') }), bi('modelLine', 'small'), act('groupComponents', 'small', t('Grupo de modelo', 'Model Group')))),
     panel(
       'ambiente',
       t('Ambiente e área', 'Room & Area'),
       tool('room'),
       stack(tool('roomsep', 'small'), act('tagRoom', 'small', t('Etiquetar ambiente', 'Tag Room'))),
-      soon(t('Área', 'Area'), 'room'),
-      stack(soonS(t('Limite de área', 'Area Boundary'), 'soon'), soonS(t('Etiquetar área', 'Tag Area'), 'soon')),
+      act('areaPlan'),
+      stack(act('areaBoundary', 'small'), act('tagArea', 'small')),
     ),
-    panel('abertura', t('Abertura', 'Opening'), soon(t('Por face', 'By Face'), 'opening'), soon(t('Poço', 'Shaft'), 'opening'), soon(t('Parede', 'Wall'), 'opening'), soon(t('Vertical', 'Vertical'), 'opening'), soon(t('Água-furtada', 'Dormer'), 'opening')),
+    panel('abertura', t('Abertura', 'Opening'), bi('verticalOpening', 'large', t('Por face', 'By Face')), bi('shaft'), act('wallOpening', 'large', t('Parede', 'Wall')), bi('verticalOpening', 'large', t('Vertical', 'Vertical')), soon(t('Água-furtada', 'Dormer'), 'opening')),
     panel('referencia', t('Referência', 'Datum'), tool('level', 'large', { label: t('Nível (LL)', 'Level (LL)'), icon: 'level' }), stack(act('levels', 'small', t('Gerenciar níveis', 'Manage Levels'))), tool('grid', 'large', { label: t('Grade', 'Grid'), icon: 'grid' })),
     panel('plano-trabalho', t('Plano de trabalho', 'Work Plane'), soon(t('Definir', 'Set'), 'soon'), stack(soonS(t('Exibir', 'Show'), 'eye'), soonS(t('Plano de referência', 'Ref Plane'), 'soon'), soonS(t('Visualizador', 'Viewer'), 'soon'))),
   ],

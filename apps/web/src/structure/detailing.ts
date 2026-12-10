@@ -13,7 +13,7 @@ import {
 type V3 = [number, number, number];
 
 /** Small triangle-mesh builder (world coordinates, metres). */
-class Mesh {
+export class Mesh {
   positions: number[] = [];
   indices: number[] = [];
 

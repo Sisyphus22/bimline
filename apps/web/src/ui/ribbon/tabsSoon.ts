@@ -1,7 +1,7 @@
 import { ALTURA_PADRAO, LADOS_PADRAO, type ModoMassa, type ToolOptions } from '@hestia/tools';
 import { useUi } from '../../editor/state.ts';
 import { MASSA_NA_FAIXA } from './massaNaFaixa.ts';
-import { act, panel, soon, soonS, split, stack, t, tool, type RibbonItem, type RibbonPanel, type RibbonTab, type RibbonTabId, type Txt } from './model.ts';
+import { act, bi, panel, soon, soonS, split, stack, t, tool, type RibbonItem, type RibbonPanel, type RibbonTab, type RibbonTabId, type Txt } from './model.ts';
 
 /**
  * Abas do Revit que o Bimline ainda não tem por inteiro. Existem para manter a sequência e o roteiro: o que ainda não
@@ -43,28 +43,28 @@ export const TABS_SOON: RibbonTab[] = [
   tab('aco', t('Aço', 'Steel'),
     panel('aco-estrutura', t('Estrutura de aço', 'Steel Framing'), act('steelColumn', 'large'), act('steelBeam', 'large')),
     panel('aco-conexao', t('Conexão', 'Connection'), act('steelConnection', 'large'), act('steelConnectionAll', 'large')),
-    p('aco-fabricacao', t('Elementos de fabricação', 'Fabrication Elements'), [t('Chapa', 'Plate')], [t('Parafusos', 'Bolts')], [t('Soldas', 'Welds')]),
-    p('aco-modificadores', t('Modificadores', 'Modifiers'), [t('Corte de canto', 'Corner Cut')], [t('Entalhe oblíquo', 'Notch Skewed')], [t('Encurtar', 'Shorten')], [t('Corte por contorno', 'Contour Cut')]),
+    panel('aco-fabricacao', t('Elementos de fabricação', 'Fabrication Elements'), bi('plate'), bi('bolts'), bi('welds')),
+    panel('aco-modificadores', t('Modificadores', 'Modifiers'), soon(t('Corte de canto', 'Corner Cut')), soon(t('Entalhe oblíquo', 'Notch Skewed')), bi('shorten'), soon(t('Corte por contorno', 'Contour Cut'))),
     p('aco-cortes', t('Cortes paramétricos', 'Parametric Cuts'), [t('Entalhe', 'Notch')], [t('Meia-esquadria', 'Miter')], [t('Cortar através', 'Cut Through')], [t('Cortar por', 'Cut By')]),
     panel('aco-plano', t('Plano de trabalho', 'Work Plane'), soon(t('Definir', 'Set'), 'soon'), stack(soonS(t('Exibir', 'Show'), 'eye'), soonS(t('Plano de referência', 'Ref Plane'), 'soon'), soonS(t('Visualizador', 'Viewer'), 'soon'))),
   ),
   tab('premoldado', t('Concreto', 'Concrete'),
     panel('con-estrutura', t('Concreto', 'Concrete'), act('concColumn', 'large'), act('concBeam', 'large'), act('concFooting', 'large'), act('concSlab', 'large')),
-    panel('con-armadura', t('Armadura', 'Reinforcement'), act('rebar', 'large'), stack(soonS(t('Caminho', 'Path'), 'soon'), soonS(t('Deformado', 'Morphed'), 'soon'), soonS(t('Área', 'Area'), 'soon')), stack(soonS(t('Área de tela', 'Fabric Area'), 'soon'), soonS(t('Folha de tela', 'Fabric Sheet'), 'soon'), soonS(t('Cobrimento', 'Cover'), 'soon'))),
-    p('con-config', t('Configurações', 'Settings'), [t('Configurações de cobrimento', 'Cover Settings')], [t('Configurações de armadura', 'Reinforcement Settings')]),
+    panel('con-armadura', t('Armadura', 'Reinforcement'), act('rebar', 'large'), stack(bi('pathRebar', 'small'), soonS(t('Deformado', 'Morphed'), 'soon'), bi('areaRebar', 'small')), stack(bi('fabricArea', 'small'), bi('fabricSheet', 'small'), act('rebar', 'small', t('Cobrimento', 'Cover')))),
+    panel('con-config', t('Configurações', 'Settings'), act('rebar', 'large', t('Configurações de cobrimento', 'Cover Settings')), act('rebar', 'large', t('Configurações de armadura', 'Reinforcement Settings'))),
     p('con-detalhe', t('Detalhamento de pré-moldado', 'Precast Detailing'), [t('Dividir', 'Split')], [t('Peças de montagem', 'Mounting Parts')], [t('Armadura', 'Reinforcement')], [t('Tela personalizada', 'Custom Fabric Sheet')], [t('Desenhos de fábrica', 'Shop Drawings')], [t('Exportar CAM', 'CAM Export')]),
     p('con-pre-config', t('Configurações de pré-moldado', 'Precast Settings'), [t('Configuração', 'Configuration')], [t('Configuração CFS', 'CFS Config')]),
     panel('con-plano', t('Plano de trabalho', 'Work Plane'), soon(t('Definir', 'Set'), 'soon'), stack(soonS(t('Exibir', 'Show'), 'eye'), soonS(t('Plano de referência', 'Ref Plane'), 'soon'), soonS(t('Visualizador', 'Viewer'), 'soon'))),
   ),
   tab('sistemas', t('Sistemas', 'Systems'),
-    panel('sis-hvac', t('HVAC', 'HVAC'), soon(t('Duto', 'Duct')), soon(t('Duto provisório', 'Duct Placeholder')), soon(t('Conexão de duto', 'Duct Fitting')), soon(t('Acessório de duto', 'Duct Accessory')), soon(t('Converter em flexível', 'Convert to Flex Duct')), soon(t('Duto flexível', 'Flex Duct')), soon(t('Terminal de ar', 'Air Terminal'))),
-    p('sis-fabricacao', t('Fabricação', 'Fabrication'), [t('Peça de fabricação', 'Fabrication Part')], [t('Roteamento multiponto', 'Multi-Point Routing')]),
-    p('sis-detalhe', t('Detalhamento MEP', 'MEP Detailing'), [t('Reforço de duto', 'Ductwork Stiffener')]),
+    panel('sis-hvac', t('HVAC', 'HVAC'), bi('duct'), bi('ductPlaceholder'), bi('ductFitting'), bi('ductAccessory'), act('convertFlexDuct'), bi('flexDuct'), bi('airTerminal')),
+    panel('sis-fabricacao', t('Fabricação', 'Fabrication'), bi('fabricationPart'), bi('multiPointRouting')),
+    panel('sis-detalhe', t('Detalhamento MEP', 'MEP Detailing'), bi('ductworkStiffener')),
     p('sis-pid', t('Colaboração P&ID', 'P&ID Collaboration'), [t('Modelador P&ID', 'P&ID Modeler')]),
-    p('sis-mecanico', t('Mecânico', 'Mechanical'), [t('Equipamento mecânico', 'Mechanical Equipment')], [t('Dispositivo de controle', 'Mechanical Control Device')]),
-    p('sis-hidraulica', t('Hidráulica e tubulação', 'Plumbing & Piping'), [t('Tubo', 'Pipe')], [t('Tubo provisório', 'Pipe Placeholder')], [t('Tubos paralelos', 'Parallel Pipes')], [t('Conexão de tubo', 'Pipe Fitting')], [t('Acessório de tubo', 'Pipe Accessory')], [t('Tubo flexível', 'Flex Pipe')], [t('Equipamento hidráulico', 'Plumbing Equipment')], [t('Aparelho sanitário', 'Plumbing Fixture')], [t('Sprinkler', 'Sprinkler')]),
+    panel('sis-mecanico', t('Mecânico', 'Mechanical'), bi('mechEquipment'), bi('mechControl')),
+    panel('sis-hidraulica', t('Hidráulica e tubulação', 'Plumbing & Piping'), bi('pipe'), bi('pipePlaceholder'), bi('parallelPipes'), bi('pipeFitting'), bi('pipeAccessory'), bi('flexPipe'), bi('plumbingEquipment'), bi('plumbingFixture'), bi('sprinkler')),
     // Elétrico: a Luminária já funciona (coloca uma instância da categoria Iluminação pela Biblioteca); o resto segue o roteiro.
-    panel('sis-eletrico', t('Elétrico', 'Electrical'), soon(t('Fio', 'Wire')), soon(t('Bandeja', 'Cable Tray')), soon(t('Eletroduto', 'Conduit')), soon(t('Eletrodutos paralelos', 'Parallel Conduits')), soon(t('Conexão de bandeja', 'Cable Tray Fitting')), soon(t('Conexão de eletroduto', 'Conduit Fitting')), soon(t('Equipamento elétrico', 'Electrical Equipment')), soon(t('Dispositivo', 'Device')), act('lightFixture', 'large', t('Luminária', 'Lighting Fixture'))),
+    panel('sis-eletrico', t('Elétrico', 'Electrical'), bi('wire'), bi('cableTray'), bi('conduit'), bi('parallelConduits'), bi('cableTrayFitting'), bi('conduitFitting'), bi('electricalEquipment'), bi('device'), act('lightFixture', 'large', t('Luminária', 'Lighting Fixture'))),
     panel('sis-modelo', t('Modelo', 'Model'), tool('component', 'large', { label: t('Componente', 'Component') })),
     panel('sis-plano', t('Plano de trabalho', 'Work Plane'), soon(t('Definir', 'Set'), 'soon'), stack(soonS(t('Exibir', 'Show'), 'eye'), soonS(t('Plano de referência', 'Ref Plane'), 'soon'), soonS(t('Visualizador', 'Viewer'), 'soon'))),
   ),

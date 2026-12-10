@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { BUILTINS } from '../../builtin/catalog.ts';
+import { startBuiltin } from '../../builtin/runtime.ts';
 import { ICONE_ROTEIRO_POR_ROTULO } from '../iconesRoteiro.ts';
 import { createPortal } from 'react-dom';
 import { areaPlanToolAllowed, editor } from '../../editor/controller.ts';
@@ -107,6 +109,14 @@ function faceBase(item: RibbonItem, ctx: RibbonCtx, lang: Lang, view: ViewKind, 
       // SUPLEMENTOS: o botão só chama o registro; a permissão e a existência do comando são conferidas lá.
       const label = txt(item.label, lang);
       return { icon: item.icon ?? 'component', label, title: label, on: false, soon: false, disabled: false, onClick: () => runPluginCommand(item.command) };
+    }
+    case 'builtin': {
+      const def = BUILTINS[item.id];
+      const label = item.label ? txt(item.label, lang) : def?.label ?? item.id;
+      return {
+        icon: ICONE_ROTEIRO_POR_ROTULO[def?.label ?? ''] ?? def?.icon ?? 'component', label, title: def ? `${label}\n${def.hint}` : label,
+        on: false, soon: false, disabled: !def || view === 'sheet', onClick: () => startBuiltin(item.id),
+      };
     }
     case 'soon': {
       const label = txt(item.label, lang);
