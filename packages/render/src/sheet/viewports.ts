@@ -42,7 +42,7 @@ const centreOf = (b: { minX: number; minY: number; maxX: number; maxY: number } 
  * do nível, com os gráficos, a ocultação e as anotações dela; ausente ou que não resolve neste nível = planta padrão
  * (a prancha não quebra). Nível inexistente: sem partes.
  */
-export function planPartsOf(p: Project, levelId: Id, vp: SheetViewport, lang: Lang = 'pt', planId?: Id): ViewportParts {
+export function planPartsOf(p: Project, levelId: Id, vp: SheetViewport, lang: Lang = 'en', planId?: Id): ViewportParts {
   if (!p.levels.some((l) => l.id === levelId)) return emptyParts();
   const pid = planViewFor(p, levelId, planId)?.id;
   const pp = withSheetScale(p, { kind: 'plan', levelId, ...(pid === undefined ? {} : { planId: pid }) }, vp.scale);
@@ -71,14 +71,14 @@ export function planPartsOf(p: Project, levelId: Id, vp: SheetViewport, lang: La
 }
 
 /** Viewport órfã (vista apagada): o quadro mostra o aviso em vez de lançar ou sumir sem explicação. */
-export function removedViewParts(vp: SheetViewport, lang: Lang = 'pt'): ViewportParts {
+export function removedViewParts(vp: SheetViewport, lang: Lang = 'en'): ViewportParts {
   const out = emptyParts();
   out.texts.push({ at: { x: vp.at.x + vp.size.w / 2, y: vp.at.y + vp.size.h / 2 }, text: t(lang, 'rn_sheet_view_removed'), sizeMm: 3, rotation: 0, center: true, color: '#7a828c' });
   return out;
 }
 
 /** Planta de área na escala da vista, centrada no conteúdo do nível. Planta inexistente: sem partes. */
-export function areaPlanPartsOf(p: Project, planId: Id, vp: SheetViewport, lang: Lang = 'pt'): ViewportParts {
+export function areaPlanPartsOf(p: Project, planId: Id, vp: SheetViewport, lang: Lang = 'en'): ViewportParts {
   const plan = areaPlanOf(p, planId);
   if (!plan) return removedViewParts(vp, lang);
   if (!p.levels.some((l) => l.id === plan.levelId)) return emptyParts();
@@ -105,7 +105,7 @@ export function areaPlanPartsOf(p: Project, planId: Id, vp: SheetViewport, lang:
 }
 
 /** Quadro geral de áreas (todas as plantas), desenhado em mm de papel na caixa da vista. */
-export function areaTablePartsOf(p: Project, vp: SheetViewport, lang: Lang = 'pt'): ViewportParts {
+export function areaTablePartsOf(p: Project, vp: SheetViewport, lang: Lang = 'en'): ViewportParts {
   const out = emptyParts();
   const rows = areaTableAllRows(p, lang);
   if (rows.length === 0) return out;

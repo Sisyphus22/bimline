@@ -385,10 +385,10 @@ const SITIO: Command[] = [
       source: 'dxf',
       unit: 'm',
       visible: true,
-      layers: [{ name: 'LOTE' }],
+      layers: [{ name: 'LOT' }],
       paths: [
         {
-          layer: 'LOTE',
+          layer: 'LOT',
           pts: [
             { x: -2, y: -3 },
             { x: 10, y: -3 },
@@ -399,7 +399,7 @@ const SITIO: Command[] = [
           closed: true,
         },
       ],
-      texts: [{ layer: 'LOTE', at: { x: 0, y: 9 }, text: 'LOTE', height: 0.3, rotation: 0 }],
+      texts: [{ layer: 'LOT', at: { x: 0, y: 9 }, text: 'LOT', height: 0.3, rotation: 0 }],
     },
   },
   {
@@ -445,7 +445,7 @@ function movelImportado(): Command[] {
           groups: [{ start: 0, count: 6, materialIndex: 0 }],
         },
       ],
-      materials: [{ name: 'Tecido', color: [0.7, 0.6, 0.5], opacity: 1, category: 'fabric' }],
+      materials: [{ name: 'Fabric', color: [0.7, 0.6, 0.5], opacity: 1, category: 'fabric' }],
       textures: [],
     },
     'fa_tapete_teste',
@@ -528,7 +528,7 @@ const PRANCHA: Command = {
 };
 
 /** Monta o teste de disciplinas completo como uma lista de comandos, no mesmo estilo dos outros modelos. */
-export function casaDisciplinas(cmds: Command[], lang: Lang = 'pt'): void {
+export function casaDisciplinas(cmds: Command[], lang: Lang = 'en'): void {
   for (const familia of FAMILIAS) cmds.push({ type: 'upsertFamily', family: familia });
   for (const c of PAREDES) cmds.push(c);
   for (const c of ABERTURAS) cmds.push(c);

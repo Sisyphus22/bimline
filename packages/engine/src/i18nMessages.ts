@@ -596,7 +596,7 @@ export function t(lang: Lang, key: DictKey, args?: Record<string, string | numbe
 }
 
 /** Número com casas fixas e o separador do idioma (`, ` em PT, `.` em EN), sem depender do locale do runtime. */
-export function numLang(value: number, decimals: number, lang: Lang = 'pt'): string {
+export function numLang(value: number, decimals: number, lang: Lang = 'en'): string {
   // units-ok: formatador de propósito geral do pacote (o separador vem do idioma)
   const text = value.toFixed(decimals);
   return lang === 'en' ? text : text.replace('.', ','); // units-ok: separador decimal vem do idioma

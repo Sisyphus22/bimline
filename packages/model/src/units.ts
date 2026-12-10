@@ -95,7 +95,7 @@ const DEFAULT_UNITS: ResolvedUnits = {
 };
 
 /** Padrões do programa no idioma pedido: PT devolve sempre a mesma referência. */
-export function defaultUnits(lang: Lang = 'pt'): ResolvedUnits {
+export function defaultUnits(lang: Lang = 'en'): ResolvedUnits {
   return lang === 'en' ? EN_DEFAULT_UNITS : DEFAULT_UNITS;
 }
 
@@ -123,7 +123,7 @@ function resolveFormat<U extends string>(
 }
 
 /** Mescla campo a campo com os padrões; casas decimais fora de 0..5 são limitadas. */
-export function resolveUnits(u: UnitsSettings | undefined, lang: Lang = 'pt'): ResolvedUnits {
+export function resolveUnits(u: UnitsSettings | undefined, lang: Lang = 'en'): ResolvedUnits {
   const fallback = defaultUnits(lang);
   if (!u) return fallback;
   const decimalSymbol = u.decimalSymbol === '.' || u.decimalSymbol === ',' ? u.decimalSymbol : fallback.decimalSymbol;
@@ -146,7 +146,7 @@ const cache = new WeakMap<object, Partial<Record<Lang, ResolvedUnits>>>();
  * Unidades de um projeto, memoizadas pela identidade de `settings.units` e pelo idioma. Sem `units` devolve a
  * referência de `defaultUnits(lang)`.
  */
-export function unitsOf(p: Pick<Project, 'settings'> | undefined, lang: Lang = 'pt'): ResolvedUnits {
+export function unitsOf(p: Pick<Project, 'settings'> | undefined, lang: Lang = 'en'): ResolvedUnits {
   const settings = p?.settings?.units;
   if (!settings) return defaultUnits(lang);
   const byLang = cache.get(settings) ?? {};

@@ -341,7 +341,7 @@ const rank = (f: SheetAlignFeature): number => (f.kind === 'moldura' ? 1 : f.kin
 export function sheetAlignFeatures(q: SheetAlignQuery): SheetAlignFeature[] {
   if (!(q.zoom > 0)) return [];
   const prefer = q.prefer ?? 'faces';
-  const lang: Lang = q.lang ?? 'pt';
+  const lang: Lang = q.lang ?? 'en';
   const tol = TOL_PX / q.zoom;
   const out: SheetAlignFeature[] = [];
   q.sheet.viewports.forEach((vp, i) => {

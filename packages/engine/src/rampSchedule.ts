@@ -114,7 +114,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * CSV com separador ';', decimal do idioma (ou o do projeto), cabeçalho no idioma ativo e BOM UTF-8. Sem `units`, usa as
  * unidades padrão do idioma (m, m² e m³).
  */
-export function rampScheduleToCsv(rows: RampScheduleRow[], totals: RampScheduleTotals, units?: ResolvedUnits, lang: Lang = 'pt'): string {
+export function rampScheduleToCsv(rows: RampScheduleRow[], totals: RampScheduleTotals, units?: ResolvedUnits, lang: Lang = 'en'): string {
   const u = units ?? defaultUnits(lang);
   const n = (q: 'length' | 'area' | 'volume' | 'slope', v: number, d: number): string => scheduleCsvCell(u, q, v, d, lang);
   const body = rows.map((r) => [

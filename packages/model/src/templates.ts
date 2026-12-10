@@ -12,7 +12,7 @@ import { predio10 } from './templatePredio10.ts';
 export type TemplateId = 'blank' | 'house2' | 'studio' | 'house-premium' | 'predio10' | 'esquadrias' | 'casa-disciplinas';
 
 /** Modelos oferecidos no diálogo de projeto novo, no idioma pedido. */
-export function templates(lang: Lang = 'pt'): Array<{ id: TemplateId; name: string; description: string; area: string }> {
+export function templates(lang: Lang = 'en'): Array<{ id: TemplateId; name: string; description: string; area: string }> {
   return [
     { id: 'blank', name: t(lang, 'md_tpl_blank'), description: t(lang, 'md_tpl_blank_desc'), area: '—' },
     {
@@ -35,7 +35,7 @@ export function templates(lang: Lang = 'pt'): Array<{ id: TemplateId; name: stri
 }
 
 /** Modelos em PT (compatibilidade); use `templates(lang)` para o idioma ativo. */
-export const TEMPLATES: Array<{ id: TemplateId; name: string; description: string; area: string }> = templates('pt');
+export const TEMPLATES: Array<{ id: TemplateId; name: string; description: string; area: string }> = templates('en');
 
 let seq = 0;
 const wall = (a: [number, number], b: [number, number], typeId: string, id?: string): Omit<Wall, 'order'> =>
@@ -129,7 +129,7 @@ function studio(cmds: Command[]): void {
   for (const o of os) cmds.push({ type: 'addOpening', opening: o });
 }
 
-export function buildTemplate(id: TemplateId, lang: Lang = 'pt'): Project {
+export function buildTemplate(id: TemplateId, lang: Lang = 'en'): Project {
   const name = id === 'blank' ? undefined : templates(lang).find((t) => t.id === id)!.name;
   const store = new ProjectStore(createEmptyProject(name, lang));
   const cmds: Command[] = [];

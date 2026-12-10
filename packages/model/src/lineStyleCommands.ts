@@ -20,7 +20,7 @@ export function lineStyleUsage(p: Project): Record<Id, number> {
 }
 
 /** Cria ou substitui (pelo id) um estilo. O primeiro uso grava junto os embutidos, para o projeto passar a ter a lista completa. */
-export function applyUpsertLineStyle(p: Project, style: LineStyle, lang: Lang = 'pt'): void {
+export function applyUpsertLineStyle(p: Project, style: LineStyle, lang: Lang = 'en'): void {
   const next: LineStyle = { ...style, name: style.name.trim() };
   const issues = lineStyleIssues(next, lang);
   if (issues.length) throw new Error(issues.join(' '));
@@ -36,7 +36,7 @@ export function applyUpsertLineStyle(p: Project, style: LineStyle, lang: Lang = 
  * Exclui um estilo. Em uso, exige `reassignTo` (outro estilo existente): as linhas passam para ele no mesmo comando.
  * Nunca exclui o último estilo.
  */
-export function applyRemoveLineStyle(p: Project, id: Id, reassignTo: Id | undefined, lang: Lang = 'pt'): void {
+export function applyRemoveLineStyle(p: Project, id: Id, reassignTo: Id | undefined, lang: Lang = 'en'): void {
   const all = lineStylesOf(p);
   if (!all.some((s) => s.id === id)) throw new Error(t(lang, 'md_ls_missing'));
   if (all.length <= 1) throw new Error(t(lang, 'md_ls_last'));

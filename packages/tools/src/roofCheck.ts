@@ -41,7 +41,7 @@ export interface RoofCheckResult {
  * Pergunta exibida ao usuário quando o formato do telhado cria degraus verticais entre águas (ex.: canto reentrante
  * entre beiral e empena) para decidir entre fechar os vãos com testeira (`closeStepGaps: true`) ou deixar aberto.
  */
-export function roofStepMessage(p: Project, roof: Roof, steps: readonly SkeletonStep[], lang: Lang = 'pt'): string {
+export function roofStepMessage(p: Project, roof: Roof, steps: readonly SkeletonStep[], lang: Lang = 'en'): string {
   const maxDz = steps.reduce((m, s) => Math.max(m, s.dz), 0);
   const dz = formatQuantity(unitsOf(p, lang), 'length', maxDz);
   const at = pointsText([...steps]);
@@ -100,7 +100,7 @@ export function roofPatchProblem(p: Project, ids: Id[], patch: Partial<Roof>): s
 }
 
 /** Aplica a alteração de telhados pelo ambiente da ferramenta, se o motor ainda gerar águas; senão não aplica e avisa. */
-export function commitRoofPatch(env: Pick<ToolEnv, 'project' | 'exec' | 'say'>, ids: Id[], patch: Partial<Roof>, lang: Lang = 'pt'): boolean {
+export function commitRoofPatch(env: Pick<ToolEnv, 'project' | 'exec' | 'say'>, ids: Id[], patch: Partial<Roof>, lang: Lang = 'en'): boolean {
   const problem = roofPatchProblem(env.project(), ids, patch);
   if (problem) {
     env.say(t(lang, 'tl_msg_roof_change_failed', { problem }));

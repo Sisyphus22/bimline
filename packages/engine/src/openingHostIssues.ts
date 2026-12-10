@@ -6,7 +6,7 @@ import { t as tr, type Lang } from './i18nMessages.ts';
  * esquadria nessa parede. Ela fica no arquivo (nunca é apagada) e é listada com este aviso de "não suportado nesta versão"
  * (`esquadria-em-parede-curva-inclinada`), em qualquer tipo (com ou sem forma); o desenho segue o caminho normal da parede.
  */
-export function openingHostIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function openingHostIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   for (const o of Object.values(p.elements)) {
     if (!isOpening(o)) continue;

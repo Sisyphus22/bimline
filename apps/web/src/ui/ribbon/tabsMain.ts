@@ -11,7 +11,7 @@ export const TAB_ARQUITETURA: RibbonTab = {
     P_SELECT,
     panel(
       'construir',
-      t('Construir', 'Build'),
+      t('Build', 'Build'),
       tool('wall'),
       stack(tool('attachroof', 'small'), tool('detachroof', 'small')),
       // Porta e janela na cortina ficam no menu das esquadrias, com ícone próprio de cortina (distinto da porta e da janela comuns).
@@ -34,7 +34,7 @@ export const TAB_ARQUITETURA: RibbonTab = {
         tool('slab', 'small', { label: t('Piso: Estrutural (Laje)', 'Floor: Structural (Slab)') }),
         soon(t('Piso por face', 'Floor by Face'), 'floor', 'small'),
       ]),
-      stack(soonS(t('Sistema de fachada cortina', 'Curtain System'), 'curtain'), soonS(t('Grade de fachada cortina', 'Curtain Grid'), 'curtain'), soonS(t('Montante', 'Mullion'), 'curtain')),
+      stack(soonS(t('Sistema de fachada cortina', 'Curtain System'), 'curtain'), soonS(t('Grade de fachada cortina', 'Curtain Grid'), 'curtain'), soonS(t('Mullion', 'Mullion'), 'curtain')),
     ),
     panel(
       'circulacao',

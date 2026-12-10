@@ -37,7 +37,7 @@ const nivelExiste = (p: Project, id: string): boolean => p.levels.some((l) => l.
  * Aplica um comando de terreno (A.3 item 4). Devolve false quando o comando não é de terreno. Elemento inválido é
  * recusado (lança) e o projeto não muda. Apagar usa `deleteElements`, que leva as regiões do terreno junto.
  */
-export function applyTerrainCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyTerrainCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addTerrain': {
       if (!nivelExiste(p, c.terrain.levelId)) throw new Error(t(lang, 'md_cmd_level_missing_id', { id: c.terrain.levelId }));

@@ -18,7 +18,7 @@ function Swatch({ cor }: { cor?: string }): ReactElement {
 }
 
 /** Mensagem de erro de uma faixa, ou `null` quando ela é válida. Usada também pelo diálogo para bloquear o OK. */
-export function stripError(s: WallStrip, lang: Lang = 'pt'): string | null {
+export function stripError(s: WallStrip, lang: Lang = 'en'): string | null {
   if (!(s.z1 > s.z0)) return translate(lang, 'dlt_strip_err_end_height');
   if (!(s.thickness > 0)) return translate(lang, 'dlt_strip_err_thickness');
   return null;

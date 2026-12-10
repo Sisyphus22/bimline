@@ -42,7 +42,7 @@ const TEXTOS = {
 } as const;
 
 /** Dica do primeiro passo de cada tipo (a barra de status usa a mesma ao trocar o tipo). */
-export const arrayHint = (radial: boolean, lang: Lang = 'pt'): string => (radial ? TEXTOS[lang === 'pt' ? 'pt' : 'en'].hintRadial : TEXTOS[lang === 'pt' ? 'pt' : 'en'].hintLinear);
+export const arrayHint = (radial: boolean, lang: Lang = 'en'): string => (radial ? TEXTOS[lang === 'pt' ? 'pt' : 'en'].hintRadial : TEXTOS[lang === 'pt' ? 'pt' : 'en'].hintLinear);
 
 /** Porta ou janela sozinha não se copia: ela depende da parede hospedeira (D3). */
 export const AVISO_HOSPEDEIRA = TEXTOS.pt.hospedeira;
@@ -74,7 +74,7 @@ export class ArrayTool extends SelectionTool {
   private stepMode = '';
 
   private lang(): Lang {
-    return this.env.lang?.() ?? 'pt';
+    return this.env.lang?.() ?? 'en';
   }
   /** Textos no idioma ativo, com fallback EN enquanto os novos idiomas não têm tradução. */
   private textos() {

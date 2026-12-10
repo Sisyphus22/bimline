@@ -139,7 +139,7 @@ function balaustres(nome: string, perfil: PerfilGC, materialId: string, periodo:
 type TextosTipo = readonly [Parameters<typeof t>[1], Parameters<typeof t>[1]];
 
 /** Tipos de guarda-corpo iniciais no idioma pedido. */
-export function tiposGuardaCorpo(lang: Lang = 'pt'): TipoGuardaCorpo[] {
+export function tiposGuardaCorpo(lang: Lang = 'en'): TipoGuardaCorpo[] {
   const base = (id: string, code: string, [nomeKey, descKey]: TextosTipo, altura: number, o: Partial<TipoGuardaCorpo>): TipoGuardaCorpo => ({
     id,
     name: t(lang, nomeKey),
@@ -240,7 +240,7 @@ function perfisDoTipo(tipo: TipoGuardaCorpo): PerfilGC[] {
 }
 
 /** 1ª mensagem de erro do tipo de guarda-corpo ao salvar, ou null. Regras da decisão 0055 §4.2. */
-export function tipoGuardaCorpoIssue(tipo: TipoGuardaCorpo, lang: Lang = 'pt'): string | null {
+export function tipoGuardaCorpoIssue(tipo: TipoGuardaCorpo, lang: Lang = 'en'): string | null {
   if (!(tipo.altura > 0)) return t(lang, 'md_gc_altura_positiva');
   if (!(tipo.folgaInferior >= 0)) return t(lang, 'md_gc_folga_negativa');
   const limite = (what: string, n: number, max: number): string | null => (n > max ? t(lang, 'md_gc_limite', { what, max }) : null);

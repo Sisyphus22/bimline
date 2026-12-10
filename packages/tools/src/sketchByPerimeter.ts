@@ -158,7 +158,7 @@ function ringToSegs(ring0: Ring, circles: Circle[]): SketchSeg[] {
 export function perimeterFromBox(ctx: SketchCtx, boxMin: Vec2, boxMax: Vec2, opts: { top?: boolean } = {}): PerimeterResult {
   const levelId = ctx.levelId();
   const p = projetoDaPlanta(ctx.project(), levelId);
-  const lang = ctx.lang?.() ?? 'pt';
+  const lang = ctx.lang?.() ?? 'en';
   const vis = visibleIn(ctx);
   const box = boxOf([boxMin, boxMax]);
   const walls = wallsOfPlan(p, levelId).filter((w) => vis(w.id) && axisTouchesBox(w, box));

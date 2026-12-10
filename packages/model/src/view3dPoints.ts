@@ -22,7 +22,7 @@ export function view3DPointOf(p: Pick<Project, 'view3dPoints'>, id: Id): View3DP
 }
 
 /** Nome padrão de um ponto novo: "Vista 3D" ou "Vista 3D 2", "Vista 3D 3"… */
-export function defaultView3DPointName(p: Pick<Project, 'view3dPoints'>, lang: Lang = 'pt'): string {
+export function defaultView3DPointName(p: Pick<Project, 'view3dPoints'>, lang: Lang = 'en'): string {
   const nomes = new Set(projectView3DPoints(p).map((x) => x.name));
   const first = t(lang, 'md_doc_view3d');
   if (!nomes.has(first)) return first;
@@ -71,7 +71,7 @@ function nomeIssue(name: string, lang: Lang): string | null {
 }
 
 /** Aplica um comando do catálogo sobre o rascunho do projeto. Lança Error no idioma pedido se recusar. */
-export function applyView3DPointCommand(p: Project, c: View3DPointCommand, lang: Lang = 'pt'): void {
+export function applyView3DPointCommand(p: Project, c: View3DPointCommand, lang: Lang = 'en'): void {
   switch (c.type) {
     case 'addView3DPoint': {
       const nome = nomeIssue(c.point.name, lang);

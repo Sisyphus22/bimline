@@ -473,7 +473,7 @@ export function pasteAlignedToLevelsCommand(
   return { command: { type: 'batch', commands }, byLevel, warnings };
 }
 
-/** Lote já calculado e o rascunho da prévia: evita recalcular no clique de "Pré-visualizar" e no "Colar". */
+/** Lote já calculado e o rascunho da prévia: evita recalcular no clique de "Pré-visualizar" e no "Paste". */
 export interface PreparedPasteLevels {
   result: PasteLevelsResult;
   draft: Project;

@@ -511,7 +511,7 @@ const COMANDOS_DE_GEOMETRIA = new Set<Command['type']>([
  * Aplica um comando ao projeto (único ponto de escrita, docs/01 §5). Depois de um comando que muda L ou H de uma
  * parede cortina, as sobrescritas são remapeadas e regravadas no mesmo passo de desfazer (decisão 0056, §4.4).
  */
-export function applyCommand(p: Project, c: Command, lang: Lang = 'pt'): void {
+export function applyCommand(p: Project, c: Command, lang: Lang = 'en'): void {
   // Resíduo de junção: só o comando externo (um lote conta como um) limpa, depois de todos os filhos moverem as pontas.
   if (profundidadeComando === 0 && movesWallEnds(c)) {
     const antes = snapshotEnds(p);

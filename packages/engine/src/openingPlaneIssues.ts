@@ -7,7 +7,7 @@ import { inclinedFitsArc } from './openingTilt.ts';
  * Aviso F2.8: abertura em plano 'inclinado' (declarado ou padrão da janela) numa parede de arco inclinada cujo vão não
  * cabe no limite w² ≤ 0,4·R. O sólido usa o modo vertical nesse vão.
  */
-export function openingPlaneIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function openingPlaneIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   if (!Object.values(p.elements).some((e) => e.kind === 'wall' && !!e.tilt)) return [];
   const out: ValidationIssue[] = [];
   for (const lv of p.levels) {

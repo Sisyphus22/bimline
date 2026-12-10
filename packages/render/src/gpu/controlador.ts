@@ -37,7 +37,7 @@ function concluir(gpu: GpuContext, canvas: HTMLCanvasElement): GpuResult {
  * Cada tentativa usa um canvas novo (um canvas aceita um único tipo de contexto) e cada dispositivo WebGPU pede
  * adapter novo. Devolve `null` quando só resta a CPU: quem chama desenha a planta em Canvas2D.
  */
-export async function createGpu(newCanvas: () => HTMLCanvasElement, prefer: PreferenciaGpu = 'auto', lang: Lang = 'pt'): Promise<GpuResult | null> {
+export async function createGpu(newCanvas: () => HTMLCanvasElement, prefer: PreferenciaGpu = 'auto', lang: Lang = 'en'): Promise<GpuResult | null> {
   for (const camada of ordemDeFallback(prefer)) {
     if (camada === 'cpu') break;
     const inicio = performance.now();
@@ -73,7 +73,7 @@ export interface PlanoDeRecuperacao {
   status: string;
 }
 
-export function planejarRecuperacao(camada: 'webgpu' | 'webgl2', motivo: string, guarda: GuardaDeRecuperacao, lang: Lang = 'pt'): PlanoDeRecuperacao {
+export function planejarRecuperacao(camada: 'webgpu' | 'webgl2', motivo: string, guarda: GuardaDeRecuperacao, lang: Lang = 'en'): PlanoDeRecuperacao {
   guarda.registrarPerda();
   const acao = decidirEscalonamento(camada, guarda);
   const aviso =
@@ -138,7 +138,7 @@ export interface ControladorGpu {
 export function criarControladorGpu(opcoes: OpcoesControladorGpu): ControladorGpu {
   const novoCanvas = opcoes.novoCanvas ?? (() => document.createElement('canvas'));
   const guarda = opcoes.guarda ?? new GuardaDeRecuperacao();
-  const lang = opcoes.lang ?? 'pt';
+  const lang = opcoes.lang ?? 'en';
   let seq = 0;
   let ativo = true;
   let atual: GpuResult | null = null;

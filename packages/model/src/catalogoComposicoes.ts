@@ -188,9 +188,9 @@ const CATALOGO_COMPOSICOES_BR_PT: OpeningType[] = [
 ];
 
 /** Catálogo de composições no idioma pedido (nomes são gerados na criação). */
-export function catalogoComposicoes(lang: Lang = 'pt'): OpeningType[] {
+export function catalogoComposicoes(lang: Lang = 'en'): OpeningType[] {
   return CATALOGO_COMPOSICOES_BR_PT.map((x) => ({ ...x, name: openingName(x.name, lang) }));
 }
 
 /** Catálogo de composições em PT (compatibilidade); use `catalogoComposicoes(lang)` para o idioma ativo. */
-export const CATALOGO_COMPOSICOES_BR: OpeningType[] = catalogoComposicoes('pt');
+export const CATALOGO_COMPOSICOES_BR: OpeningType[] = catalogoComposicoes('en');

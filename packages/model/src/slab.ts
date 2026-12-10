@@ -36,7 +36,7 @@ const LT = (fn: Layer['function'], materialId: string, thickness: number, termin
 const st = (id: string, name: string, code: string, description: string, layers: Layer[], cost = 0): SlabType => ({ id, name, code, description, layers, cost });
 
 /** Tipos de laje iniciais (camadas do topo para baixo), no idioma pedido. */
-export function slabTypes(lang: Lang = 'pt'): SlabType[] {
+export function slabTypes(lang: Lang = 'en'): SlabType[] {
   return [
     st('ls_mac12', t(lang, 'md_slab_mac12'), 'LJ-12', t(lang, 'md_slab_mac12_desc'), [L('structure', 'mat_concreto', 0.12)], 190),
     st('ls_mac15', t(lang, 'md_slab_mac15'), 'LJ-15', t(lang, 'md_slab_mac15_desc'), [
@@ -56,4 +56,4 @@ export function slabTypes(lang: Lang = 'pt'): SlabType[] {
 }
 
 /** Tipos de laje em PT (compatibilidade); use `slabTypes(lang)` para o idioma ativo. */
-export const DEFAULT_SLAB_TYPES: SlabType[] = slabTypes('pt');
+export const DEFAULT_SLAB_TYPES: SlabType[] = slabTypes('en');

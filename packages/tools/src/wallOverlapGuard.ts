@@ -16,7 +16,7 @@ import { t as translate, type Lang } from './i18n.ts';
 const emCm = (m: number): string => `${Math.round(m * 100)} cm`;
 
 /** Mensagem única do bloqueio: diz o motivo e que nada mudou. */
-export function wallOverlapMessage(c: WallConflict, lang: Lang = 'pt'): string {
+export function wallOverlapMessage(c: WallConflict, lang: Lang = 'en'): string {
   return translate(lang, 'tl_msg_wall_overlap', { wall: elementLabel(c.wall), d: emCm(c.overlap.length) });
 }
 
@@ -25,7 +25,7 @@ export function wallOverlapMessage(c: WallConflict, lang: Lang = 'pt'): string {
  * despercebida). Devolve true para quem recusa — as ferramentas usam `return notifyWallOverlap(...)`.
  */
 export function notifyWallOverlap(env: ToolEnv, conflict: WallConflict): boolean {
-  const message = wallOverlapMessage(conflict, env.lang?.() ?? 'pt');
+  const message = wallOverlapMessage(conflict, env.lang?.() ?? 'en');
   env.say(message);
   // A vista realça a parede que impede a operação em amarelo enquanto o alerta estiver aberto.
   env.alert?.(message, [conflict.wall.id]);

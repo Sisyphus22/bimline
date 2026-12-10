@@ -190,7 +190,7 @@ function escada(cmds: Command[], nivel: Id, topo: Topo): void {
 }
 
 /** Monta o prédio de 10 pavimentos como uma lista de comandos, no mesmo estilo de `house2` e `casaAltoPadrao`. */
-export function predio10(cmds: Command[], lang: Lang = 'pt'): void {
+export function predio10(cmds: Command[], lang: Lang = 'en'): void {
   for (const l of niveis(lang)) cmds.push({ type: 'upsertLevel', level: l });
   cmds.push({ type: 'upsertSlabType', slabType: lajeType(lang) });
   cmds.push({ type: 'upsertFloorType', floorType: pisoType(lang) });

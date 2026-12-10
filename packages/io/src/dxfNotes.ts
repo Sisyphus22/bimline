@@ -4,10 +4,10 @@ import type { DxfPoint } from './dxf.ts';
 import type { DxfTextEntity } from './dxfDoc.ts';
 
 /** Camadas das anotações da planta (decisão 0019): cotas em LINE e TEXT; textos livres em TEXT. */
-export const DXF_LAYER_COTAS = 'COTAS';
-export const DXF_LAYER_TEXTOS = 'TEXTOS';
-export const DXF_LAYER_DETALHE = 'DETALHE';
-export const DXF_LAYER_ETIQUETAS = 'ETIQUETAS';
+export const DXF_LAYER_COTAS = 'DIMENSIONS';
+export const DXF_LAYER_TEXTOS = 'TEXTS';
+export const DXF_LAYER_DETALHE = 'DETAIL';
+export const DXF_LAYER_ETIQUETAS = 'TAGS';
 
 export interface DxfNoteText {
   at: DxfPoint;

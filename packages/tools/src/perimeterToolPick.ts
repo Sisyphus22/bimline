@@ -165,11 +165,11 @@ export function triangleHit(draft: SketchDraft, p: Vec2, mpp: number): string | 
 }
 
 /** Dica da forma "Por ambiente" na barra de status. */
-export const roomHint = (lang: Lang = 'pt'): string => translate(lang, 'tl_hint_perim_room');
+export const roomHint = (lang: Lang = 'en'): string => translate(lang, 'tl_hint_perim_room');
 export const ROOM_HINT = roomHint();
 
 /** Prévia do ambiente sob o cursor (contorno tracejado e o nome). Fora de ambiente, a prévia fica vazia. */
-export function roomHover(ctx: SketchCtx, at: Vec2, lang: Lang = 'pt'): { items: PreviewItem[]; say: string } {
+export function roomHover(ctx: SketchCtx, at: Vec2, lang: Lang = 'en'): { items: PreviewItem[]; say: string } {
   const r = roomAt(ctx, at);
   if (!r) return { items: [], say: translate(lang, 'tl_msg_room_click_empty') };
   const name = r.name || translate(lang, 'tl_label_room');
@@ -181,7 +181,7 @@ export function roomHover(ctx: SketchCtx, at: Vec2, lang: Lang = 'pt'): { items:
  * Clique em "Por ambiente": adiciona o contorno do ambiente ao rascunho (sem repetir as linhas que já estão nele) e
  * devolve o id do ambiente, que o forro usa em "Acompanhar o ambiente".
  */
-export function roomClick(ctx: SketchCtx, at: Vec2, d: SketchDraft, lang: Lang = 'pt'): { draft: SketchDraft; roomId?: Id; say: string } {
+export function roomClick(ctx: SketchCtx, at: Vec2, d: SketchDraft, lang: Lang = 'en'): { draft: SketchDraft; roomId?: Id; say: string } {
   const r = roomAt(ctx, at);
   if (!r) return { draft: d, say: translate(lang, 'tl_msg_room_click_empty') };
   const name = r.name || translate(lang, 'tl_label_room');

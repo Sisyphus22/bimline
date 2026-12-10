@@ -74,7 +74,7 @@ const LABELS: Record<SnapPointKind, keyof Dict> = {
 };
 
 /** Rótulo humano de cada tipo de ponto no idioma pedido (ausente = português). */
-export const snapLabel = (kind: SnapPointKind, lang: Lang = 'pt'): string => t(lang, LABELS[kind]);
+export const snapLabel = (kind: SnapPointKind, lang: Lang = 'en'): string => t(lang, LABELS[kind]);
 
 /**
  * Prioridade do empate de distância: índice menor vence. A geometria do desenho ganha da moldura (que passa por cima
@@ -212,7 +212,7 @@ function constructionPoints(group: SheetGroup, at: PaperPoint, tol: number, kept
  */
 export function snapPointsAt(q: SnapPointsQuery): SnapPoint[] {
   const { at, tol } = q;
-  const lang: Lang = q.lang ?? 'pt';
+  const lang: Lang = q.lang ?? 'en';
   if (!finite(at) || !Number.isFinite(tol) || tol < 0) return [];
   const kept = new Map<string, SnapPoint>();
   const groups = q.drawList?.groups ?? [];

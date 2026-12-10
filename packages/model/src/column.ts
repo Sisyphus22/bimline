@@ -35,7 +35,7 @@ export interface Column {
   order: number;
 }
 
-export function columnTypes(lang: Lang = 'pt'): ColumnType[] {
+export function columnTypes(lang: Lang = 'en'): ColumnType[] {
   const pt = lang === 'pt';
   return [
     {
@@ -87,7 +87,7 @@ export function columnTypes(lang: Lang = 'pt'): ColumnType[] {
   ];
 }
 
-export const DEFAULT_COLUMN_TYPES: ColumnType[] = columnTypes('pt');
+export const DEFAULT_COLUMN_TYPES: ColumnType[] = columnTypes('en');
 
 export function columnTypeMap(p: Project): Record<Id, ColumnType> {
   return p.columnTypes ?? Object.fromEntries(DEFAULT_COLUMN_TYPES.map((t) => [t.id, t]));

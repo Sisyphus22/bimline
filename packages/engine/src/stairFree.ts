@@ -143,7 +143,7 @@ export function planStairFree(path: Vec2[], H: number, type: StairType, o: Stair
 }
 
 function plan(path: Vec2[], H: number, type: StairType, o: StairFreeOptions): StairFreePlanResult {
-  const lang = o.lang ?? 'pt';
+  const lang = o.lang ?? 'en';
   const pt2 = pt2In(lang);
   const w = o.width;
   if (!(w > 0)) return { error: t(lang, 'egb_err_stair_width') };
@@ -362,7 +362,7 @@ export function optimizeStair(i: OptimizeStairInput): OptimizeStairResult | { er
 }
 
 function optimize(i: OptimizeStairInput): OptimizeStairResult | { error: string } {
-  const lang = i.lang ?? 'pt';
+  const lang = i.lang ?? 'en';
   const pt2 = pt2In(lang);
   const cmNum = cmNumIn(lang);
   const { path, H, type, width } = i;

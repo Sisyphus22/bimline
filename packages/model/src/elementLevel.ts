@@ -88,7 +88,7 @@ export function elementLevelId(e: Element | undefined): Id | null {
  * `heightOffset += cotaAntiga − cotaNova`. Com `keep: 'offset'`, só o nível muda. Guarda-corpo hospedado em
  * escada ou rampa acompanha o `levelId` do hospedeiro (a cota dele vem do hospedeiro, não de `cotaBase`).
  */
-export function applyElementLevel(p: Project, c: SetElementLevel, lang: Lang = 'pt'): void {
+export function applyElementLevel(p: Project, c: SetElementLevel, lang: Lang = 'en'): void {
   const target = p.levels.find((l) => l.id === c.levelId);
   if (!target) throw new Error(t(lang, 'md_cmd_level_missing_id', { id: c.levelId }));
   const ids = [...new Set(c.ids)];

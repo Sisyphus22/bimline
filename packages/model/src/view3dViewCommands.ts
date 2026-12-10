@@ -64,7 +64,7 @@ function put(p: Project, views: View3DView[]): void {
 }
 
 /** Aplica um comando das vistas 3D salvas. Devolve false quando o comando não é desta família. */
-export function applyView3dViewCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyView3dViewCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addView3d': {
       const view = normalized(c.view);

@@ -72,7 +72,7 @@ export function openingVentilationArea(raw: OpeningType): number {
  * do batente contra o núcleo da parede, recuo do batente (só com `wallThickness` e recuo > 0) e presença de verga.
  * `coreThickness` é a espessura do núcleo (DEC-1); `wallThickness`, a da parede que hospeda o tipo.
  */
-export function openingChecks(raw: OpeningType, coreThickness: number, units = defaultUnits(), lang: Lang = 'pt', wallThickness?: number): OpeningCheck[] {
+export function openingChecks(raw: OpeningType, coreThickness: number, units = defaultUnits(), lang: Lang = 'en', wallThickness?: number): OpeningCheck[] {
   const t = spanTypeOf(raw); // as larguras e alturas abaixo são do VÃO (com `nominalRef` 'leaf' a folha ganha a folga)
   const out: OpeningCheck[] = [];
   const freeW = openingClearWidth(t);

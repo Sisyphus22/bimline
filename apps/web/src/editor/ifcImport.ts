@@ -246,7 +246,7 @@ function partesDe(contagem: Record<string, number>, lang: Lang): string[] {
 }
 
 /** Resumo do relatório, sem tocar no DOM. `report.levels` já vem do importador (sempre ao menos 1). */
-export function resumoImportacao(report: ImportReport, lang: Lang = 'pt'): ResumoImportacao {
+export function resumoImportacao(report: ImportReport, lang: Lang = 'en'): ResumoImportacao {
   const elementos = partesDe(report.imported, lang);
   const niveis = report.levels > 0 ? contar(report.levels, [t(lang, 'edc_ifc_level_one'), t(lang, 'edc_ifc_level_many')], lang) : '';
   const texto = [elementos.length ? elementos.join(', ') : t(lang, 'edc_ifc_none'), niveis].filter(Boolean).join(' · ');

@@ -158,6 +158,6 @@ export function hasUnsavedChanges(draft: StairType | null, saved: StairType | nu
 }
 
 /** Cópia do rascunho atual (com as alterações não salvas), com id novo e nome "(cópia)". */
-export function duplicateDraft(draft: StairType, id: string = newId('stt'), lang: Lang = 'pt'): StairType {
+export function duplicateDraft(draft: StairType, id: string = newId('stt'), lang: Lang = 'en'): StairType {
   return { ...structuredClone(draft), id, name: `${draft.name} ${translate(lang, 'dlt_duplicate_suffix')}` };
 }

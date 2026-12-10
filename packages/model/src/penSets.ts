@@ -102,7 +102,7 @@ export function penSetById(id: string): PenSet | undefined {
  * Problemas de um conjunto do usuário, no idioma pedido: nome vazio (depois de `trim`) ou com mais de 60 caracteres,
  * id sem o prefixo `ps_` ou igual ao de um conjunto embutido, e pesos/categorias inválidos (mesma validação dos gráficos).
  */
-export function userPenSetIssues(s: UserPenSet, lang: Lang = 'pt'): string[] {
+export function userPenSetIssues(s: UserPenSet, lang: Lang = 'en'): string[] {
   const out: string[] = [];
   const name = typeof s.name === 'string' ? s.name.trim() : '';
   if (name === '' || name.length > 60) out.push(t(lang, 'md_penset_name_invalid'));

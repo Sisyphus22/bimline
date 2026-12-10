@@ -169,7 +169,7 @@ export function coordenadaDoProjeto(p: Pick<Project, 'localizacao'>, real: { les
 }
 
 /** Problema da localização, ou null se estiver válida (números finitos e faixas dos campos opcionais). */
-export function localizacaoIssue(l: Localizacao, lang: Lang = 'pt'): string | null {
+export function localizacaoIssue(l: Localizacao, lang: Lang = 'en'): string | null {
   const obrigatorios = [l?.origemE, l?.origemN, l?.cotaZero, l?.norteVerdadeiro];
   const opcionais = [l?.utmZona, l?.latitude, l?.longitude, l?.fusoHoras];
   const obrigatoriosOk = obrigatorios.every((n) => typeof n === 'number' && Number.isFinite(n));

@@ -31,7 +31,7 @@ export function parseDelta(text: string, u: ResolvedUnits): Vec2 | null {
 }
 
 /** Prévia da face sob o cursor: realce, rótulo e aviso para a barra de status. */
-export function facePreview(env: ToolEnv, at: Vec2, cycle: number, lang: Lang = 'pt', topDefault = false): { items: PreviewItem[]; msg: string } {
+export function facePreview(env: ToolEnv, at: Vec2, cycle: number, lang: Lang = 'en', topDefault = false): { items: PreviewItem[]; msg: string } {
   const pick = faceAt(env, at, PICK_PX * env.metersPerPixel(), cycle, { topDefault });
   if (!pick) return { items: [], msg: translate(lang, 'tl_msg_point_face_axis_edge') };
   return {
@@ -41,7 +41,7 @@ export function facePreview(env: ToolEnv, at: Vec2, cycle: number, lang: Lang = 
 }
 
 /** Linha da face sob o cursor, ou o motivo de não servir (sem face, ou já está no esboço). */
-export function facePick(env: ToolEnv, at: Vec2, cycle: number, d: SketchDraft, lang: Lang = 'pt'): { seg: SketchSeg; label: string } | { msg: string } {
+export function facePick(env: ToolEnv, at: Vec2, cycle: number, d: SketchDraft, lang: Lang = 'en'): { seg: SketchSeg; label: string } | { msg: string } {
   const pick = faceAt(env, at, PICK_PX * env.metersPerPixel(), cycle, { topDefault: topDefaultFor(d.target) });
   if (!pick) return { msg: translate(lang, 'tl_msg_nothing_face') };
   if (hasSeg(d.segs, pick.seg)) return { msg: translate(lang, 'tl_msg_line_in_sketch') };
@@ -52,7 +52,7 @@ export function facePick(env: ToolEnv, at: Vec2, cycle: number, d: SketchDraft, 
  * Clique no modo de seleção. Linha de limite: seleciona a linha sob o cursor (Shift soma, Ctrl subtrai), e `geom` é false. Inclinação:
  * liga ou desliga o `definesSlope` da aresta do triângulo, e `geom` é true (muda a geometria do passo).
  */
-export function selectClick(d: SketchDraft, p: PointerInfo, slope: boolean, mpp: number, selectHint: string, lang: Lang = 'pt'): { next: SketchDraft; geom: boolean; msg: string } {
+export function selectClick(d: SketchDraft, p: PointerInfo, slope: boolean, mpp: number, selectHint: string, lang: Lang = 'en'): { next: SketchDraft; geom: boolean; msg: string } {
   if (slope) {
     const id = triangleHit(d, p.raw, mpp);
     if (!id) return { next: d, geom: false, msg: translate(lang, 'tl_msg_click_slope_triangle') };
@@ -67,7 +67,7 @@ export function selectClick(d: SketchDraft, p: PointerInfo, slope: boolean, mpp:
 }
 
 /** Contorno pelas paredes da caixa de `a` a `b`, ou null se a caixa é um clique. `segs` vazio = nada pego (aviso em `msg`). */
-export function boxPick(env: ToolEnv, a: Vec2, b: Vec2, lang: Lang = 'pt', top = false): { segs: SketchSeg[]; msg: string } | null {
+export function boxPick(env: ToolEnv, a: Vec2, b: Vec2, lang: Lang = 'en', top = false): { segs: SketchSeg[]; msg: string } | null {
   if (dist(a, b) < BOX_MIN_PX * env.metersPerPixel()) return null;
   const r = perimeterFromBox(env, a, b, { top });
   if (r.segs.length === 0) return { segs: [], msg: r.warnings.join(' ') || translate(lang, 'tl_msg_no_walls_box') };
@@ -78,7 +78,7 @@ const PICK_HINT = (lang: Lang): string => translate(lang, 'tl_hint_perim_pick');
 const BOX_HINT = (lang: Lang): string => translate(lang, 'tl_hint_perim_box');
 
 /** Dica da barra de status ao escolher uma forma da galeria (ou uma das capturas). */
-export function shapeHintOf(kind: string, lang: Lang = 'pt'): string {
+export function shapeHintOf(kind: string, lang: Lang = 'en'): string {
   if (kind === 'pickFace') return PICK_HINT(lang);
   if (kind === 'byPerimeter') return BOX_HINT(lang);
   if (kind === 'pickRoom') return roomHint(lang);

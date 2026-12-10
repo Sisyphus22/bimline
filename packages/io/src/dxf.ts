@@ -193,9 +193,9 @@ const massLayersOf = (geo: DxfLevelGeometry): string[] => (geo.masses === undefi
 
 export const DXF_LAYER_CONTOUR = 'PAREDE_CONTORNO';
 /** Camada dos forros da planta de forro (decisão 0021). */
-export const DXF_LAYER_CEILING = 'FORRO';
+export const DXF_LAYER_CEILING = 'CEILING';
 /** Vãos que cortam o plano de corte (furam a parede): retângulo na camada `ABERTURAS` quando não há símbolo. */
-export const DXF_LAYER_OPENINGS = 'ABERTURAS';
+export const DXF_LAYER_OPENINGS = 'OPENINGS';
 /** Símbolo de planta do vão de corte (folhas, arcos, bordas do vão livre), em camada própria com o peso de corte da categoria. */
 export const DXF_LAYER_OPENING_SYMBOL = 'ABERTURA_SIMBOLO';
 /** Vãos acima do corte (peitoril acima do plano): símbolo tracejado, a parede fica inteira. */
@@ -219,7 +219,7 @@ export const DXF_LAYER_ROOF_GABLE = 'TELHADO_EMPENA';
 /** Camada da linha de desnível da mansarda (divisa entre a faixa íngreme e a suave, LINE), separada da cumeeira. */
 export const DXF_LAYER_ROOF_BREAK = 'TELHADO_DESNIVEL';
 /** Escadas: contorno dos degraus e patamares até a cota de corte (POLYLINE), linhas de espelho e seta de subida (LINE). */
-export const DXF_LAYER_STAIR = 'ESCADA';
+export const DXF_LAYER_STAIR = 'STAIR';
 /** Degraus e patamares acima da cota de corte e até o topo: contorno tracejado (POLYLINE). */
 export const DXF_LAYER_STAIR_ABOVE = 'ESCADA_ACIMA';
 export const DXF_LAYER_STAIR_RISER = 'ESCADA_ESPELHO';
@@ -227,20 +227,20 @@ export const DXF_LAYER_STAIR_ARROW = 'ESCADA_SETA';
 /** Símbolo de corte da escada: polilinha aberta em zigue-zague, só quando o plano de corte cruza a escada. */
 export const DXF_LAYER_STAIR_CUT = 'ESCADA_CORTE';
 /** Poste central do caracol: círculo fechado (POLYLINE) de 24 a 48 lados, abaixo ou na cota de corte. */
-export const DXF_LAYER_ROOM = 'AMBIENTES';
+export const DXF_LAYER_ROOM = 'ROOMS';
 /** Textos de ambiente (nome, número e área), no centro de cada ambiente. */
 export const DXF_LAYER_ROOM_TEXT = 'AMBIENTES_TEXTO';
 export const DXF_LAYER_STAIR_POST = 'ESCADA_POSTE';
 /** Rampas: contorno de lances e patamares até a cota de corte (POLYLINE), seta, linha de corte e texto da inclinação. */
-export const DXF_LAYER_RAMP = 'RAMPA';
+export const DXF_LAYER_RAMP = 'RAMP';
 /** Lances e patamares acima da cota de corte e até o topo: contorno tracejado (POLYLINE). */
 export const DXF_LAYER_RAMP_ABOVE = 'RAMPA_ACIMA';
 export const DXF_LAYER_RAMP_ARROW = 'RAMPA_SETA';
 export const DXF_LAYER_RAMP_CUT = 'RAMPA_CORTE';
 export const DXF_LAYER_RAMP_TEXT = 'RAMPA_TEXTO';
 /** Marcas de corte e elevação em planta (linha, setas e rótulo), separadas por tipo. */
-export const DXF_LAYER_CORTES = 'CORTES';
-export const DXF_LAYER_ELEVACOES = 'ELEVACOES';
+export const DXF_LAYER_CORTES = 'SECTIONS';
+export const DXF_LAYER_ELEVACOES = 'ELEVATIONS';
 
 /** Camada de cada estado de vão e de parede fora do corte. */
 const OPENING_LAYER: Record<DxfViewState, string> = {
@@ -266,22 +266,22 @@ function layerSafe(text: string): string {
 }
 
 /** Camada DXF de um material: `PAREDE_` + nome em maiúsculas, sem acentos nem símbolos. */
-export function dxfLayerOfMaterial(name: string, lang: Lang = 'pt'): string {
+export function dxfLayerOfMaterial(name: string, lang: Lang = 'en'): string {
   return `${dxfLayerPrefix('material', lang)}${layerSafe(name) || t(lang, 'io_dxf_layer_unnamed')}`;
 }
 
 /** Camada DXF de um tipo de piso: `PISO_` + código sem acentos nem símbolos (PS-01 vira PISO_PS_01). */
-export function dxfLayerOfFloor(typeCode: string, lang: Lang = 'pt'): string {
+export function dxfLayerOfFloor(typeCode: string, lang: Lang = 'en'): string {
   return `${dxfLayerPrefix('floor', lang)}${layerSafe(typeCode) || t(lang, 'io_dxf_layer_no_code')}`;
 }
 
 /** Camada DXF de um tipo de laje: `LAJE_` + código sem acentos nem símbolos (LJ-12 vira LAJE_LJ_12). */
-export function dxfLayerOfSlab(typeCode: string, lang: Lang = 'pt'): string {
+export function dxfLayerOfSlab(typeCode: string, lang: Lang = 'en'): string {
   return `${dxfLayerPrefix('slab', lang)}${layerSafe(typeCode) || t(lang, 'io_dxf_layer_no_code')}`;
 }
 
 /** Camada DXF do contorno de um tipo de telhado: `TELHADO_` + código (TL-01 vira TELHADO_TL_01). */
-export function dxfLayerOfRoof(typeCode: string, lang: Lang = 'pt'): string {
+export function dxfLayerOfRoof(typeCode: string, lang: Lang = 'en'): string {
   return `${dxfLayerPrefix('roof', lang)}${layerSafe(typeCode) || t(lang, 'io_dxf_layer_no_code')}`;
 }
 
@@ -570,7 +570,7 @@ function layerNamesOf(shapes: Shape[], lines: Line[], texts: DxfNoteText[]): str
 }
 
 /** Nomes das camadas que `exportDxf` põe na tabela LAYER para esta geometria (a base de `lineWeights`). */
-export function dxfLayersOf(project: Project, geo: DxfLevelGeometry, lang: Lang = 'pt', levelId?: Id): string[] {
+export function dxfLayersOf(project: Project, geo: DxfLevelGeometry, lang: Lang = 'en', levelId?: Id): string[] {
   return [...new Set([...layerNamesOf(shapesOf(project, geo, levelId), linesOf(geo), textsOf(geo)), ...curtainLayersOf(geo), ...massLayersOf(geo), ...(geo.extraLayers ?? [])])]
     .map((name) => dxfLayerName(name, lang))
     .sort();
@@ -584,7 +584,7 @@ export function dxfLayersOf(project: Project, geo: DxfLevelGeometry, lang: Lang 
  * anel é uma POLYLINE fechada (flag 1). Cada camada leva a cor e o tipo de linha do papel dela e a largura de linha de
  * `geo.lineWeights` em centésimos de mm (código 370). Textos fora do ASCII saem como \U+XXXX (`dxfEscapeText`).
  */
-export function dxfDocOf(project: Project, levelId: Id, geo: DxfLevelGeometry, lang: Lang = 'pt'): DxfDoc {
+export function dxfDocOf(project: Project, levelId: Id, geo: DxfLevelGeometry, lang: Lang = 'en'): DxfDoc {
   if (!project.levels.some((l) => l.id === levelId)) throw new Error(t(lang, 'io_err_dxf_level_missing', { id: levelId }));
   const shapes = shapesOf(project, geo, levelId);
   const lines = linesOf(geo);
@@ -608,6 +608,6 @@ export function dxfDocOf(project: Project, levelId: Id, geo: DxfLevelGeometry, l
  * Planta de um nível em DXF R2000 (AC1015), o `writeDxf2000` do documento de `dxfDocOf`. O R12 antigo não guardava a
  * espessura de linha por camada; o AC1015 guarda (370) e abre do AutoCAD 2000 ao 2025.
  */
-export function exportDxf(project: Project, levelId: Id, geo: DxfLevelGeometry, lang: Lang = 'pt'): string {
+export function exportDxf(project: Project, levelId: Id, geo: DxfLevelGeometry, lang: Lang = 'en'): string {
   return writeDxf2000(dxfDocOf(project, levelId, geo, lang));
 }

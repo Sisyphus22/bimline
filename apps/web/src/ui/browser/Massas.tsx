@@ -12,7 +12,7 @@ import { Node } from './Tree.tsx';
 /** Categoria "Massas" do navegador: as instâncias do projeto, por nome (a massa não tem tipo, então não há família). */
 
 /** Massas do projeto em ordem alfabética (empate: ordem de criação). */
-export function massasDoProjeto(p: Project, lang: Lang = 'pt'): Mass[] {
+export function massasDoProjeto(p: Project, lang: Lang = 'en'): Mass[] {
   return Object.values(p.elements).filter(isMass).sort((a, b) => cmpTexto(a.name, b.name, lang) || a.order - b.order);
 }
 

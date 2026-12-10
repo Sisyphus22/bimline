@@ -148,7 +148,7 @@ export interface StairCalcPreset {
  * Predefinições de norma: NBR 9050 (2R + T entre 0,63 e 0,65 m), NBR 9077 (entre 0,63 e 0,64 m) e IBC.
  * O IBC é uma aproximação do "Stair Calculator" do Revit: 2R + T entre 0,60 e 0,65 m, alvo 0,63 m.
  */
-export function stairCalcPresets(lang: Lang = 'pt'): readonly StairCalcPreset[] {
+export function stairCalcPresets(lang: Lang = 'en'): readonly StairCalcPreset[] {
   return [
     {
       id: 'nbr9050',
@@ -169,7 +169,7 @@ export function stairCalcPresets(lang: Lang = 'pt'): readonly StairCalcPreset[] 
 }
 
 /** Predefinições em PT (compatibilidade); use `stairCalcPresets(lang)` para o idioma ativo. */
-export const STAIR_CALC_PRESETS: readonly StairCalcPreset[] = stairCalcPresets('pt');
+export const STAIR_CALC_PRESETS: readonly StairCalcPreset[] = stairCalcPresets('en');
 
 /** Regra de cálculo do tipo de escada (com os seis campos já preenchidos). */
 export function stairCalcRuleOf(t: Pick<StairType, keyof StairCalcRule>): StairCalcRule {

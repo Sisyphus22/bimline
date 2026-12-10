@@ -68,17 +68,17 @@ const SKETCH_KEYS: Record<string, DictKey> = {
 };
 
 export const STAIR_SKETCH_MESSAGES: Record<string, string> = Object.fromEntries(
-  Object.entries(SKETCH_KEYS).map(([code, key]) => [code, t('pt', key)]),
+  Object.entries(SKETCH_KEYS).map(([code, key]) => [code, t('en', key)]),
 );
 
 /** Código do croqui e o texto no idioma pedido (sem chave conhecida, devolve o próprio código). */
-export function stairSketchText(code: string, lang: Lang = 'pt'): string {
+export function stairSketchText(code: string, lang: Lang = 'en'): string {
   const key = SKETCH_KEYS[code];
   return key ? t(lang, key) : code;
 }
 
 /** Erro de croqui. `message` substitui o texto padrão quando a mensagem traz o espelho, o limite ou a distância. */
-export function sketchIssue(code: string, riserIndex?: number, message?: string, lang: Lang = 'pt'): StairSketchIssue {
+export function sketchIssue(code: string, riserIndex?: number, message?: string, lang: Lang = 'en'): StairSketchIssue {
   const issue: StairSketchIssue = { code, severity: 'error', message: message ?? stairSketchText(code, lang) };
   if (riserIndex !== undefined) issue.riserIndex = riserIndex;
   return issue;

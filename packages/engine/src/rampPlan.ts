@@ -91,7 +91,7 @@ export const tagRuns = (parts: StairComponentSketch[], shape: RampShape): StairC
 
 /** Planeja uma rampa reta, em L ou em U; devolve `{ error }` com entrada inválida. */
 export function planRamp(i: RampPlanInput): RampPlanResult {
-  const lang = i.lang ?? 'pt';
+  const lang = i.lang ?? 'en';
   if (!(i.width > 0)) return { error: t(lang, 'egb_err_ramp_width') };
   if (!(i.H > 0)) return { error: t(lang, 'egb_err_ramp_rise') };
   const d = len(i.dir) > 1e-12 ? norm(i.dir) : null;

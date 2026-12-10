@@ -18,7 +18,7 @@ export const temTerminoCamada = (p: Project): boolean => {
 };
 
 /** Avisos do término por camada de todo o projeto. */
-export function avisosTerminoCamada(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function avisosTerminoCamada(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   if (!temTerminoCamada(p)) return [];
   const out: ValidationIssue[] = [];
   const visto = new Set<string>();

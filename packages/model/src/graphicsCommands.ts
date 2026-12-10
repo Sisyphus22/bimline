@@ -68,20 +68,20 @@ function levelOf(p: Project, levelId: Id, lang: Lang) {
   return l;
 }
 
-export function applyProjectGraphics(p: Project, patch: DeepPartial<ProjectGraphics>, lang: Lang = 'pt'): void {
+export function applyProjectGraphics(p: Project, patch: DeepPartial<ProjectGraphics>, lang: Lang = 'en'): void {
   const next = mergeProject(copy(graphicsOf(p)), copy(patch));
   refuse(graphicsIssues(next, lang));
   p.graphics = next;
 }
 
-export function applyLevelGraphics(p: Project, levelId: Id, patch: DeepPartial<ViewGraphics>, lang: Lang = 'pt'): void {
+export function applyLevelGraphics(p: Project, levelId: Id, patch: DeepPartial<ViewGraphics>, lang: Lang = 'en'): void {
   const l = levelOf(p, levelId, lang);
   const next = mergeLevel(copy(levelGraphicsOf(p, levelId)), copy(patch));
   refuse(graphicsIssues(next, lang));
   l.graphics = next;
 }
 
-export function resetLevelGraphics(p: Project, levelId: Id, lang: Lang = 'pt'): void {
+export function resetLevelGraphics(p: Project, levelId: Id, lang: Lang = 'en'): void {
   delete levelOf(p, levelId, lang).graphics;
 }
 
@@ -94,7 +94,7 @@ function ensureDiscipline(p: Pick<Project, 'disciplines'>, discipline: Disciplin
 }
 
 /** Disciplina da planta PADRÃO do nível: `undefined` apaga o campo (volta a Arquitetura, decisão 0060 adendo 3). */
-export function applyLevelDiscipline(p: Project, levelId: Id, discipline: Discipline | undefined, lang: Lang = 'pt'): void {
+export function applyLevelDiscipline(p: Project, levelId: Id, discipline: Discipline | undefined, lang: Lang = 'en'): void {
   const l = levelOf(p, levelId, lang);
   ensureDiscipline(p, discipline, lang);
   if (discipline === undefined) delete l.discipline;
@@ -102,7 +102,7 @@ export function applyLevelDiscipline(p: Project, levelId: Id, discipline: Discip
 }
 
 /** Disciplina de trabalho da vista 3D: `undefined` apaga o campo (a vista volta a mostrar todas). */
-export function applyView3dDiscipline(p: Project, discipline: Discipline | undefined, lang: Lang = 'pt'): void {
+export function applyView3dDiscipline(p: Project, discipline: Discipline | undefined, lang: Lang = 'en'): void {
   ensureDiscipline(p, discipline, lang);
   if (discipline !== undefined) {
     p.view3d = { ...(p.view3d ?? {}), discipline } as View3DSettings;
@@ -120,18 +120,18 @@ function planViewRef(p: Project, planId: Id, lang: Lang) {
 }
 
 /** Gráficos de uma planta adicional (decisão 0060): mesma regra de `applyLevelGraphics`, gravando em `PlanView.graphics`. */
-export function applyPlanGraphics(p: Project, planId: Id, patch: DeepPartial<ViewGraphics>, lang: Lang = 'pt'): void {
+export function applyPlanGraphics(p: Project, planId: Id, patch: DeepPartial<ViewGraphics>, lang: Lang = 'en'): void {
   const v = planViewRef(p, planId, lang);
   const next = mergeLevel(copy(planGraphicsOf(p, v.levelId, v.id)), copy(patch));
   refuse(graphicsIssues(next, lang));
   v.graphics = next;
 }
 
-export function resetPlanGraphics(p: Project, planId: Id, lang: Lang = 'pt'): void {
+export function resetPlanGraphics(p: Project, planId: Id, lang: Lang = 'en'): void {
   delete planViewRef(p, planId, lang).graphics;
 }
 
-export function applyView3D(p: Project, patch: DeepPartial<View3DSettings>, lang: Lang = 'pt'): void {
+export function applyView3D(p: Project, patch: DeepPartial<View3DSettings>, lang: Lang = 'en'): void {
   const next = mergeView3D(copy(view3dOf(p)), copy(patch));
   refuse(graphicsIssues(next, lang));
   p.view3d = next;
@@ -141,7 +141,7 @@ export function resetView3D(p: Project): void {
   delete p.view3d;
 }
 
-export function applySectionGraphics(p: Project, patch: DeepPartial<ViewGraphics>, lang: Lang = 'pt'): void {
+export function applySectionGraphics(p: Project, patch: DeepPartial<ViewGraphics>, lang: Lang = 'en'): void {
   const next = mergeLevel(copy(sectionGraphicsOf(p)), copy(patch));
   refuse(graphicsIssues(next, lang));
   p.sectionGraphics = next;
@@ -152,14 +152,14 @@ export function resetSectionGraphics(p: Project): void {
 }
 
 /** Grava (cria ou substitui pelo id) um conjunto de penas do usuário, sempre como cópia sem referências externas. */
-export function applySavePenSet(p: Project, penSet: UserPenSet, lang: Lang = 'pt'): void {
+export function applySavePenSet(p: Project, penSet: UserPenSet, lang: Lang = 'en'): void {
   const next = copy(penSet);
   refuse(userPenSetIssues(next, lang));
   p.penSets = { ...(p.penSets ?? {}), [next.id]: next };
 }
 
 /** Remove um conjunto do usuário; id inexistente recusa com mensagem e não altera o projeto. */
-export function applyDeletePenSet(p: Project, id: Id, lang: Lang = 'pt'): void {
+export function applyDeletePenSet(p: Project, id: Id, lang: Lang = 'en'): void {
   if (!p.penSets || !Object.prototype.hasOwnProperty.call(p.penSets, id)) {
     throw new Error(t(lang, 'md_penset_missing'));
   }

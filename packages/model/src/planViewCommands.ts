@@ -33,7 +33,7 @@ export function defaultPlanViewName(
   p: Pick<Project, 'levels'> & Partial<Pick<Project, 'planViews'>>,
   levelId: Id,
   discipline: PlanView['discipline'],
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): string {
   const level = p.levels.find((l) => l.id === levelId);
   return uniquePlanViewName(p, levelId, `${level?.name ?? levelId} - ${disciplineLabel(lang, discipline)}`);
@@ -49,7 +49,7 @@ export function planViewForDiscipline(
   discipline: PlanView['discipline'],
   opts: { name?: string; lang?: Lang; id?: Id } = {},
 ): PlanView {
-  const lang = opts.lang ?? 'pt';
+  const lang = opts.lang ?? 'en';
   const base = opts.name?.trim() || defaultPlanViewName(p, levelId, discipline, lang);
   return makePlanView({ id: opts.id, levelId, discipline, name: uniquePlanViewName(p, levelId, base), annotations: emptyPlanAnnotations() });
 }
@@ -108,7 +108,7 @@ function normalized(plan: PlanView, lang: Lang): PlanView {
 }
 
 /** Aplica um comando de planta adicional. Devolve false quando o comando não é desta família. */
-export function applyPlanViewCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyPlanViewCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addPlanView': {
       const plan: PlanView = { ...c.plan, name: uniquePlanViewName(p, c.plan.levelId, c.plan.name) };

@@ -27,7 +27,7 @@ interface TypeSelectorProps {
   options: TypeOption[];
   /** Tipo da seleção; null quando os elementos têm tipos variados. */
   selectedId: string | null;
-  /** Favoritos (aberturas): sobem para o grupo "★ Favoritos" no topo da lista. */
+  /** Favoritos (aberturas): sobem para o grupo "★ Favourites" no topo da lista. */
   favoriteIds?: readonly string[];
   /** Seletor inteiro desativado (ex.: sem seleção compatível). */
   disabled?: boolean;

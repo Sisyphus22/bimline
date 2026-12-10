@@ -250,13 +250,13 @@ function registerTexture(ctx: Ctx, texIndex: number, reader: ReaderContext): num
       } else {
         bytes = lookupFile(reader, img.uri);
         name = img.uri;
-        if (!bytes) ctx.warnings.push(`Textura "${img.uri}" not found next to the file; material without an image.`);
+        if (!bytes) ctx.warnings.push(`Texture "${img.uri}" not found next to the file; material without an image.`);
       }
     }
     if (bytes) {
       const mime = sniffImage(bytes);
       if (!mime) {
-        ctx.warnings.push(`Textura "${name}" in an unsupported format (PNG and JPEG only); skipped.`);
+        ctx.warnings.push(`Texture "${name}" in an unsupported format (PNG and JPEG only); skipped.`);
       } else {
         const base = safeFileName(name ?? `textura-${texIndex}`);
         const fileName = /\.(png|jpe?g)$/i.test(base) ? base : `${base}.${extForMime(mime)}`;

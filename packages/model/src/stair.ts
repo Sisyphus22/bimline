@@ -56,7 +56,7 @@ const COMMON = {
  * degraus em balanço (sem espelho) presos ao poste central. As escadas caracol usam a regra do caracol em `stairChecks`.
  */
 /** Tipos de escada iniciais no idioma pedido. */
-export function stairTypes(lang: Lang = 'pt'): StairType[] {
+export function stairTypes(lang: Lang = 'en'): StairType[] {
   return [
     {
       ...COMMON,
@@ -116,7 +116,7 @@ export function stairTypes(lang: Lang = 'pt'): StairType[] {
 }
 
 /** Tipos de escada em PT (compatibilidade); use `stairTypes(lang)` para o idioma ativo. */
-export const DEFAULT_STAIR_TYPES: StairType[] = stairTypes('pt');
+export const DEFAULT_STAIR_TYPES: StairType[] = stairTypes('en');
 
 /** Entrada da validação do tipo: os campos de regra são opcionais para aceitar chamadas antigas. */
 export type StairTypeIssueInput = Pick<StairType, 'runStyle' | 'treadThickness' | 'treadOverlap'> &
@@ -127,7 +127,7 @@ export type StairTypeIssueInput = Pick<StairType, 'runStyle' | 'treadThickness' 
  * estilo poste, espessura do degrau positiva e sobreposição menor que ela; e a regra de cálculo (fatores > 0,
  * calcMin ≤ calcTarget ≤ calcMax e maxTread ≥ minTread). Devolve a 1ª mensagem, ou null.
  */
-export function stairTypeIssue(tipo: StairTypeIssueInput, lang: Lang = 'pt'): string | null {
+export function stairTypeIssue(tipo: StairTypeIssueInput, lang: Lang = 'en'): string | null {
   if (!STAIR_RUN_STYLES.includes(tipo.runStyle)) return t(lang, 'md_stair_style_unknown');
   if (!(tipo.treadOverlap >= 0)) return t(lang, 'md_stair_overlap_negative');
   if (tipo.runStyle === 'post') {

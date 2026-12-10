@@ -41,12 +41,12 @@ function slabIssuesOf(p: Project, s: Slab): ValidationIssue[] {
 
   if (selfIntersects(s.boundary)) push('slab-self-intersect', `The outline of slab ${name} crosses itself.`);
   s.holes.forEach((h, k) => {
-    if (h.length >= 3 && selfIntersects(h)) push('slab-self-intersect', `O furo ${k + 1} of slab ${name} crosses itself.`);
+    if (h.length >= 3 && selfIntersects(h)) push('slab-self-intersect', `Hole ${k + 1} of slab ${name} crosses itself.`);
   });
   const area = slabArea(s);
   if (area <= ZERO_AREA) push('slab-zero-area', `Slab ${name} has a net area of ${fmtArea(area, unitsOf(p))}; it must be greater than zero.`);
   s.holes.forEach((h, k) => {
-    if (h.length >= 3 && holeOutside(s.boundary, h)) push('slab-hole-outside', `O furo ${k + 1} of slab ${name} is outside the outline.`);
+    if (h.length >= 3 && holeOutside(s.boundary, h)) push('slab-hole-outside', `Hole ${k + 1} of slab ${name} is outside the outline.`);
   });
   return out;
 }

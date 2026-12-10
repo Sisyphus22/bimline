@@ -21,7 +21,7 @@ function aceitar(l: Lot, lang: Lang): Lot {
  * Aplica um comando de lote (A.3 item 4). Devolve false quando o comando não é de lote. Lote inválido é recusado
  * (lança) e o projeto não muda. Apagar usa o comando genérico `deleteElements`.
  */
-export function applyLotCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyLotCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addLot': {
       if (!p.levels.some((l) => l.id === c.lot.levelId)) throw new Error(t(lang, 'md_cmd_level_missing_id', { id: c.lot.levelId }));

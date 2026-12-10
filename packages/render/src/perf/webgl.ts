@@ -27,7 +27,7 @@ type Original = (...args: unknown[]) => unknown;
  * `iniciarQuadro`/`encerrarQuadro` (no laço de desenho) é que fecham a janela. Importante: métodos são sombreados na
  * própria instância do contexto (não no protótipo), então dois canvases não se contaminam.
  */
-export function instrumentarWebGl2(gl: WebGL2RenderingContext, contadores: ContadoresPerf, lang: Lang = 'pt'): InstrumentacaoGl {
+export function instrumentarWebGl2(gl: WebGL2RenderingContext, contadores: ContadoresPerf, lang: Lang = 'en'): InstrumentacaoGl {
   const alvo = gl as unknown as Record<string, unknown>;
   const desfazer: Array<() => void> = [];
   let desenhou = false;
@@ -104,7 +104,7 @@ class InstrumentacaoGlWebgl2 implements InstrumentacaoGl {
     private readonly desfazer: Array<() => void>,
     private readonly desenhou: () => boolean,
     private readonly zerarDesenho: () => void,
-    lang: Lang = 'pt',
+    lang: Lang = 'en',
   ) {
     if (this.ext) {
       this.timer = 'disponivel';

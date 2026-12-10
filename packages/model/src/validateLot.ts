@@ -25,7 +25,7 @@ function limitesIssue(l: Lot['limites'], lang: Lang): string | null {
  * Problema do lote, ou null se estiver válido (A.3 item 6). O contorno precisa vir anti-horário: os comandos
  * normalizam o sentido (e `lados` junto) antes de validar.
  */
-export function lotIssue(lote: Lot, lang: Lang = 'pt'): string | null {
+export function lotIssue(lote: Lot, lang: Lang = 'en'): string | null {
   const c = lote.contorno;
   if (!Array.isArray(c) || c.length < 3 || c.length > LOTE_LIMITES.pontos) return t(lang, 'md_lt_pontos', { max: LOTE_LIMITES.pontos });
   for (const q of c) {

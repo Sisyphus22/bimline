@@ -86,7 +86,7 @@ const hostName = (mark: string | undefined, lang: Lang): string =>
   mark ? t(lang, 'rn_snap_host_wall_mark', { mark }) : t(lang, 'rn_snap_host_wall');
 
 /** Rótulo flutuante junto ao cursor com a captura ativa (AutoCAD / Revit Snap Tooltip). */
-export function snapTooltipLabel(inf: Inference, p?: Project, lang: Lang = 'pt'): LabelOp | null {
+export function snapTooltipLabel(inf: Inference, p?: Project, lang: Lang = 'en'): LabelOp | null {
   if (inf.kind === 'none' || inf.kind === 'grid') return null;
   const key = SNAP_TOOLTIP_KEYS[inf.kind];
   if (!key) return null;

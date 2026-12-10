@@ -91,7 +91,7 @@ export function conteudoFolha(family: OpeningFamilyId): LeafContent {
 }
 
 /** Famílias de uma folha só que valem para o tipo (porta ou janela); o vão livre fica de fora. */
-export const familiasDoTipo = (kind: OpeningType['kind'], lang: Lang = 'pt') => openingFamilies(kind, lang).filter((f) => f.kind === kind && f.leaves.includes(1) && f.id !== 'door_void');
+export const familiasDoTipo = (kind: OpeningType['kind'], lang: Lang = 'en') => openingFamilies(kind, lang).filter((f) => f.kind === kind && f.leaves.includes(1) && f.id !== 'door_void');
 
 /** Troca a família da folha, mantendo as opções e a espelhagem; o símbolo de planta segue a família. */
 export function comFamilia(content: LeafContent, family: OpeningFamilyId): LeafContent {

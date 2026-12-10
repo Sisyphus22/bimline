@@ -13,7 +13,7 @@ const activeLang = (): Lang => useI18n.getState().lang;
  */
 
 /** Nome de arquivo seguro: sem acento (NFD), espaço e demais caracteres viram '-', sobra só [A-Za-z0-9._-]. */
-export function dxfSanitizeName(text: string, lang: Lang = 'pt'): string {
+export function dxfSanitizeName(text: string, lang: Lang = 'en'): string {
   const limpo = text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -50,7 +50,7 @@ function dataLocal(d: Date): string {
 }
 
 /** Nome do ZIP do lote: `<prefixo>-DXF-AAAA-MM-DD.zip`, com o prefixo sanitizado e a data local. */
-export function dxfBatchZipName(p: Project, date: Date = new Date(), prefix = p.name, lang: Lang = 'pt'): string {
+export function dxfBatchZipName(p: Project, date: Date = new Date(), prefix = p.name, lang: Lang = 'en'): string {
   const nome = prefix.trim() || p.name.trim() || tr(lang, 'io_batch_default_project');
   return `${dxfSanitizeName(nome, lang)}-DXF-${dataLocal(date)}.zip`;
 }

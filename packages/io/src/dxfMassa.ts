@@ -7,7 +7,7 @@ import type { DxfPoint } from './dxf.ts';
  */
 
 /** Camada da massa na planta (todas as linhas dela, a faixa de vista inteira). */
-export const DXF_LAYER_MASS = 'MASSA';
+export const DXF_LAYER_MASS = 'MASS';
 
 /** Polilinha da massa em planta: pontos em metros; o anel das seções e do corte é fechado e o `dashed` põe o tracejado (seção acima do corte). */
 export interface DxfMassPath {

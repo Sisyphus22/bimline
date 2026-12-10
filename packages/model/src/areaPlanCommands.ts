@@ -23,7 +23,7 @@ const roomOf = (p: Project, id: Id, lang: Lang) => {
 const finite = (v: Vec2): boolean => Number.isFinite(v.x) && Number.isFinite(v.y);
 
 /** Aplica um comando de planta de área. Devolve false quando o comando não é desta família. */
-export function applyAreaPlanCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyAreaPlanCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addAreaPlan': {
       const issue = areaPlanIssue(p, c.plan);

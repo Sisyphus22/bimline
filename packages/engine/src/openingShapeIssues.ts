@@ -48,7 +48,7 @@ function concavo(r: ReadonlyArray<readonly [number, number]>): boolean {
  * - `vao-fora-do-envelope`: a forma sai do retângulo da parede reta (comprimento x altura); o furo remove só a parte que cabe (docs/estudo-esquadrias/33).
  * Só instâncias são avaliadas; um tipo com forma e sem uso não gera aviso.
  */
-export function openingShapeIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function openingShapeIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   for (const o of Object.values(p.elements)) {
     if (!isOpening(o)) continue;

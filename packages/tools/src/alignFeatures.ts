@@ -245,11 +245,11 @@ const RING_LABEL_KEY = {
   ceiling: 'tl_af_ceiling',
 } as const;
 
-const ringLabel = (kind: string, lang: Lang = 'pt'): string =>
+const ringLabel = (kind: string, lang: Lang = 'en'): string =>
   translate(lang, RING_LABEL_KEY[kind as keyof typeof RING_LABEL_KEY] ?? 'tl_af_floor');
 
 /** Arestas dos anéis de piso, laje, telhado e forro sob o cursor (contorno e furos). */
-function ringFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'pt'): AlignFeature[] {
+function ringFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'en'): AlignFeature[] {
   const tol = TOL_PX * mpp;
   const out: AlignFeature[] = [];
   for (const e of Object.values(p.elements)) {
@@ -294,7 +294,7 @@ const partKeysOf = (isLanding: boolean): ComponentPartKey[] =>
   isLanding ? ['boundary'] : ['boundaryLeft', 'boundaryRight', 'risers', 'path'];
 
 /** Rótulo da feição conforme o campo da curva: limites, espelhos, caminhada ou contorno de patamar. */
-function componentLabel(c: PlanComponent, key: ComponentPartKey, lang: Lang = 'pt'): string {
+function componentLabel(c: PlanComponent, key: ComponentPartKey, lang: Lang = 'en'): string {
   const nome = c.kind === 'stair' ? translate(lang, 'tl_kind_stair') : translate(lang, 'tl_kind_ramp');
   switch (key) {
     case 'boundary':
@@ -314,7 +314,7 @@ function componentLabel(c: PlanComponent, key: ComponentPartKey, lang: Lang = 'p
  * patamar). Inclui a que nasce no nível, a que chega nele e a que o atravessa, via `planComponentsInLevel`.
  * Arcos entram com a curva inteira em `curve` e a tangente no ponto mais próximo do cursor em `line`.
  */
-function componentFeatures(c: PlanComponent, at: Vec2, tol: number, lang: Lang = 'pt'): AlignFeature[] {
+function componentFeatures(c: PlanComponent, at: Vec2, tol: number, lang: Lang = 'en'): AlignFeature[] {
   const out: AlignFeature[] = [];
   const kind: AlignKind = c.kind === 'stair' ? 'arestaEscada' : 'arestaRampa';
   const move: AlignMove = { policy: 'transladar', target: c.kind === 'stair' ? 'escada' : 'rampa', id: c.id };
@@ -362,7 +362,7 @@ function componentFeatures(c: PlanComponent, at: Vec2, tol: number, lang: Lang =
 }
 
 /** Arestas de escadas e rampas visíveis no nível (limites, espelhos, caminhada e patamares). */
-function stairRampFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'pt'): AlignFeature[] {
+function stairRampFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'en'): AlignFeature[] {
   const tol = TOL_PX * mpp;
   const out: AlignFeature[] = [];
   for (const c of planComponentsInLevel(p, levelId)) {
@@ -376,7 +376,7 @@ function stairRampFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidde
  * Caminho do guarda-corpo, segmento a segmento. O manual se move (transladar, como uma parede); o hospedado serve de
  * referência, mas não se move sozinho: ele acompanha a escada ou rampa (ADR 0055 §25).
  */
-function railingFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'pt'): AlignFeature[] {
+function railingFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'en'): AlignFeature[] {
   const tol = TOL_PX * mpp;
   const out: AlignFeature[] = [];
   for (const e of Object.values(p.elements)) {
@@ -464,22 +464,22 @@ function referenceLineFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, p
  */
 function bordasDoSitio(q: AlignQuery): AlignFeature[] {
   const tol = TOL_PX * q.metersPerPixel; const mk = (id: Id, i: number, nome: string, a: Vec2, b: Vec2, d: number, kind: AlignKind, target: 'terreno' | 'regiao' | 'lote'): AlignFeature =>
-    feature(`${id}:borda:${i}`, kind, translate(q.lang ?? 'pt', 'tl_msg_af_edge', { type: nome }), id, line(a, sub(b, a)), { policy: 'transladar', target, id }, d, { a, b });
+    feature(`${id}:borda:${i}`, kind, translate(q.lang ?? 'en', 'tl_msg_af_edge', { type: nome }), id, line(a, sub(b, a)), { policy: 'transladar', target, id }, d, { a, b });
   return [...bordasDeTerreno(q.project, q.levelId, q.at, tol, q.hidden).map((r) => mk(r.terrenoId, r.i, r.nome, r.a, r.b, r.d, 'bordaTerreno', 'terreno')), ...bordasDeRegiao(q.project, q.levelId, q.at, tol, q.hidden).map((r) => mk(r.regiaoId, r.i, r.nome, r.a, r.b, r.d, 'bordaRegiao', 'regiao')), ...bordasDoLote(q.project, q.levelId, q.at, tol, q.hidden).map((r) => mk(r.loteId, r.i, r.nome, r.a, r.b, r.d, 'bordaLote', 'lote'))];
 }
 
 /** Feições de pilares visíveis no nível: eixos e faces. */
-export function columnFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'pt'): AlignFeature[] {
+export function columnFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'en'): AlignFeature[] {
   return columnsOnLevel(p, levelId).filter(isColumn).flatMap((c) => buildColumnFeatures(p, c, at, mpp, hidden, lang));
 }
 
 /** Feições de vigas visíveis no nível: eixo e faces. */
-export function beamFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'pt'): AlignFeature[] {
+export function beamFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'en'): AlignFeature[] {
   return beamsOnLevel(p, levelId).filter(isBeam).flatMap((b) => buildBeamFeatures(p, b, at, mpp, hidden, lang));
 }
 
 /** Feições de sapatas visíveis no nível: eixos e faces. */
-export function footingFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'pt'): AlignFeature[] {
+export function footingFeatures(p: Project, levelId: Id, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'en'): AlignFeature[] {
   return footingsOnLevel(p, levelId).filter(isFooting).flatMap((f) => buildFootingFeatures(p, f, at, mpp, hidden, lang));
 }
 

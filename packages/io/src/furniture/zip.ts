@@ -26,7 +26,7 @@ export async function readZip(file: { name: string; bytes: Uint8Array }, opts: I
   const startedAt = Date.now();
   checkAbort(opts);
   if (file.bytes.length > ZIP_MAX_BYTES) throw new ImportError('ZIP over 500 MB: refused because of the memory limit. Split the model.');
-  progress(opts, 0.05, 'Abrindo ZIP');
+  progress(opts, 0.05, 'Opening ZIP');
 
   let entryCount = 0;
   let unpacked = 0;

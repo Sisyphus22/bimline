@@ -6,7 +6,7 @@ import type { DxfPolylineEntity } from './dxfDoc.ts';
  * Camada dos objetos importados de outro programa e sem equivalente nativo (`Generic`, `kind: 'generic'`): vigas, pilares,
  * mobiliário, MEP... O que sai é só o contorno em planta (`outline`, o hull da malha); a malha em si não entra no DXF.
  */
-export const DXF_LAYER_GENERIC = 'IMPORTADO';
+export const DXF_LAYER_GENERIC = 'IMPORTED';
 
 /** Cor ACI da camada dos importados: 8, o cinza (mesmo tom das camadas de projeção leves). */
 const GENERIC_COLOR = 8;

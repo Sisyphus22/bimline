@@ -35,7 +35,7 @@ export interface PresetChapa {
 
 export const PRESETS_CHAPA: readonly PresetChapa[] = [
   { id: 'mdf', nome: 'MDF 2750 × 1850', largura: 2750, altura: 1850 },
-  { id: 'compensado', nome: 'Compensado 2440 × 1220', largura: 2440, altura: 1220 },
+  { id: 'compensado', nome: 'Plywood 2440 × 1220', largura: 2440, altura: 1220 },
 ];
 
 /** O que o usuário pode mudar por chapa; campo ausente = valor da chapa do catálogo (kerf: o padrão). */

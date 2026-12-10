@@ -272,7 +272,7 @@ const migrations: Record<number, Migration> = {
   // arquivo) e nenhum guarda-corpo. `perfisNorma` e `settings.normaGuardaCorpoId` são opcionais: sem migração.
   23: (raw) => ({
     ...raw,
-    tiposGuardaCorpo: { ...Object.fromEntries(tiposGuardaCorpo('pt').map((x) => [x.id, x])), ...((raw.tiposGuardaCorpo as object) ?? {}) },
+    tiposGuardaCorpo: { ...Object.fromEntries(tiposGuardaCorpo('en').map((x) => [x.id, x])), ...((raw.tiposGuardaCorpo as object) ?? {}) },
   }),
   // v24 → v25: parede cortina (decisão 0056, §4.8). Arquivo antigo não tem `family`, `curtain`, `Wall.curtain`,
   // `mullionTypes` nem `curtainPanelTypes`: ausente = parede básica e padrões por leitura. Nada a converter; a migração

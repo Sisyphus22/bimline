@@ -306,7 +306,7 @@ export function t(lang: Lang, key: EngineScheduleKey, args?: Record<string, stri
 }
 
 /** Collation da ordenação de textos do idioma. */
-export function collationFor(lang: Lang = 'pt'): string {
+export function collationFor(lang: Lang = 'en'): string {
   switch (lang) {
     case 'en': return 'en';
     case 'es': return 'es';
@@ -319,7 +319,7 @@ export function collationFor(lang: Lang = 'pt'): string {
 }
 
 /** Símbolo decimal do idioma (usado quando o projeto não sobrescreveu o das unidades). */
-export function decimalSymbolFor(lang: Lang = 'pt'): ',' | '.' {
+export function decimalSymbolFor(lang: Lang = 'en'): ',' | '.' {
   return lang === 'en' ? '.' : ',';
 }
 

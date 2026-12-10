@@ -75,7 +75,7 @@ export const NORMA_GC_PADRAO_ID: Id = 'nbr-br';
 const fonte = (norma: string, item: string, verificado: boolean): FonteNormaGC => ({ norma, item, verificado });
 
 /** Presets de norma no idioma pedido. Os valores são os da decisão 0055 §4.3; os "a conferir" saem com `verificado: false`. */
-export function perfisNormaPadrao(lang: Lang = 'pt'): Record<Id, PerfilNorma> {
+export function perfisNormaPadrao(lang: Lang = 'en'): Record<Id, PerfilNorma> {
   const br: PerfilNorma = {
     id: 'nbr-br',
     name: t(lang, 'md_gc_norm_br'),
@@ -197,7 +197,7 @@ export function perfisNormaPadrao(lang: Lang = 'pt'): Record<Id, PerfilNorma> {
 }
 
 /** Presets em PT (compatibilidade); use `perfisNormaPadrao(lang)` para o idioma ativo. */
-export const PERFIS_NORMA_PADRAO: Record<Id, PerfilNorma> = perfisNormaPadrao('pt');
+export const PERFIS_NORMA_PADRAO: Record<Id, PerfilNorma> = perfisNormaPadrao('en');
 
 /**
  * Perfis disponíveis no projeto. Projeto sem `perfisNorma` lê os presets; o primeiro comando de escrita grava o
@@ -208,7 +208,7 @@ export function perfisNormaDo(p: Pick<Project, 'perfisNorma'>): Record<Id, Perfi
 }
 
 /** Grava os presets no projeto antes de uma escrita, se ainda não gravados. */
-export function materializarPerfisNorma(p: Project, lang: Lang = 'pt'): Record<Id, PerfilNorma> {
+export function materializarPerfisNorma(p: Project, lang: Lang = 'en'): Record<Id, PerfilNorma> {
   if (!p.perfisNorma) p.perfisNorma = perfisNormaPadrao(lang);
   return p.perfisNorma;
 }
@@ -223,7 +223,7 @@ export function normaDe(p: Pick<Project, 'perfisNorma' | 'settings'>, tipo: Pick
 }
 
 /** 1ª mensagem de erro de um perfil de norma, ou null: nome vazio, limite não positivo, faixa invertida. */
-export function perfilNormaIssue(perfil: PerfilNorma, lang: Lang = 'pt'): string | null {
+export function perfilNormaIssue(perfil: PerfilNorma, lang: Lang = 'en'): string | null {
   if (!perfil.name.trim()) return t(lang, 'md_gc_norm_name_empty');
   const l = perfil.limites;
   const positivos: Array<number | undefined> = [

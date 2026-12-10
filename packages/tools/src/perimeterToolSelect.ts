@@ -73,7 +73,7 @@ export class BoxSelection {
     const ids = boxSelection(d.segs, b.a, p.raw);
     const next = selectSegsMode(d, ids, selectionModeOf(p));
     this.h.replace(next);
-    const lang = this.h.lang?.() ?? 'pt';
+    const lang = this.h.lang?.() ?? 'en';
     if (ids.length === 0) this.h.say(translate(lang, selectionModeOf(p) === 'replace' ? 'tl_msg_window_empty_cleared' : 'tl_msg_window_empty_kept'));
     else this.h.say(translate(lang, 'tl_msg_window_count', { n: ids.length, selected: next.selected.length }));
     return true;

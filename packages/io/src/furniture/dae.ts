@@ -206,12 +206,12 @@ export async function readDae(file: { name: string; bytes: Uint8Array }, opts: I
     const clean = path.replace(/^file:\/*/i, '');
     const bytes = lookupFile(ctx, clean);
     if (!bytes) {
-      warnings.push(`Textura "${baseName(clean)}" not found next to the COLLADA; material without an image.`);
+      warnings.push(`Texture "${baseName(clean)}" not found next to the COLLADA; material without an image.`);
       return undefined;
     }
     const mime = sniffImage(bytes);
     if (!mime) {
-      warnings.push(`Textura "${baseName(clean)}" in an unsupported format (PNG and JPEG only); skipped.`);
+      warnings.push(`Texture "${baseName(clean)}" in an unsupported format (PNG and JPEG only); skipped.`);
       return undefined;
     }
     const base = safeFileName(baseName(clean));

@@ -121,7 +121,7 @@ export const FAMILIA_HOME_OFFICE: Familia = nova({
   ],
   ferragens: [
     { id: 'dobradica', nome: '35 mm hinge', quantidade: 'portas * 2' },
-    { id: 'puxador', nome: 'Puxador 128 mm', quantidade: 'portas' },
+    { id: 'puxador', nome: 'Handle 128 mm', quantidade: 'portas' },
     { id: 'pino', nome: 'Shelf pin', quantidade: '4' },
     { id: 'minifix', nome: 'Parafuso minifix', quantidade: '12' },
   ],
@@ -172,7 +172,7 @@ export const FAMILIA_BANCADA_BANHEIRO: Familia = nova({
   ferragens: [
     { id: 'dobradica', nome: '35 mm hinge', quantidade: 'frente == "portas" ? nFr * 2 : 0' },
     { id: 'corredica', nome: 'Telescopic runner 450', quantidade: 'frente == "gavetas" ? nFr : 0' },
-    { id: 'puxador', nome: 'Puxador 128 mm', quantidade: 'nFr' },
+    { id: 'puxador', nome: 'Handle 128 mm', quantidade: 'nFr' },
     { id: 'minifix', nome: 'Parafuso minifix', quantidade: '8' },
   ],
   tipos: [

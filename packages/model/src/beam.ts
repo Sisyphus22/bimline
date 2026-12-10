@@ -37,7 +37,7 @@ export interface Beam {
   order: number;
 }
 
-export function beamTypes(lang: Lang = 'pt'): BeamType[] {
+export function beamTypes(lang: Lang = 'en'): BeamType[] {
   const pt = lang === 'pt';
   return [
     {
@@ -78,7 +78,7 @@ export function beamTypes(lang: Lang = 'pt'): BeamType[] {
   ];
 }
 
-export const DEFAULT_BEAM_TYPES: BeamType[] = beamTypes('pt');
+export const DEFAULT_BEAM_TYPES: BeamType[] = beamTypes('en');
 
 export function beamTypeMap(p: Project): Record<Id, BeamType> {
   return p.beamTypes ?? Object.fromEntries(DEFAULT_BEAM_TYPES.map((t) => [t.id, t]));

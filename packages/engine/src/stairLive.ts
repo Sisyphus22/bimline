@@ -34,7 +34,7 @@ export function stairLiveParams(
   type: StairType,
   opts: { fixed?: StairFixed; width?: number; norms?: StairNorms; lang?: Lang } = {},
 ): StairLiveParams | { error: string } {
-  const lang = opts.lang ?? 'pt';
+  const lang = opts.lang ?? 'en';
   const norms = opts.norms ?? DEFAULT_STAIR_NORMS;
   if (!type || !(type.maxRiser > 0)) return { error: t(lang, 'egb_err_stair_type_invalid') };
   if (!(H > 0)) return { error: t(lang, 'egb_err_stair_height') };

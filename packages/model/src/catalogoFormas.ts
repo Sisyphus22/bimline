@@ -59,6 +59,6 @@ const CATALOGO_FORMAS_PT: OpeningType[] = [
 ];
 
 /** Catálogo de tipos com forma de vão no idioma pedido (nomes são gerados na criação). */
-export function catalogoFormas(lang: Lang = 'pt'): OpeningType[] {
+export function catalogoFormas(lang: Lang = 'en'): OpeningType[] {
   return CATALOGO_FORMAS_PT.map((x) => ({ ...x, name: openingName(x.name, lang), ...(x.shape ? { shape: { ...x.shape } } : {}) }));
 }

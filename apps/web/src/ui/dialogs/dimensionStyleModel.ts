@@ -105,14 +105,14 @@ export function parseDecimal(raw: string): number {
 }
 
 /** Número para exibir no campo, com o separador decimal do idioma ativo. */
-export function formatDecimal(n: number, lang: Lang = 'pt'): string {
+export function formatDecimal(n: number, lang: Lang = 'en'): string {
   if (!Number.isFinite(n)) return '';
   // units-ok: campo numérico de parâmetros do estilo (mm de papel, casas decimais), não é medida do modelo
   return n.toLocaleString(lang === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 12, useGrouping: false });
 }
 
 /** Valor de cota de exemplo formatado como o estilo manda (precisão, prefixo e sufixo). */
-export function formatDimValue(value: number, style: Pick<DimensionStyle, 'precision' | 'prefix' | 'suffix'>, lang: Lang = 'pt'): string {
+export function formatDimValue(value: number, style: Pick<DimensionStyle, 'precision' | 'prefix' | 'suffix'>, lang: Lang = 'en'): string {
   return `${style.prefix}${fmtNum(value, style.precision, lang)}${style.suffix}`;
 }
 
@@ -124,7 +124,7 @@ function numError(key: StyleNumKey, n: number, lang: Lang): string | undefined {
 }
 
 /** Validação do rascunho: só devolve os campos com erro. Vazio = pode aplicar. */
-export function validateStyleDraft(d: StyleDraft, lang: Lang = 'pt'): StyleErrors {
+export function validateStyleDraft(d: StyleDraft, lang: Lang = 'en'): StyleErrors {
   const e: StyleErrors = {};
   for (const k of Object.keys(STYLE_LIMITS) as StyleNumKey[]) {
     const err = numError(k, d[k], lang);

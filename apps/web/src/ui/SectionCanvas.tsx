@@ -23,7 +23,7 @@ import { Icon } from './Icon.tsx';
  * `estado` é o estado da interface "como o painel o vê" (o `sectionId` do próprio painel): sem ele vale o do app. Um painel
  * de corte inativo precisa do seu, senão desenha vazio. `frame` é o cache de lista do painel (o painel ativo usa o global).
  */
-export function buildSectionFrame(v: Viewport, dark: boolean, hidden?: ReadonlySet<Id>, revealed?: ReadonlySet<Id>, toneCategories?: Partial<Record<GraphicsCategory, Tone>>, apresentacoes?: Partial<Record<GraphicsCategory, Apresentacao>>, lang: Lang = 'pt', projeto?: Project, estado?: UiState, frame: SectionFrame = sectionFrame, textoCotaOculto?: ReadonlySet<Id>): PlanDrawList | null {
+export function buildSectionFrame(v: Viewport, dark: boolean, hidden?: ReadonlySet<Id>, revealed?: ReadonlySet<Id>, toneCategories?: Partial<Record<GraphicsCategory, Tone>>, apresentacoes?: Partial<Record<GraphicsCategory, Apresentacao>>, lang: Lang = 'en', projeto?: Project, estado?: UiState, frame: SectionFrame = sectionFrame, textoCotaOculto?: ReadonlySet<Id>): PlanDrawList | null {
   const st = estado ?? useUi.getState();
   const section = editor.sectionOf(st.sectionId);
   if (!section || !st.sectionId) return null;

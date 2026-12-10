@@ -34,7 +34,7 @@ import {
 /**
  * Vínculo de andar-tipo: as cópias coladas em vários níveis lembram qual elemento de origem
  * representam. Não é grupo: cada elemento continua independente e editável. O vínculo só
- * habilita "Sincronizar cópias vinculadas" e "Desvincular".
+ * habilita "Sincronizar cópias vinculadas" e "Unlink".
  *
  * `sourceIds[i]` é representado por `members[].ids[i]` em cada nível.
  */

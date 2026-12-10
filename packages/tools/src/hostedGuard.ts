@@ -35,7 +35,7 @@ export function execWithHostedLoss(
     apply(env, label, commands, losses, session);
     return { status: 'applied', losses };
   }
-  const answer = env.confirmHostedLoss(losses, hostedLossMessage(losses, env.lang?.() ?? 'pt'));
+  const answer = env.confirmHostedLoss(losses, hostedLossMessage(losses, env.lang?.() ?? 'en'));
   if (typeof answer === 'boolean') {
     if (answer) apply(env, label, commands, losses, session);
     return { status: answer ? 'applied' : 'cancelled', losses };

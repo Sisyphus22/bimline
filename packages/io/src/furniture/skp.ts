@@ -182,7 +182,7 @@ export const importSkp: ImportFn = async (file, opts: ImportOptions = {}) => {
     throw friendlyParseError(e);
   }
   check();
-  progress(0.78, 'Convertendo');
+  progress(0.78, 'Converting');
 
   const warnings: string[] = [];
   const gltfMats = scene.gltfMaterials as GltfMat[];

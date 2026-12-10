@@ -1397,7 +1397,7 @@ const EN_TO_PT_PREFIX: ReadonlyArray<[string, string]> = [
  * Nome de uma camada do DXF no idioma pedido. Camadas fixas (e as do corte) têm tradução própria; as de material/tipo
  * (`PAREDE_<material>`, `PISO_<código>`…) traduzem só o prefixo — o resto é dado do projeto. PT devolve o nome como veio.
  */
-export function dxfLayerName(layer: string, lang: Lang = 'pt'): string {
+export function dxfLayerName(layer: string, lang: Lang = 'en'): string {
   if (lang === 'pt') return layer;
   const key = LAYER_KEYS[layer];
   if (key) return EN[key];
@@ -1426,7 +1426,7 @@ export function dxfLayerCanonical(layer: string): string {
 }
 
 /** Prefixo de camada de material/piso/laje/telhado no idioma pedido. */
-export function dxfLayerPrefix(kind: 'material' | 'floor' | 'slab' | 'roof', lang: Lang = 'pt'): string {
+export function dxfLayerPrefix(kind: 'material' | 'floor' | 'slab' | 'roof', lang: Lang = 'en'): string {
   const key = kind === 'material' ? 'io_dxf_layer_wall_prefix' : kind === 'floor' ? 'io_dxf_layer_floor_prefix' : kind === 'slab' ? 'io_dxf_layer_slab_prefix' : 'io_dxf_layer_roof_prefix';
   return t(lang, key);
 }

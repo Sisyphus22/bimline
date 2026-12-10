@@ -6,7 +6,7 @@ import { t, type Lang } from './i18n.ts';
  * Normaliza e valida uma ocultação de vista. Listas vazias e ids repetidos saem; sem nada, a vista volta a não ter
  * ocultação (o campo é removido do projeto).
  */
-export function normalizaViewHidden(hidden: ViewHidden | undefined, lang: Lang = 'pt'): ViewHidden | undefined {
+export function normalizaViewHidden(hidden: ViewHidden | undefined, lang: Lang = 'en'): ViewHidden | undefined {
   const issues = viewHiddenIssues(hidden, lang);
   if (issues.length > 0) throw new Error(issues.join(' '));
   if (!hidden) return undefined;
@@ -33,7 +33,7 @@ export function viewHiddenOf(p: Project, target: ViewHiddenTarget): ViewHidden |
 }
 
 /** Aplica a ocultação permanente numa vista. Alvo inexistente recusa; `undefined` limpa a ocultação. */
-export function applyViewHidden(p: Project, target: ViewHiddenTarget, hidden: ViewHidden | undefined, lang: Lang = 'pt'): void {
+export function applyViewHidden(p: Project, target: ViewHiddenTarget, hidden: ViewHidden | undefined, lang: Lang = 'en'): void {
   const clean = normalizaViewHidden(hidden, lang);
   switch (target.kind) {
     case 'plan': {

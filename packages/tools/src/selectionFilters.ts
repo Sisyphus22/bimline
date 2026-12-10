@@ -92,7 +92,7 @@ export function idsOfCategory(p: Project, levelId: Id, category: ElementCategory
 /**
  * Tipo dos elementos selecionados. Devolve erro em texto se a seleção está vazia ou mistura tipos.
  */
-export function selectedTypeId(p: Project, ids: Id[], lang: Lang = 'pt'): { typeId: Id } | { error: string } {
+export function selectedTypeId(p: Project, ids: Id[], lang: Lang = 'en'): { typeId: Id } | { error: string } {
   const types = new Set<Id>();
   for (const id of ids) {
     const e = p.elements[id];

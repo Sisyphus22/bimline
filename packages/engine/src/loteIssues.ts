@@ -34,7 +34,7 @@ const texto = (lang: Lang, code: Codigo, args: Record<string, string>): string =
   (lang === 'en' ? MSG.en : MSG.pt)[code].replace(/\{(\w+)\}/g, (w, n: string) => args[n] ?? w);
 
 /** Avisos de todos os lotes do projeto, em ordem estável (`order`, depois id). */
-export function loteIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function loteIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const units = unitsOf(p, lang === 'en' ? 'en' : 'pt');
   const out: ValidationIssue[] = [];
   const lotes = Object.values(p.elements).filter(isLot).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));

@@ -88,7 +88,7 @@ export const FAMILIA_MESA_ESCRITORIO_GAVETAS: Familia = (() => {
     ],
     ferragens: [
       { id: 'corredica', nome: 'Telescopic runner 450', quantidade: '3' },
-      { id: 'puxador', nome: 'Puxador 128 mm', quantidade: '3' },
+      { id: 'puxador', nome: 'Handle 128 mm', quantidade: '3' },
       { id: 'minifix', nome: 'Parafuso minifix', quantidade: '8' },
       { id: 'cavilha', nome: 'Cavilha 8 × 30', quantidade: '12' },
     ],

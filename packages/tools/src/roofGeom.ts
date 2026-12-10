@@ -21,7 +21,7 @@ export function roofSlopeFromDegField(typedDeg: number, currentDeg: number, curr
 }
 
 /** Erro da inclinação de telhado (não finita, não positiva ou acima do limite), ou null quando é aceita. */
-export function roofSlopeError(percent: number, lang: Lang = 'pt'): string | null {
+export function roofSlopeError(percent: number, lang: Lang = 'en'): string | null {
   if (!Number.isFinite(percent)) return translate(lang, 'tl_msg_slope_invalid');
   if (percent <= 0) return translate(lang, 'tl_msg_slope_positive');
   if (percent > ROOF_SLOPE_LIMIT) return translate(lang, 'tl_msg_slope_above_limit', { limit: ROOF_SLOPE_LIMIT });
@@ -270,7 +270,7 @@ function ringCrosses(ring: Ring): boolean {
  * deixa a pegada para fora, o que acontece quando o balanço é maior que o raio de um trecho côncavo e o arco se inverte.
  * Cantos reentrantes (côncavos) não têm limite de esquadria: ali a interseção das paralelas é a resposta correta.
  */
-export function eaveProblem(footprint: Vec2[], eave: Vec2[], overhangs: number[], lang: Lang = 'pt'): string | null {
+export function eaveProblem(footprint: Vec2[], eave: Vec2[], overhangs: number[], lang: Lang = 'en'): string | null {
   const n = footprint.length;
   if (eave.length !== n) return translate(lang, 'tl_msg_eave_count');
   const sign = ringArea(footprint) >= 0 ? 1 : -1;

@@ -392,7 +392,7 @@ export function areaPlanLegendOps(p: Project, plan: AreaPlan, scale: number, the
 }
 
 /** Quadro de áreas da planta (número, nome, nível, categoria, área, %, perímetro, volume). */
-export function areaPlanTableOps(p: Project, plan: AreaPlan, scale: number, dark = false, lang: Lang = 'pt'): FloorOps {
+export function areaPlanTableOps(p: Project, plan: AreaPlan, scale: number, dark = false, lang: Lang = 'en'): FloorOps {
   const out = empty();
   const ink = dark ? '#f3f4f6' : '#111827';
   const mask = dark ? '#111827' : '#ffffff';
@@ -446,7 +446,7 @@ export function areaPlanTableOps(p: Project, plan: AreaPlan, scale: number, dark
 }
 
 /** Todas as operações da planta de área: ambientes, referências, etiquetas, legenda e quadro. */
-export function areaPlanOps(p: Project, plan: AreaPlan, theme: PlanTheme, dark: boolean, scale: number, hidden: ReadonlySet<Id> | undefined, paint: PlanPaint, resolved: readonly ResolvedRoom[], withFurniture = false, lang: Lang = 'pt'): FloorOps {
+export function areaPlanOps(p: Project, plan: AreaPlan, theme: PlanTheme, dark: boolean, scale: number, hidden: ReadonlySet<Id> | undefined, paint: PlanPaint, resolved: readonly ResolvedRoom[], withFurniture = false, lang: Lang = 'en'): FloorOps {
   const out = empty();
   const rooms = areaPlanRoomOps(p, plan, theme, dark, scale, hidden, paint, resolved);
   out.fills.push(...rooms.fills);

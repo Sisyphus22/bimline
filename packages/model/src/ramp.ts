@@ -51,7 +51,7 @@ export function makeRamp(r: RampInput): Omit<Ramp, 'order'> {
 }
 
 /** Tipos de rampa iniciais no idioma pedido. */
-export function rampTypes(lang: Lang = 'pt'): RampType[] {
+export function rampTypes(lang: Lang = 'en'): RampType[] {
   return [
     {
       id: 'rmt_nbr9050',
@@ -93,10 +93,10 @@ export function rampTypes(lang: Lang = 'pt'): RampType[] {
 }
 
 /** Tipos de rampa em PT (compatibilidade); use `rampTypes(lang)` para o idioma ativo. */
-export const DEFAULT_RAMP_TYPES: RampType[] = rampTypes('pt');
+export const DEFAULT_RAMP_TYPES: RampType[] = rampTypes('en');
 
 /** 1ª mensagem de erro do tipo de rampa, ou null. */
-export function rampTypeIssue(tipo: RampType, lang: Lang = 'pt'): string | null {
+export function rampTypeIssue(tipo: RampType, lang: Lang = 'en'): string | null {
   if (!(tipo.defaultSlope > 0)) return t(lang, 'md_ramp_slope_positive');
   if (!(tipo.structuralDepth > 0)) return t(lang, 'md_ramp_structural_positive');
   if (!(tipo.landingThickness > 0)) return t(lang, 'md_ramp_landing_positive');

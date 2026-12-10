@@ -21,7 +21,7 @@ export interface TypeChoiceGroup<T extends TypeChoice> {
 }
 
 /** Título do grupo dos favoritos (aberturas), sempre no topo da lista. */
-export const FAVORITES_LABEL = '★ Favoritos';
+export const FAVORITES_LABEL = '★ Favourites';
 
 /** Verdadeiro quando o texto aparece na família, no nome ou no código (sem diferença de maiúsculas). Busca vazia casa tudo. */
 export function matchesTypeQuery(t: TypeChoice, query: string): boolean {

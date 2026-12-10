@@ -251,7 +251,7 @@ export class ServicoTerreno {
    * Avisos para o painel de avisos: `terreno-sem-kernel` (kernel desligado), `terreno-invalido` (o kernel recusou os dados) ou os avisos 1 a 6 do
    * kernel. Vazio quando o projeto não tem terreno.
    */
-  avisosDoPainel(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+  avisosDoPainel(p: Project, lang: Lang = 'en'): ValidationIssue[] {
     if (!ServicoTerreno.temTerreno(p)) return [];
     if (!this.pronto()) return terrenoAvisosSemKernel(p, lang);
     const medidas = this.avisos(p);

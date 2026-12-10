@@ -101,7 +101,7 @@ const SNAP_KIND_KEYS: Partial<Record<SnapKind, DictKey>> = {
 };
 
 /** Nome curto da captura no idioma pedido. */
-const snapKindLabel = (kind: SnapKind | undefined, lang: Lang = 'pt'): string | undefined => {
+const snapKindLabel = (kind: SnapKind | undefined, lang: Lang = 'en'): string | undefined => {
   if (!kind) return undefined;
   const key = SNAP_KIND_KEYS[kind];
   return key ? translate(lang, key) : SNAP_KIND_LABEL[kind];
@@ -116,7 +116,7 @@ const FEATURE_KEYS: Record<string, DictKey> = {
 };
 
 /** Rótulo da feição da esquadria no idioma pedido (rótulo PT desconhecido volta como veio). */
-const featureLabel = (label: string, lang: Lang = 'pt'): string => {
+const featureLabel = (label: string, lang: Lang = 'en'): string => {
   const key = FEATURE_KEYS[label];
   return key ? translate(lang, key) : label;
 };

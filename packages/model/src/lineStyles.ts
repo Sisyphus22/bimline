@@ -52,7 +52,7 @@ export const LINE_STYLE_DEMOLIR = 'ls_demolir';
 
 /** Os nove estilos embutidos. Ids estáveis: arquivos antigos (`DetailLine.style`) migram para eles. */
 export const LINE_STYLES_DEFAULT: readonly LineStyle[] = [
-  { id: LINE_STYLE_FINA, name: 'Fina', weight: 1, color: LINE_STYLE_AUTO_COLOR, pattern: 'solid' },
+  { id: LINE_STYLE_FINA, name: 'Thin', weight: 1, color: LINE_STYLE_AUTO_COLOR, pattern: 'solid' },
   { id: 'ls_media', name: 'Medium', weight: 3, color: LINE_STYLE_AUTO_COLOR, pattern: 'solid' },
   { id: 'ls_grossa', name: 'Grossa', weight: 6, color: LINE_STYLE_AUTO_COLOR, pattern: 'solid' },
   { id: LINE_STYLE_OCULTA, name: 'Hidden', weight: 1, color: LINE_STYLE_AUTO_COLOR, pattern: 'dashed' },
@@ -65,7 +65,7 @@ export const LINE_STYLES_DEFAULT: readonly LineStyle[] = [
 
 /** Nomes dos estilos embutidos por idioma (o nome gravado no projeto vale depois de editado). */
 const NOMES: Record<string, Record<Lang, string>> = {
-  ls_fina: { pt: 'Fina', en: 'Thin', es: 'Fina', de: 'Fein', fr: 'Fine', it: 'Sottile', pl: 'Cienka' },
+  ls_fina: { pt: 'Thin', en: 'Thin', es: 'Thin', de: 'Fein', fr: 'Fine', it: 'Sottile', pl: 'Cienka' },
   ls_media: { pt: 'Média', en: 'Medium', es: 'Media', de: 'Mittel', fr: 'Moyenne', it: 'Media', pl: 'Średnia' },
   ls_grossa: { pt: 'Grossa', en: 'Wide', es: 'Gruesa', de: 'Breit', fr: 'Épaisse', it: 'Spessa', pl: 'Gruba' },
   ls_oculta: { pt: 'Oculta', en: 'Hidden', es: 'Oculta', de: 'Verdeckt', fr: 'Cachée', it: 'Nascosta', pl: 'Ukryta' },
@@ -77,7 +77,7 @@ const NOMES: Record<string, Record<Lang, string>> = {
 };
 
 /** Estilos embutidos com o nome no idioma dado (usados para semear o projeto na primeira edição). */
-export function lineStylesDefault(lang: Lang = 'pt'): LineStyle[] {
+export function lineStylesDefault(lang: Lang = 'en'): LineStyle[] {
   return LINE_STYLES_DEFAULT.map((s) => ({ ...s, name: NOMES[s.id]?.[lang] ?? s.name }));
 }
 
@@ -131,7 +131,7 @@ export function lineLabelSpec(p: Pick<Project, 'settings'>, style: Pick<LineStyl
 }
 
 /** Conveniência: texto do comprimento com as unidades do projeto. */
-export const detailLineLengthTextOf = (p: Pick<Project, 'settings'>, line: DetailLine, lang: Lang = 'pt'): string =>
+export const detailLineLengthTextOf = (p: Pick<Project, 'settings'>, line: DetailLine, lang: Lang = 'en'): string =>
   detailLineLengthText(line, unitsOf(p, lang));
 
 export interface DetailLineLabelPlacement {
@@ -180,7 +180,7 @@ export function detailLineLabelPlacement(line: DetailLine): DetailLineLabelPlace
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Problemas do estilo (lista vazia = válido). */
-export function lineStyleIssues(s: LineStyle, lang: Lang = 'pt'): string[] {
+export function lineStyleIssues(s: LineStyle, lang: Lang = 'en'): string[] {
   const out: string[] = [];
   if (!s.id) out.push(t(lang, 'md_ls_id'));
   if (!s.name || !s.name.trim()) out.push(t(lang, 'md_ls_name'));

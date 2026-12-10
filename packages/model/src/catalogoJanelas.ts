@@ -98,9 +98,9 @@ const CATALOGO_JANELAS_BR_PT: OpeningType[] = [
 ];
 
 /** Catálogo de janelas no idioma pedido (nomes são gerados na criação). */
-export function catalogoJanelas(lang: Lang = 'pt'): OpeningType[] {
+export function catalogoJanelas(lang: Lang = 'en'): OpeningType[] {
   return CATALOGO_JANELAS_BR_PT.map((x) => ({ ...x, name: openingName(x.name, lang) }));
 }
 
 /** Catálogo de janelas em PT (compatibilidade); use `catalogoJanelas(lang)` para o idioma ativo. */
-export const CATALOGO_JANELAS_BR: OpeningType[] = catalogoJanelas('pt');
+export const CATALOGO_JANELAS_BR: OpeningType[] = catalogoJanelas('en');

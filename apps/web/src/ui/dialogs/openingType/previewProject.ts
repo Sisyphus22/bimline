@@ -38,7 +38,7 @@ export function previewWallHeight(type: Pick<OpeningType, 'height' | 'sill'>): n
  * `largura + 1,2` e altura `altura + peitoril + 0,5`, com a abertura hospedada no centro. Todos os campos v2 do
  * rascunho são preservados; o peitoril de janela vem do tipo. `flipHand` e `flipFacing` são da instância de prévia.
  */
-export function previewProject(type: OpeningType, flipHand = false, flipFacing = false, lang: Lang = 'pt'): Project {
+export function previewProject(type: OpeningType, flipHand = false, flipFacing = false, lang: Lang = 'en'): Project {
   const docName = t(lang, 'dlo_preview_doc_name');
   const base = createEmptyProject(docName);
   const level = base.levels[0]!;

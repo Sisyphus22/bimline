@@ -77,7 +77,7 @@ export function loteDoForm(f: FormRumos, p: Pick<Project, 'localizacao'>, id: Id
  * Avaliação ao vivo da tabela: linhas inválidas, erro de fechamento acima da tolerância sem a caixa marcada, ou polígono que o modelo recusa
  * (cruzado, fora do limite...). Devolve sempre o erro de fechamento, para o diálogo mostrá-lo enquanto o usuário digita.
  */
-export function avaliarRumos(f: FormRumos, p: Pick<Project, 'localizacao' | 'settings'>, lang: Lang = 'pt'): AvaliacaoRumos {
+export function avaliarRumos(f: FormRumos, p: Pick<Project, 'localizacao' | 'settings'>, lang: Lang = 'en'): AvaliacaoRumos {
   const pol = poligonoDoForm(f, localizacaoDe(p).norteVerdadeiro);
   const base = { erroFechamento: pol.erroFechamento, fechamentoOk: fechamentoAceito(pol.erroFechamento, f.fecharNoPrimeiro), pontos: pol.pontos };
   if (f.linhas.length < LINHAS_MINIMAS) return { ...base, problema: msg(lang, 'ui_lt_rumos_min', { n: LINHAS_MINIMAS }) };
@@ -91,7 +91,7 @@ export function avaliarRumos(f: FormRumos, p: Pick<Project, 'localizacao' | 'set
 }
 
 /** Comando que cria o lote da tabela, ou o motivo de recusar. */
-export function comandoDoFormRumos(f: FormRumos, p: Project, levelId: Id, nome: string, lang: Lang = 'pt'): { command: Command; id: Id } | { problema: string } {
+export function comandoDoFormRumos(f: FormRumos, p: Project, levelId: Id, nome: string, lang: Lang = 'en'): { command: Command; id: Id } | { problema: string } {
   const a = avaliarRumos(f, p, lang);
   if (a.problema) return { problema: a.problema };
   const id = newId('lt');
@@ -99,7 +99,7 @@ export function comandoDoFormRumos(f: FormRumos, p: Project, levelId: Id, nome: 
 }
 
 /** Aplica a tabela como UM passo de desfazer. Devolve o id do lote criado, ou o problema (nada muda). */
-export function aplicarRumos(store: Pick<ProjectStore, 'exec' | 'project'>, f: FormRumos, levelId: Id, nome: string, rotulo: string, lang: Lang = 'pt'): { id: Id } | { problema: string } {
+export function aplicarRumos(store: Pick<ProjectStore, 'exec' | 'project'>, f: FormRumos, levelId: Id, nome: string, rotulo: string, lang: Lang = 'en'): { id: Id } | { problema: string } {
   const r = comandoDoFormRumos(f, store.project, levelId, nome, lang);
   if ('problema' in r) return r;
   try {

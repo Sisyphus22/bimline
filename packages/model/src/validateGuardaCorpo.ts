@@ -27,7 +27,7 @@ function railingIssuesOf(p: Project, g: GuardaCorpo, lang: Lang): ValidationIssu
 }
 
 /** Problemas de modelo de todos os guarda-corpos do projeto. */
-export function guardaCorpoIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function guardaCorpoIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   return Object.values(p.elements)
     .filter(isGuardaCorpo)
     .flatMap((g) => railingIssuesOf(p, g, lang));

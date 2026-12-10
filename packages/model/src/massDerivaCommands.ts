@@ -40,7 +40,7 @@ function geradosAnteriores(p: Project, massaId: Id, nivelId: Id): Id[] {
  * desfaz tudo e rodar de novo substitui (não duplica). Valida antes e lança sem tocar no projeto se a massa, o tipo, um
  * nível ou um contorno estiverem errados.
  */
-export function comandoDerivarPisos(p: Project, a: DerivaPisosArgs, lang: Lang = 'pt'): Command {
+export function comandoDerivarPisos(p: Project, a: DerivaPisosArgs, lang: Lang = 'en'): Command {
   if (!isMass(p.elements[a.massaId])) throw new Error(t(lang, 'md_cmd_mass_missing'));
   if (a.tipo === 'piso' && !p.floorTypes[a.typeId]) throw new Error(t(lang, 'md_cmd_floor_type_missing'));
   if (a.tipo === 'laje' && !p.slabTypes[a.typeId]) throw new Error(t(lang, 'md_cmd_slab_type_missing'));
@@ -90,7 +90,7 @@ function paredesAnteriores(p: Project, massaId: Id, niveis: readonly Id[]): Id[]
  * motor (não se calculam aqui). Como é um só `batch`, um Ctrl+Z desfaz tudo e rodar de novo substitui (não duplica). Valida antes e
  * lança sem tocar no projeto se a massa, o tipo, um nível, a altura ou uma cadeia estiverem errados. `novoId` existe para os testes.
  */
-export function comandoDerivarParedes(p: Project, a: DerivaParedesArgs, lang: Lang = 'pt', novoId: (prefixo: string) => Id = newId): Command {
+export function comandoDerivarParedes(p: Project, a: DerivaParedesArgs, lang: Lang = 'en', novoId: (prefixo: string) => Id = newId): Command {
   if (!isMass(p.elements[a.massaId])) throw new Error(t(lang, 'md_cmd_mass_missing'));
   // Sem chave própria de tipo de parede no i18n do modelo: usa-se a de elemento inexistente, com o id.
   if (!p.wallTypes[a.typeId]) throw new Error(t(lang, 'md_cmd_element_missing_id', { id: a.typeId }));

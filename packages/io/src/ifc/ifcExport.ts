@@ -298,7 +298,7 @@ function registerTypeMaterials(c: IfcCtx): void {
 export { externalWalls } from './ifcExterior.ts';
 
 export function exportIfc(p: Project, geo: IfcGeometry, opts: IfcExportOptions = {}): string {
-  const lang = opts.lang ?? 'pt';
+  const lang = opts.lang ?? 'en';
   const w = new StepWriter();
   const lengthUnit = w.add('IFCSIUNIT', ['*', en('LENGTHUNIT'), OMIT, en('METRE')]);
   const areaUnit = w.add('IFCSIUNIT', ['*', en('AREAUNIT'), OMIT, en('SQUARE_METRE')]);

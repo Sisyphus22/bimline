@@ -172,7 +172,7 @@ function disciplinaConhecida(p: Partial<Pick<Project, 'disciplines'>>, disciplin
   return (p.disciplines ?? []).some((d) => d !== null && typeof d === 'object' && isDisciplineId(d.id) && d.id === discipline);
 }
 
-export function planViewIssues(p: Pick<Project, 'levels'> & Partial<Pick<Project, 'planViews' | 'disciplines'>>, plan: PlanView, lang: Lang = 'pt'): string[] {
+export function planViewIssues(p: Pick<Project, 'levels'> & Partial<Pick<Project, 'planViews' | 'disciplines'>>, plan: PlanView, lang: Lang = 'en'): string[] {
   const out: string[] = [];
   if (typeof plan.id !== 'string' || !plan.id) out.push('The plan needs an id.');
   if (typeof plan.name !== 'string' || !plan.name.trim()) out.push('The plan needs a name.');

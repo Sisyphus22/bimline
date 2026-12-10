@@ -114,7 +114,7 @@ const EPS = 1e-9;
  * tabela de paredes). Uma linha por piso, seguida de uma linha de total. Com corte, acrescenta no fim as colunas de área
  * líquida e de volume bruto; sem corte o CSV fica igual ao de antes.
  */
-export function floorScheduleToCsv(rows: FloorScheduleRow[], totals: FloorScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function floorScheduleToCsv(rows: FloorScheduleRow[], totals: FloorScheduleTotals, units: ResolvedUnits, lang: Lang = 'en'): string {
   const n = (q: 'length' | 'smallLength' | 'area' | 'volume', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const netAreaCut = rows.some((r) => Math.abs(r.netArea - r.area) > EPS);
   const grossCut = rows.some((r) => Math.abs(r.grossVolume - r.volume) > EPS);

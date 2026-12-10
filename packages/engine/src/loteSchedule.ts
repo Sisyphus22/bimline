@@ -125,7 +125,7 @@ const marca = (s: SituacaoIndice | null, r: RotulosCsvLote): string => (s === 'd
  * CSV da tabela: separador ';', decimal do idioma (ou o do projeto), BOM UTF-8, cabeçalho com a unidade do projeto e uma linha por lote. Percentuais
  * saem em porcentagem; o coeficiente sai como razão. Sem limite, a célula do limite e a da marca mostram "—".
  */
-export function loteScheduleToCsv(s: LoteSchedule, units: ResolvedUnits, r: RotulosCsvLote, lang: Lang = 'pt'): string {
+export function loteScheduleToCsv(s: LoteSchedule, units: ResolvedUnits, r: RotulosCsvLote, lang: Lang = 'en'): string {
   const a = (v: number): string => scheduleCsvCell(units, 'area', v, 2, lang);
   const lim = (v: number | null, f: (x: number) => string): string => (v === null ? LIMITE_AUSENTE : f(v));
   const pct = (x: number): string => percentual(units, x, lang);

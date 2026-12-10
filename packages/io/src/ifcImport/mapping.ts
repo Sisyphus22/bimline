@@ -359,7 +359,7 @@ function emLotes<T>(itens: readonly T[], stage: IfcImportStage, inicio: number, 
 }
 
 /** Importa o texto IFC em um projeto novo (os tipos padrão do Bimline ficam como base). */
-export function importIfc(text: string, base?: Project, onProgress?: IfcProgressFn, lang: Lang = 'pt'): ImportResult {
+export function importIfc(text: string, base?: Project, onProgress?: IfcProgressFn, lang: Lang = 'en'): ImportResult {
   const aviso: Aviso = (stage, done, total) => onProgress?.({ stage, done, total });
   const file = new IfcFile(text, (done, total) => aviso('parse', done, total), lang);
   const p = base ? structuredClone(base) : createEmptyProject();

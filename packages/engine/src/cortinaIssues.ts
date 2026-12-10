@@ -64,7 +64,7 @@ function texto(lang: Lang, codigo: Chave, medido = 0, limite = 0): string {
 }
 
 /** Avisos de geometria (medidas do Rust) -> avisos do projeto. Código desconhecido é ignorado (contrato novo, texto ainda não existe). */
-export function cortinaAvisosDeGeometria(medidas: readonly AvisoCortinaProjeto[] | null, lang: Lang = 'pt'): ValidationIssue[] {
+export function cortinaAvisosDeGeometria(medidas: readonly AvisoCortinaProjeto[] | null, lang: Lang = 'en'): ValidationIssue[] {
   if (!medidas) return [];
   const out: ValidationIssue[] = [];
   for (const m of medidas) {
@@ -76,6 +76,6 @@ export function cortinaAvisosDeGeometria(medidas: readonly AvisoCortinaProjeto[]
 }
 
 /** `cortina-sem-kernel`: um aviso por cortina enquanto o kernel não está pronto. */
-export function cortinaAvisosSemKernel(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function cortinaAvisosSemKernel(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   return paredesCortina(p).map((c) => ({ severity: 'warning', code: 'cortina-sem-kernel', message: texto(lang, 'cortina-sem-kernel'), elementId: c.wall.id as Id }));
 }

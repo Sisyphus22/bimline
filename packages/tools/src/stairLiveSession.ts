@@ -141,7 +141,7 @@ export class StairLiveSession {
 
   /** Idioma das mensagens ao vivo (ausente = português). */
   private lang(): Lang {
-    return this.cfg.lang ?? 'pt';
+    return this.cfg.lang ?? 'en';
   }
 
   // ---- configuração ------------------------------------------------------------------------------------------
@@ -219,13 +219,13 @@ export class StairLiveSession {
   hint(): string {
     switch (this.state) {
       case 'IDLE':
-        return translate(this.cfg.lang ?? 'pt', 'tl_hint_stair_live_idle');
+        return translate(this.cfg.lang ?? 'en', 'tl_hint_stair_live_idle');
       case 'ORIGIN':
-        return translate(this.cfg.lang ?? 'pt', 'tl_hint_stair_live_origin');
+        return translate(this.cfg.lang ?? 'en', 'tl_hint_stair_live_origin');
       case 'DRAWING':
-        return translate(this.cfg.lang ?? 'pt', 'tl_hint_stair_live_drawing');
+        return translate(this.cfg.lang ?? 'en', 'tl_hint_stair_live_drawing');
       case 'REACHED':
-        return translate(this.cfg.lang ?? 'pt', 'tl_hint_stair_live_reached');
+        return translate(this.cfg.lang ?? 'en', 'tl_hint_stair_live_reached');
     }
   }
 

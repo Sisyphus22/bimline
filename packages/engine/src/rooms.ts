@@ -240,7 +240,7 @@ export function resolveRooms(p: Project, levelId: Id): ResolvedRoom[] {
 export const resolveAllRooms = (p: Project): ResolvedRoom[] => p.levels.flatMap((l) => resolveRooms(p, l.id));
 
 /** Avisos de geometria dos ambientes: ponto fora de circuito (fora/aberto) e ambiente duplicado no mesmo circuito. */
-export function roomValidationIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function roomValidationIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   for (const r of resolveAllRooms(p)) {
     const name = r.number ? `"${r.number}"` : `"${r.name || r.roomId}"`;

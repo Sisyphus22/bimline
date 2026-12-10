@@ -125,7 +125,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * CSV com separador ';', decimal do idioma (ou o do projeto), cabeçalho no idioma ativo e BOM UTF-8 (o mesmo formato das
  * tabelas de pisos e lajes). Uma linha por ambiente, uma linha de subtotal por nível e uma linha de total geral.
  */
-export function roomScheduleToCsv(rows: RoomScheduleRow[], totals: RoomScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function roomScheduleToCsv(rows: RoomScheduleRow[], totals: RoomScheduleTotals, units: ResolvedUnits, lang: Lang = 'en'): string {
   const n = (q: 'length' | 'area' | 'volume', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const lines: string[][] = [csvHeader(units, lang)];
   let levelId: Id | null = null;

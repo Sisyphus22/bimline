@@ -141,7 +141,7 @@ export function snapToBoundary(run: RunDraft | null, q: Vec2): Vec2 {
 }
 
 /** Espelho: dois cliques (ou três, com arco) por espelho; cada um sai direto, sem cadeia. */
-function riserPoint(st: DrawState, q: Vec2, lang: Lang = 'pt'): string | undefined {
+function riserPoint(st: DrawState, q: Vec2, lang: Lang = 'en'): string | undefined {
   const run = lastRun(st.parts);
   if (!run || run.boundaryLeft.length === 0 || run.boundaryRight.length === 0) {
     st.stroke = emptyStroke(st.stroke.prim);
@@ -222,7 +222,7 @@ export function writeRun(st: DrawState): RunDraft {
  * em curso (Enter fecha, como sempre); espelhos saem direto, um por curva. Não valida o croqui: quem aponta erro é
  * `analyzeDraft` (validateRunSketch). Só recusa o que não tem onde entrar (sub-modo errado, espelho sem limites).
  */
-export function pickInto(st: DrawState, curves: StairCurve[], lang: Lang = 'pt'): { op: PickOp; msg: string } | { error: string } {
+export function pickInto(st: DrawState, curves: StairCurve[], lang: Lang = 'en'): { op: PickOp; msg: string } | { error: string } {
   const n = curves.length;
   if (st.submode === 'espelhos') {
     const run = lastRun(st.parts);

@@ -22,7 +22,7 @@ const DEFAULT_WIDTH = 0.8;
  * as que não cabem no novo comprimento, ou caem no intervalo removido, são apagadas.
  * Tudo ocorre dentro de um único `produce`: se a validação falhar, o projeto não muda.
  */
-export function splitWall(p: Project, c: Extract<Command, { type: 'splitWall' }>, lang: Lang = 'pt'): void {
+export function splitWall(p: Project, c: Extract<Command, { type: 'splitWall' }>, lang: Lang = 'en'): void {
   const w = p.elements[c.id];
   if (!isWall(w)) throw new Error(t(lang, 'md_cmd_wall_missing'));
   if (p.elements[c.newId]) throw new Error(t(lang, 'md_cmd_wall_id_exists'));

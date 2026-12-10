@@ -1233,7 +1233,7 @@ export class Editor {
     }
     // Limpa um sinal de confirmação que tenha sobrado de uma prévia anterior.
     consumirManterCameraDaPrevia();
-    // Calcula o lote e o rascunho ANTES de trocar de vista: o 3D já abre com todos os fantasmas e o "Colar" reaproveita
+    // Calcula o lote e o rascunho ANTES de trocar de vista: o 3D já abre com todos os fantasmas e o "Paste" reaproveita
     // exatamente este lote (sem recalcular nem trocar os ids).
     performance.mark('colar-preparar-inicio');
     const pronta = prepararPrevia(this.project, clip, niveis, link);
@@ -1308,7 +1308,7 @@ export class Editor {
     useUi.setState({ status: { key: 'eds_msg_paste_cancelled' } });
   }
 
-  /** Cola direto, sem prévia (caminho do botão "Colar" do diálogo). */
+  /** Cola direto, sem prévia (caminho do botão "Paste" do diálogo). */
   pasteLevelsDirect(levelIds: Id[], link: boolean): boolean {
     const origem = origemDoColar();
     limparOrigemDoColar();
@@ -1345,7 +1345,7 @@ export class Editor {
     return true;
   }
 
-  /** "Desvincular": as cópias continuam no projeto, mas deixam de fazer parte do andar-tipo. */
+  /** "Unlink": as cópias continuam no projeto, mas deixam de fazer parte do andar-tipo. */
   unlinkLinkedSelection(): boolean {
     const found = this.linkedSelection();
     if (!found) {

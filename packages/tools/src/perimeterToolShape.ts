@@ -47,7 +47,7 @@ export function anchorOf(step: ShapeStep | null): Vec2 | null {
 }
 
 /** Texto da barra para o passo: o que a ferramenta espera agora. */
-export function promptOf(step: ShapeStep, lang: Lang = 'pt'): string {
+export function promptOf(step: ShapeStep, lang: Lang = 'en'): string {
   const input = stepsOf(step.shape)[step.idx];
   if (!input) return '';
   const label = shapeInputLabel(input.label, lang);
@@ -56,7 +56,7 @@ export function promptOf(step: ShapeStep, lang: Lang = 'pt'): string {
 }
 
 /** Rótulo da forma no idioma pedido. */
-export function shapeName(shape: ShapeKind, lang: Lang = 'pt'): string {
+export function shapeName(shape: ShapeKind, lang: Lang = 'en'): string {
   return shapeLabel(shape, lang);
 }
 

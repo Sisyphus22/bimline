@@ -300,7 +300,7 @@ function escada(): Command {
 const CAIXA = { minX: -0.121, minY: -0.121, maxX: 11.871, maxY: 14.121 };
 const AFASTAMENTO = 3;
 
-function elevacoes(lang: Lang = 'pt'): SectionView[] {
+function elevacoes(lang: Lang = 'en'): SectionView[] {
   const labels = sectionRoleLabels(lang);
   const corners: Vec2[] = [
     { x: CAIXA.minX, y: CAIXA.minY },
@@ -340,13 +340,13 @@ function elevacoes(lang: Lang = 'pt'): SectionView[] {
 
 const CORTES: SectionView[] = [
   // AA pela escada, no eixo do lance (x 6,192, DEC-4): olha para o oeste (normal à esquerda de a→b, que sobe para o norte).
-  { id: 'V-AA', name: 'Corte AA', kind: 'section', a: { x: 6.192, y: -1 }, b: { x: 6.192, y: 15 }, depth: 17 },
+  { id: 'V-AA', name: 'Section AA', kind: 'section', a: { x: 6.192, y: -1 }, b: { x: 6.192, y: 15 }, depth: 17 },
   // BB: olha para o norte.
-  { id: 'V-BB', name: 'Corte BB', kind: 'section', a: { x: -1, y: 8.5 }, b: { x: 13, y: 8.5 }, depth: 17 },
+  { id: 'V-BB', name: 'Section BB', kind: 'section', a: { x: -1, y: 8.5 }, b: { x: 13, y: 8.5 }, depth: 17 },
 ];
 
 /** Monta a casa de alto padrão (2 pavimentos) como uma lista de comandos, no mesmo estilo de `house2`. */
-export function casaAltoPadrao(cmds: Command[], lang: Lang = 'pt'): void {
+export function casaAltoPadrao(cmds: Command[], lang: Lang = 'en'): void {
   for (const t of OPENING_TYPES) cmds.push({ type: 'upsertOpeningType', openingType: { ...t, name: openingName(t.name, lang) } });
   for (const c of PAREDES) cmds.push(c);
   for (const c of aberturas(ABERTURAS_TERREO)) cmds.push(c);

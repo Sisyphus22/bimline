@@ -16,7 +16,7 @@ export const STAIR_SUBMODE_LABEL: Record<StairSubmode, string> = {
 };
 
 /** Rótulo do sub-modo no idioma pedido. */
-export function stairSubmodeLabel(mode: StairSubmode, lang: Lang = 'pt'): string {
+export function stairSubmodeLabel(mode: StairSubmode, lang: Lang = 'en'): string {
   return t(lang, SUBMODE_KEYS[mode]);
 }
 

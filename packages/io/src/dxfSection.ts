@@ -107,7 +107,7 @@ export const DXF_SECTION_LAYER_SILHOUETTE = 'CORTE_CONTORNO';
 export const DXF_SECTION_LAYER_LEVELS = 'CORTE_NIVEIS';
 
 /** Camada de uma categoria no corte (`view = 'cut'`) ou na projeção (`view = 'projection'`). */
-export function dxfSectionLayerOf(category: GraphicsCategory, view: 'cut' | 'projection' = 'cut', lang: Lang = 'pt'): string {
+export function dxfSectionLayerOf(category: GraphicsCategory, view: 'cut' | 'projection' = 'cut', lang: Lang = 'en'): string {
   const base = dxfLayerName(CATEGORY_LAYER[category], lang);
   return view === 'projection' ? `${base}${t(lang, 'io_dxf_layer_section_projection_suffix')}` : base;
 }
@@ -179,7 +179,7 @@ function shapesOf(geo: DxfSectionGeometry): Shape[] {
 }
 
 /** Nomes das camadas que `exportSectionDxf` põe na tabela (a base de `lineWeights`). */
-export function dxfSectionLayersOf(geo: DxfSectionGeometry, lang: Lang = 'pt'): string[] {
+export function dxfSectionLayersOf(geo: DxfSectionGeometry, lang: Lang = 'en'): string[] {
   return [...new Set(['0', ...shapesOf(geo).map((s) => s.layer), ...(geo.lines ?? []).map((l) => dxfSectionLayerOf(l.category, 'projection')), ...noteLayersOf(geo.notes)])].map((name) => dxfLayerName(name, lang)).sort();
 }
 
@@ -196,7 +196,7 @@ export function dxfSectionLayerStyleOf(layer: string, lineWeight = DXF_LINE_WEIG
  * camada leva a largura de linha de `geo.lineWeights` (código 370, o que o R12 não guardava) e o estilo de `layerStyles`,
  * ou o padrão de `dxfSectionLayerStyleOf`.
  */
-export function sectionDxfDocOf(geo: DxfSectionGeometry, lang: Lang = 'pt'): DxfDoc {
+export function sectionDxfDocOf(geo: DxfSectionGeometry, lang: Lang = 'en'): DxfDoc {
   const shapes = shapesOf(geo);
   const notes = geo.notes;
   const noteLines = (notes?.lines ?? []).map(([a, b]): DxfDocEntity => ({ kind: 'line', layer: dxfLayerName(DXF_LAYER_COTAS, lang), a, b }));
@@ -234,7 +234,7 @@ export function sectionDxfDocOf(geo: DxfSectionGeometry, lang: Lang = 'pt'): Dxf
  * Corte ou elevação em DXF R2000 (AC1015): o `writeDxf2000` do documento de `sectionDxfDocOf`. Só a existência da vista é
  * conferida aqui (o io não conhece o motor): quem monta a geometria é o app.
  */
-export function exportSectionDxf(project: Project, viewId: Id, geo: DxfSectionGeometry, lang: Lang = 'pt'): string {
+export function exportSectionDxf(project: Project, viewId: Id, geo: DxfSectionGeometry, lang: Lang = 'en'): string {
   if (!project.views.some((v) => v.id === viewId)) throw new Error(t(lang, 'io_err_dxf_view_missing', { id: viewId }));
   return writeDxf2000(sectionDxfDocOf(geo, lang));
 }

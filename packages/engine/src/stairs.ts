@@ -215,7 +215,7 @@ function resolveFresh(p: Project, s: Stair, lang: Lang, type: StairType, baseZ: 
 }
 
 /** Uma escada resolvida, memorizada por projeto (o projeto é imutável: cada edição cria outro objeto). */
-export function resolveStairOne(p: Project, s: Stair, lang: Lang = 'pt'): ResolvedStair | null {
+export function resolveStairOne(p: Project, s: Stair, lang: Lang = 'en'): ResolvedStair | null {
   return memoDoProjetoMotor(p, `escada|${s.id}|${lang}`, () => resolveOne(p, s, lang));
 }
 
@@ -226,11 +226,11 @@ const resolveList = (p: Project, list: Stair[], lang: Lang): ResolvedStair[] =>
   });
 
 /** Todas as escadas do projeto, resolvidas (ordem de criação). */
-export function resolveStairs(p: Project, lang: Lang = 'pt'): ResolvedStair[] {
+export function resolveStairs(p: Project, lang: Lang = 'en'): ResolvedStair[] {
   return resolveList(p, stairs(p), lang);
 }
 
 /** Escadas cujo nível (`levelId`) é o dado. */
-export function resolveStairsOnLevel(p: Project, levelId: Id, lang: Lang = 'pt'): ResolvedStair[] {
+export function resolveStairsOnLevel(p: Project, levelId: Id, lang: Lang = 'en'): ResolvedStair[] {
   return resolveList(p, stairsOnLevel(p, levelId), lang);
 }

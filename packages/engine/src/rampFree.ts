@@ -59,7 +59,7 @@ interface Turn {
  * patamar (trecho curto demais, retorno agudo): nunca gera polígono autointerceptante.
  */
 export function planRampFree(path: Vec2[], H: number, type: RampType, o: RampFreeOptions): RampPlanResult {
-  const lang = o.lang ?? 'pt';
+  const lang = o.lang ?? 'en';
   const w = o.width;
   if (!(w > 0)) return { error: t(lang, 'egb_err_ramp_width') };
   if (!(H > 0)) return { error: t(lang, 'egb_err_ramp_rise') };

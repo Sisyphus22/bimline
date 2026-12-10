@@ -56,11 +56,11 @@ function parseMtl(text: string, ctx: ReaderContext, warnings: string[], textures
       if (ti === undefined) {
         const bytes = lookupFile(ctx, file);
         if (!bytes) {
-          warnings.push(`Textura "${baseName(file)}" of material "${cur.name}" was not found next to the OBJ; material without an image.`);
+          warnings.push(`Texture "${baseName(file)}" of material "${cur.name}" was not found next to the OBJ; material without an image.`);
         } else {
           const mime = sniffImage(bytes);
           if (!mime) {
-            warnings.push(`Textura "${baseName(file)}" in an unsupported format (PNG and JPEG only); skipped.`);
+            warnings.push(`Texture "${baseName(file)}" in an unsupported format (PNG and JPEG only); skipped.`);
           } else {
             const base = safeFileName(baseName(file));
             const fileName = /\.(png|jpe?g)$/i.test(base) ? base : `${base}.${extForMime(mime)}`;

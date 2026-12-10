@@ -41,7 +41,7 @@ export function topCovers(p: Project, levelId: Id): TopCover[] {
  * do modo (`openingHeadroom`, ou o mínimo do tipo): o que sobra tem folga maior, então sem aviso. Com `openingHeadroom`
  * abaixo do mínimo do tipo, os degraus entre os dois valores ficam sob a laje e avisam.
  */
-export function stairHeadroomIssue(rs: ResolvedStair, covers: TopCover[], lang: Lang = 'pt'): StairIssueItem | null {
+export function stairHeadroomIssue(rs: ResolvedStair, covers: TopCover[], lang: Lang = 'en'): StairIssueItem | null {
   const num = numIn(lang);
   let worst: { h: number; ci: number } | null = null;
   for (const st of rs.steps) {
@@ -95,7 +95,7 @@ function walkLineTread(risers: ResolvedStair['risers']): number | null {
  * Espelhos desiguais entre lances (`stair-riser-uneven`): a altura de todo espelho (z1 − z0) é H ÷ N por construção, mas
  * a escada livre/composta pode vir a ter altura por lance; o aviso confere a variação (> 5 mm) entre os lances.
  */
-export function stairRiserEvennessIssue(rs: ResolvedStair, lang: Lang = 'pt'): StairIssueItem | null {
+export function stairRiserEvennessIssue(rs: ResolvedStair, lang: Lang = 'en'): StairIssueItem | null {
   const byRun = new Map<number, number>();
   for (const r of rs.risers) {
     const h = r.z1 - r.z0;
@@ -126,7 +126,7 @@ export function stairRiserEvennessIssue(rs: ResolvedStair, lang: Lang = 'pt'): S
  * - `stair-riser-uneven`: ver `stairRiserEvennessIssue`.
  * O patamar com menos de 1,20 m já é `stair-landing-length`; o espelho acima do máximo, `stair-riser-too-high`.
  */
-export function stairRuleIssues(s: Stair, rs: ResolvedStair, lang: Lang = 'pt'): StairIssueItem[] {
+export function stairRuleIssues(s: Stair, rs: ResolvedStair, lang: Lang = 'en'): StairIssueItem[] {
   const num = numIn(lang);
   const out: StairIssueItem[] = [];
   const h = rs.riserHeight;
@@ -217,7 +217,7 @@ export function stairRuleIssues(s: Stair, rs: ResolvedStair, lang: Lang = 'pt'):
 }
 
 /** Todos os avisos e erros das escadas: os de `resolveStairs`, `stair-headroom` e `stair-wall-overlap`. */
-export function stairIssueList(p: Project, lang: Lang = 'pt'): StairIssueItem[] {
+export function stairIssueList(p: Project, lang: Lang = 'en'): StairIssueItem[] {
   const covers = new Map<Id, TopCover[]>();
   const resolved = resolveStairs(p, lang);
   const out = resolved.flatMap((r) => {
@@ -244,7 +244,7 @@ export function stairIssueList(p: Project, lang: Lang = 'pt'): StairIssueItem[] 
  * usa isto para não resolver todas as escadas do projeto só para achar o aviso da nova. A invasão de parede é conferida só
  * contra esta escada; as paredes continuam vindo do projeto inteiro, como na lista.
  */
-export function stairIssuesOf(p: Project, id: Id, lang: Lang = 'pt'): StairIssueItem[] {
+export function stairIssuesOf(p: Project, id: Id, lang: Lang = 'en'): StairIssueItem[] {
   const e = p.elements[id];
   if (!isStair(e)) return [];
   const [r] = resolveStairs({ ...p, elements: { [id]: e } }, lang);
@@ -263,7 +263,7 @@ export function stairIssuesOf(p: Project, id: Id, lang: Lang = 'pt'): StairIssue
 export type StairValidationIssue = ValidationIssue & { ids?: string[] };
 
 /** Os mesmos avisos no formato do painel (`ValidationIssue`, com `elementId` = id da escada e `ids` da relação). */
-export function stairValidationIssues(p: Project, lang: Lang = 'pt'): StairValidationIssue[] {
+export function stairValidationIssues(p: Project, lang: Lang = 'en'): StairValidationIssue[] {
   return stairIssueList(p, lang).map((i) => ({
     severity: i.severity,
     code: i.code,

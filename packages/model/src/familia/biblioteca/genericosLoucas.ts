@@ -34,7 +34,7 @@ export const FAMILIA_BLOCO_CAIXA: Familia = nova({
     placaY('fundoParede', 'Back', 'painel', 'min(e, L / 3)', 'P - min(e, P / 3)', 'min(e, A - 1)', 'L - 2 * min(e, L / 3)', 'A - min(e, A - 1)', 'min(e, P / 3)', 'material', { quando: 'oco' }),
   ],
   tipos: [
-    { id: 'cubo60', nome: 'Cubo 600', valores: { L: 600, A: 600, P: 600 } },
+    { id: 'cubo60', nome: 'Cube 600', valores: { L: 600, A: 600, P: 600 } },
     { id: 'caixa_oca', nome: 'Hollow box 800 × 400 × 400', valores: { L: 800, A: 400, P: 400, oco: true } },
     { id: 'laje', nome: 'Low slab 2000 × 100 × 1000', valores: { L: 2000, A: 100, P: 1000 } },
   ],
@@ -203,7 +203,7 @@ export const FAMILIA_BOX_RETO: Familia = nova({
     bloco('trilhoSuperior', 'Top track', '0', '0', 'A - 20', 'L', 'P', '20', IN),
     placaY('fixo', 'Fixed glass', 'painel', '0', 'P / 2 - ev - 1', '20', 'L / 2', 'A - 40', 'ev', VI),
     placaY('porta', 'Sliding door', 'porta', 'L / 2 - 20', 'P / 2 + 1', '20', 'L / 2 + 20', 'A - 40', 'ev', VI),
-    bloco('puxador', 'Puxador', 'L / 2 - 20', 'P / 2 + 1 + ev', 'A * 0.5', '15', '5', '300', IN),
+    bloco('puxador', 'Handle', 'L / 2 - 20', 'P / 2 + 1 + ev', 'A * 0.5', '15', '5', '300', IN),
   ],
   ferragens: [{ id: 'cavilha', nome: 'Cavilha 8 × 30', quantidade: '8' }],
   tipos: [
@@ -233,7 +233,7 @@ export const FAMILIA_BOX_CANTO: Familia = nova({
     placaY('porta', 'Hinged door', 'porta', '0', '10', '20', 'L * 0.5', 'A - 40', 'ev', VI),
     placaY('fixoFrente', 'Front fixed panel', 'painel', 'L * 0.5', '10', '20', 'L * 0.5', 'A - 40', 'ev', VI),
     placaX('fixoLateral', 'Side fixed panel', 'painel', 'L - 30 + 10', '30', '20', 'P - 30', 'A - 40', 'ev', VI),
-    bloco('puxador', 'Puxador', 'L * 0.5 - 40', '0', 'A * 0.5', '15', '10', '300', IN),
+    bloco('puxador', 'Handle', 'L * 0.5 - 40', '0', 'A * 0.5', '15', '10', '300', IN),
   ],
   ferragens: [{ id: 'dobradica', nome: '35 mm hinge', quantidade: '(A - 40) <= 900 ? 2 : ((A - 40) <= 1600 ? 3 : ((A - 40) <= 2200 ? 4 : 5))' }],
   tipos: [

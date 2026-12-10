@@ -7,7 +7,7 @@ import { ROOM_TEXT_HEIGHT_M } from './dxfConstantes.ts';
  * máximo 60 caracteres. O nome do desenho e o da camada ficam separados por `_`.
  */
 export function cadDxfLayerName(drawing: string, layer: string): string {
-  return `CAD_${cadLayerSafe(drawing) || 'DESENHO'}_${cadLayerSafe(layer) || '0'}`.slice(0, 60);
+  return `CAD_${cadLayerSafe(drawing) || 'DRAWING'}_${cadLayerSafe(layer) || '0'}`.slice(0, 60);
 }
 
 /** Texto para nome de camada do CAD: sem acentos, maiúsculas, fora de `A-Z0-9_` vira `_`. */

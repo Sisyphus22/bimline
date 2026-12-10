@@ -105,7 +105,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * CSV com separador ';', decimal do idioma (ou o do projeto), cabeçalho no idioma ativo e BOM UTF-8 (o mesmo formato das
  * outras tabelas). Uma linha por forro, seguida de uma linha de total.
  */
-export function ceilingScheduleToCsv(rows: CeilingScheduleRow[], totals: CeilingScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function ceilingScheduleToCsv(rows: CeilingScheduleRow[], totals: CeilingScheduleTotals, units: ResolvedUnits, lang: Lang = 'en'): string {
   const n = (q: 'length' | 'smallLength' | 'area' | 'volume', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const body = rows.map((r) => [
     csvText(r.mark),

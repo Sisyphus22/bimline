@@ -16,7 +16,7 @@ export const FUNCTION_PRIORITY: Record<LayerFunction, number> = {
 };
 
 /** Rótulos das funções de camada no idioma pedido. */
-export function functionLabels(lang: Lang = 'pt'): Record<LayerFunction, string> {
+export function functionLabels(lang: Lang = 'en'): Record<LayerFunction, string> {
   return {
     structure: t(lang, 'md_layer_structure'),
     substrate: t(lang, 'md_layer_substrate'),
@@ -28,7 +28,7 @@ export function functionLabels(lang: Lang = 'pt'): Record<LayerFunction, string>
 }
 
 /** Rótulos em PT (compatibilidade); use `functionLabels(lang)` para o idioma ativo. */
-export const FUNCTION_LABEL: Record<LayerFunction, string> = functionLabels('pt');
+export const FUNCTION_LABEL: Record<LayerFunction, string> = functionLabels('en');
 
 /** Prioridade efetiva da camada: `priority` quando definido, senão a da função. Vale para parede, piso e laje. */
 export const layerPriority = (l: Layer): number => l.priority ?? FUNCTION_PRIORITY[l.function];

@@ -74,12 +74,12 @@ function floorIssuesOf(p: Project, f: Floor): ValidationIssue[] {
 
   if (selfIntersects(f.boundary)) push('error', 'floor-self-intersect', `The outline of floor ${name} crosses itself.`);
   f.holes.forEach((h, k) => {
-    if (h.length >= 3 && selfIntersects(h)) push('error', 'floor-self-intersect', `O furo ${k + 1} of floor ${name} crosses itself.`);
+    if (h.length >= 3 && selfIntersects(h)) push('error', 'floor-self-intersect', `Hole ${k + 1} of floor ${name} crosses itself.`);
   });
   const area = floorArea(f);
   if (area <= ZERO_AREA) push('error', 'floor-zero-area', `Floor ${name} has a net area of ${fmtArea(area, unitsOf(p))}; it must be greater than zero.`);
   f.holes.forEach((h, k) => {
-    if (h.length >= 3 && holeOutside(f.boundary, h)) push('error', 'floor-hole-outside', `O furo ${k + 1} of floor ${name} is outside the outline.`);
+    if (h.length >= 3 && holeOutside(f.boundary, h)) push('error', 'floor-hole-outside', `Hole ${k + 1} of floor ${name} is outside the outline.`);
   });
   return out;
 }

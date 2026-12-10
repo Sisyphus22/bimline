@@ -80,7 +80,7 @@ export function camera3DIsValid(camera: unknown): camera is Camera3D {
 export function view3dViewIssues(
   p: Partial<Pick<Project, 'view3dViews' | 'disciplines'>>,
   view: View3DView,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
   exceptId?: Id,
 ): string[] {
   const out: string[] = [];

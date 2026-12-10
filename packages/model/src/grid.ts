@@ -149,7 +149,7 @@ function successorLetters(s: string): string {
 const finite = (v: Vec2): boolean => Number.isFinite(v.x) && Number.isFinite(v.y);
 
 /** Motivo de recusa de uma grade, ou null. `units` formata o trecho mínimo na unidade do projeto. */
-export function gridIssue(g: Omit<Grid, 'order'>, units: ResolvedUnits = defaultUnits(), lang: Lang = 'pt'): string | null {
+export function gridIssue(g: Omit<Grid, 'order'>, units: ResolvedUnits = defaultUnits(), lang: Lang = 'en'): string | null {
   if (g.name.trim() === '') return translate(lang, 'md_cmd_grid_name_required');
   if (g.points.length < 2) return translate(lang, 'md_cmd_grid_min_points');
   if (g.points.some((q) => !finite(q))) return translate(lang, 'md_cmd_grid_points_finite');
@@ -168,7 +168,7 @@ export function gridIssue(g: Omit<Grid, 'order'>, units: ResolvedUnits = default
 }
 
 /** Motivo de recusa de um tipo de grade, ou null. */
-export function gridTypeIssue(t: GridType, lang: Lang = 'pt'): string | null {
+export function gridTypeIssue(t: GridType, lang: Lang = 'en'): string | null {
   if (t.name.trim() === '') return translate(lang, 'md_cmd_grid_type_name');
   const pos = (n: number): boolean => Number.isFinite(n) && n > 0;
   if (![t.weightMm, t.centerWeightMm, t.bubbleDiameterMm, t.bubbleTextMm].every(pos)) return translate(lang, 'md_cmd_grid_type_positive');
@@ -181,7 +181,7 @@ const refuse = (issue: string | null): void => {
 };
 
 /** Aplica um comando de grade sobre o rascunho do projeto. Lança Error em texto pt-BR se recusar. */
-export function applyGridCommand(p: Project, c: GridCommand, lang: Lang = 'pt'): void {
+export function applyGridCommand(p: Project, c: GridCommand, lang: Lang = 'en'): void {
   switch (c.type) {
     case 'addGrid': {
       refuse(gridIssue(c.grid, unitsOf(p), lang));

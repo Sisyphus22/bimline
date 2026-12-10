@@ -16,7 +16,7 @@ function findEscapeEnd(s: string, from: number): number {
 
 export class Reader {
   private i: number;
-  constructor(private readonly s: string, start = 0, private readonly lang: Lang = 'pt') {
+  constructor(private readonly s: string, start = 0, private readonly lang: Lang = 'en') {
     this.i = start;
   }
 

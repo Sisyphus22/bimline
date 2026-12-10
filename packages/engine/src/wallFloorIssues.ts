@@ -14,7 +14,7 @@ const UNCOVERED_TOL = 1e-3;
  * telhado (`attachTopToRoof`) ou quando a parede tem perfil superior (o perfil já define o topo). O motor calcula; a
  * interface junta. Como em `roofWallIssues`, a cobertura vem dos mesmos trechos que a geometria usa.
  */
-export function wallFloorIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function wallFloorIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const floors = resolveAllFloors(p);
   const slabs = resolveAllSlabs(p);
   const out: ValidationIssue[] = [];

@@ -8,7 +8,7 @@ export const TAB_ESTRUTURA: RibbonTab = {
       'est-estrutura',
       t('Estrutura', 'Structure'),
       tool('beam', 'large', { label: t('Viga', 'Beam'), icon: 'beam' }),
-      soon(t('Parede estrutural', 'Structural Wall'), 'wall'),
+      act('structWall', 'large'),
       tool('column', 'large', { label: t('Pilar', 'Column'), icon: 'column' }),
       act('concSlab', 'large', t('Piso estrutural', 'Structural Floor')),
       soon(t('Treliça', 'Truss'), 'truss'),
@@ -19,8 +19,8 @@ export const TAB_ESTRUTURA: RibbonTab = {
       'est-fundacao',
       t('Fundação', 'Foundation'),
       tool('footing', 'large', { label: t('Isolada', 'Isolated'), icon: 'footing' }),
-      soon(t('Parede', 'Wall'), 'wall'),
-      soon(t('Laje', 'Slab'), 'floor'),
+      act('foundationWall', 'large', t('Parede', 'Wall')),
+      act('concSlab', 'large', t('Laje', 'Slab')),
     ),
     panel(
       'est-conexao',
@@ -40,7 +40,7 @@ export const TAB_ESTRUTURA: RibbonTab = {
     panel(
       'est-modelo',
       t('Modelo', 'Model'),
-      soon(t('Componente', 'Component'), 'component'),
+      tool('component', 'large', { label: t('Componente', 'Component'), icon: 'component' }),
       stack(
         soonS(t('Texto do modelo', 'Model Text'), 'text'),
         soonS(t('Linha do modelo', 'Model Line'), 'detailLine'),

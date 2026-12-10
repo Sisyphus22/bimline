@@ -34,7 +34,7 @@ const mat = (id: string, name: string, color: string, hatch: Material['hatch'], 
 });
 
 /** Materiais padrão no idioma pedido. */
-export function materials(lang: Lang = 'pt'): Material[] {
+export function materials(lang: Lang = 'en'): Material[] {
   return [
     mat('mat_tinta', t(lang, 'md_mat_paint_white'), '#f4f1ea', 'none'),
     mat('mat_reboco', t(lang, 'md_mat_plaster'), '#d9d2c5', 'dots', { cost: 38 }),
@@ -70,7 +70,7 @@ export function materials(lang: Lang = 'pt'): Material[] {
 }
 
 /** Materiais padrão em PT (compatibilidade); use `materials(lang)` para o idioma ativo. */
-export const DEFAULT_MATERIALS: Material[] = materials('pt');
+export const DEFAULT_MATERIALS: Material[] = materials('en');
 
 const L = (fn: Layer['function'], materialId: string, thickness: number, wraps = false): Layer => ({
   function: fn,
@@ -96,7 +96,7 @@ const wt = (id: string, name: string, code: string, description: string, layers:
 });
 
 /** Tipos de parede padrão no idioma pedido. */
-export function wallTypes(lang: Lang = 'pt'): WallType[] {
+export function wallTypes(lang: Lang = 'en'): WallType[] {
   return [
     wt('wt_alv14', t(lang, 'md_wall_alv14'), 'PA-14', t(lang, 'md_wall_alv14_desc'), [
       L('finish2', 'mat_tinta', 0.002, true),
@@ -217,7 +217,7 @@ export function wallTypes(lang: Lang = 'pt'): WallType[] {
 }
 
 /** Tipos de parede em PT (compatibilidade); use `wallTypes(lang)` para o idioma ativo. */
-export const DEFAULT_WALL_TYPES: WallType[] = wallTypes('pt');
+export const DEFAULT_WALL_TYPES: WallType[] = wallTypes('en');
 
 /**
  * Padrões da esquadria (campos opcionais do `OpeningType`). Reproduzem as espessuras que o 3D usava fixas no código,
@@ -249,7 +249,7 @@ export function openingFrame(t: OpeningType, maxDepth: number): OpeningFrame {
   };
 }
 
-function baseOpeningTypes(lang: Lang = 'pt'): OpeningType[] {
+function baseOpeningTypes(lang: Lang = 'en'): OpeningType[] {
   const list: OpeningType[] = [
   ot({ id: 'ot_p70', kind: 'door', name: 'Door 70 x 210', code: 'P-01', width: 0.7, height: 2.1, sill: 0, leaves: 1, plan: 'swing' }),
   ot({ id: 'ot_p80', kind: 'door', name: 'Door 80 x 210', code: 'P-02', width: 0.8, height: 2.1, sill: 0, leaves: 1, plan: 'swing' }),
@@ -280,17 +280,17 @@ function baseOpeningTypes(lang: Lang = 'pt'): OpeningType[] {
 }
 
 /** Tipos de abertura do projeto novo (padrão + catálogos) no idioma pedido. */
-export function openingTypeCatalog(lang: Lang = 'pt'): OpeningType[] {
+export function openingTypeCatalog(lang: Lang = 'en'): OpeningType[] {
   return [...baseOpeningTypes(lang), ...catalogoPortas(lang), ...catalogoJanelas(lang), ...catalogoComposicoes(lang), ...catalogoCortina(lang), ...catalogoFormas(lang)];
 }
 
 /** Tipos de abertura em PT (compatibilidade); use `openingTypeCatalog(lang)` para o idioma ativo. */
-export const DEFAULT_OPENING_TYPES: OpeningType[] = openingTypeCatalog('pt');
+export const DEFAULT_OPENING_TYPES: OpeningType[] = openingTypeCatalog('en');
 
 const toRecord = <T extends { id: string }>(list: T[]): Record<string, T> =>
   Object.fromEntries(list.map((x) => [x.id, x]));
 
-export function createEmptyProject(nameOrLang?: string | Lang, lang: Lang = 'pt'): Project {
+export function createEmptyProject(nameOrLang?: string | Lang, lang: Lang = 'en'): Project {
   // Aceita `createEmptyProject('en')` (idioma) e `createEmptyProject('Meu projeto')` (nome); o nome é dado do usuário.
   const byLang = typeof nameOrLang === 'string' && LANGS.includes(nameOrLang as Lang);
   const activeLang: Lang = byLang ? (nameOrLang as Lang) : lang;

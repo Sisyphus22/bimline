@@ -12,7 +12,7 @@ import { dxfGeometryOf } from './dxfExport.ts';
 import { t, useI18n, type Lang } from './i18n.ts';
 
 /** Camada de um traço da planta de área: referência, chamada ou contorno. */
-const areaLayerOf = (color: string, pts: number): string => (color === '#4b5563' ? 'AMBIENTES_REFERENCIA' : color === '#111827' && pts === 2 ? 'AMBIENTES_CHAMADA' : 'AMBIENTES');
+const areaLayerOf = (color: string, pts: number): string => (color === '#4b5563' ? 'AMBIENTES_REFERENCIA' : color === '#111827' && pts === 2 ? 'AMBIENTES_CHAMADA' : 'ROOMS');
 
 /** Estilo padrão de uma camada da planta de área, antes das edições do projeto. */
 const AREA_LAYER_STYLE: Record<string, { color: number; linetype: DxfLayerLineType }> = {

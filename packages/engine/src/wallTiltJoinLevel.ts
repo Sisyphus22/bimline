@@ -418,7 +418,7 @@ function analyzeLevelTiltRaw(frames: readonly WallFrame[], heights: ReadonlyMap<
  * cabe na altura REAL do topo: revalida a pendência da F2.1, em que a altura anexada a piso/telhado não é resolvida
  * no modelo). Projeto sem parede inclinada: lista vazia e nenhum cálculo.
  */
-export function wallTiltJoinIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function wallTiltJoinIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   if (!projetoTemParedeInclinada(p)) return [];
   const out: ValidationIssue[] = [];
   for (const lv of p.levels) {

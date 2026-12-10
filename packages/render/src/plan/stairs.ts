@@ -334,7 +334,7 @@ export function stairFills(
   view?: StairView,
   paint: PlanPaint = defaultPaint('stair', v.zoom),
   scale = 100,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): FloorOps {
   const out = empty();
   const corte = espessuraDeCorte(paint);

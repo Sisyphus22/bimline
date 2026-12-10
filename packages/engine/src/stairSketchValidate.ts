@@ -33,10 +33,10 @@ export interface RunSketchOptions {
  * se comparam em planta (decisão 0014 §1 item 3).
  */
 export function validateRunSketch(run: StairRunSketch, opts: RunSketchOptions = {}): StairSketchIssue[] {
-  return validatePrepared(run, prepareRun(run), opts.sweep ?? spiralSweepOf(run), false, opts.lang ?? 'pt');
+  return validatePrepared(run, prepareRun(run), opts.sweep ?? spiralSweepOf(run), false, opts.lang ?? 'en');
 }
 
-export function validatePrepared(run: StairRunSketch, P: Prepared, sweep?: number, skipPairs = false, lang: Lang = 'pt'): StairSketchIssue[] {
+export function validatePrepared(run: StairRunSketch, P: Prepared, sweep?: number, skipPairs = false, lang: Lang = 'en'): StairSketchIssue[] {
   const out: StairSketchIssue[] = [];
   if (chainBroken(run.boundaryLeft)) out.push(sketchIssue('stair-boundary-gap', undefined, undefined, lang));
   if (chainBroken(run.boundaryRight)) out.push(sketchIssue('stair-boundary-gap', undefined, undefined, lang));

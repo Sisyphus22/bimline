@@ -165,7 +165,7 @@ export class RoofArrowTool extends ToolBase {
     const patch: Partial<Roof> = { ...convert, planes };
     const was = r.shape === 'free' ? '' : ' The roof became free-plane.';
     const verb = k >= 0 ? `Plane ${k + 1} alterada` : 'Roof plane added';
-    if (commitRoofPatch(this.env, [r.id], patch, this.env.lang?.() ?? 'pt')) this.env.say(`${verb} with a slope of ${fmtPercent(unitsOf(this.env.project()), slope)}.${was} Ctrl+Z undoes.`);
+    if (commitRoofPatch(this.env, [r.id], patch, this.env.lang?.() ?? 'en')) this.env.say(`${verb} with a slope of ${fmtPercent(unitsOf(this.env.project()), slope)}.${was} Ctrl+Z undoes.`);
     this.reset();
   }
 }

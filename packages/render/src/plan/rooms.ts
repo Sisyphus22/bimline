@@ -30,7 +30,7 @@ const empty = (): FloorOps => ({ fills: [], strokes: [], labels: [] });
  * Nome do ambiente para a planta de piso (decisão 0037): só o nome. Número e área ficam para a planta de área,
  * que tem campos configuráveis (`RoomTag`). Sem nome, cai em "Ambiente N" (ou "Ambiente").
  */
-export function roomNameText(r: ResolvedRoom, lang: Lang = 'pt'): string {
+export function roomNameText(r: ResolvedRoom, lang: Lang = 'en'): string {
   return r.name || (r.number ? t(lang, 'rn_room_default_name_numbered', { number: r.number }) : t(lang, 'rn_room_default_name'));
 }
 
@@ -40,7 +40,7 @@ export function roomNameText(r: ResolvedRoom, lang: Lang = 'pt'): string {
  * segue os mesmos campos da tela: `Sala · 101 · 12,34 m2`. Categoria, nível e personalizado exigem o `Project`
  * da planta de área e aqui não têm valor: saem de cena, como sairiam com `custom: ''` na tela.
  */
-export function roomFullText(r: ResolvedRoom, u: ResolvedUnits, fields?: readonly TagField[], lang: Lang = 'pt'): string {
+export function roomFullText(r: ResolvedRoom, u: ResolvedUnits, fields?: readonly TagField[], lang: Lang = 'en'): string {
   if (!fields) {
     const num = r.number ? ` (${r.number})` : '';
     return `${roomNameText(r, lang)}${num} · ${fmtArea(u, r.area, 2)}`;
@@ -81,7 +81,7 @@ export function roomOps(
   hidden: ReadonlySet<Id> | undefined,
   paint: PlanPaint,
   hideLabelRoomId?: Id,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): FloorOps {
   const out = empty();
   const fillBase = dark ? theme.bg : '#ffffff';

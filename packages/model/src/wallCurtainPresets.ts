@@ -54,7 +54,7 @@ const todosOsPapeis = (mullion: string, joinPriority: 'vertical' | 'horizontal')
  * e vidro colado (juntas de 12 mm, sem montante aparente entre vidros). Profundidade da fachada e do vidro colado não estão
  * no ADR: escolha desta fase, a conferir com o dono.
  */
-export function curtainWallTypes(lang: Lang = 'pt'): WallType[] {
+export function curtainWallTypes(lang: Lang = 'en'): WallType[] {
   return [
     tipoCortina(
       CURTAIN_PRESET_ID.vitrine,
@@ -99,6 +99,6 @@ export function curtainWallTypes(lang: Lang = 'pt'): WallType[] {
 }
 
 /** Tipo de fábrica pelo id, no idioma pedido (null quando o id não é predefinição). */
-export function curtainPresetType(id: string, lang: Lang = 'pt'): WallType | null {
+export function curtainPresetType(id: string, lang: Lang = 'en'): WallType | null {
   return curtainWallTypes(lang).find((w) => w.id === id) ?? null;
 }

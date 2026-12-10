@@ -137,7 +137,7 @@ export interface TentativaWebGpu {
   motivo: string | null;
 }
 
-export async function tryWebGpu(canvas: HTMLCanvasElement, lang: Lang = 'pt'): Promise<TentativaWebGpu> {
+export async function tryWebGpu(canvas: HTMLCanvasElement, lang: Lang = 'en'): Promise<TentativaWebGpu> {
   const nav = navigator as Navigator & NavigatorGpu;
   if (!nav.gpu) return { gpu: null, motivo: 'navigator.gpu missing' };
   let criado: Awaited<ReturnType<typeof criarDispositivo>>;
@@ -270,7 +270,7 @@ function instalarRestauracao(ctx: GpuContext, r: THREE.WebGLRenderer): void {
   );
 }
 
-export function wrap(r: THREE.WebGLRenderer, backend: Backend, lang: Lang = 'pt'): GpuContext {
+export function wrap(r: THREE.WebGLRenderer, backend: Backend, lang: Lang = 'en'): GpuContext {
   contadores.definirBackend(backend);
   definirBackendGpu(backend);
   const glInstr = backend === 'webgl2' && contadores.ativo ? instrumentarContextoGl(r, lang) : null;

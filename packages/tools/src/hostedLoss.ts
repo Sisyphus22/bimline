@@ -100,7 +100,7 @@ export function hostedLossOfCommands(project: Project, commands: readonly Comman
 }
 
 /** Texto único do aviso, com a lista de marcas na ordem em que as aberturas entram na parede. */
-export function hostedLossMessage(losses: readonly HostedLoss[], lang: Lang = 'pt'): string {
+export function hostedLossMessage(losses: readonly HostedLoss[], lang: Lang = 'en'): string {
   const list = losses.map((l) => l.label).join(', ');
   return translate(lang, 'tl_msg_hosted_loss', { n: losses.length, list });
 }

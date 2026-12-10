@@ -50,7 +50,7 @@ export function nextRef(options: ReadonlyArray<DimRef>, current: DimRef): DimRef
 }
 
 /** Nome por extenso da referência, para a dica da alça. */
-export function refLabel(ref: DimRef, lang: Lang = 'pt'): string {
+export function refLabel(ref: DimRef, lang: Lang = 'en'): string {
   return isWallDimRef(ref) ? wallDimRefLabels(lang)[ref as WallDimRef] : openingDimRefLabels(lang)[ref as OpeningDimRef];
 }
 
@@ -113,7 +113,7 @@ export function dimText(dim: TempDim, format: DimFormatter): string {
   return `${main} · ${format(dim.secondary.quantity, dim.secondary.value, { trim: true })}`;
 }
 
-export function gripOf(dim: TempDim, end: DimEnd, toScreen: (p: Vec2) => Vec2, lang: Lang = 'pt'): GripView {
+export function gripOf(dim: TempDim, end: DimEnd, toScreen: (p: Vec2) => Vec2, lang: Lang = 'en'): GripView {
   const alt = end.alt;
   const elementOverrideKey = `${dim.key}:${end.slot}`;
   const targetDraggable = end.targetRef === true || Boolean(alt);
@@ -146,7 +146,7 @@ export function gripOf(dim: TempDim, end: DimEnd, toScreen: (p: Vec2) => Vec2, l
 }
 
 /** Geometria de tela de uma cota dinâmica; `invalidKey` destaca em vermelho a cota recusada. */
-export function viewOfDim(dim: TempDim, toScreen: (p: Vec2) => Vec2, metersPerPixel: number, invalidKey: string | null, lang: Lang = 'pt'): DimView {
+export function viewOfDim(dim: TempDim, toScreen: (p: Vec2) => Vec2, metersPerPixel: number, invalidKey: string | null, lang: Lang = 'en'): DimView {
   const g = dimensionGeometry(dim.a, dim.b, dim.offset, metersPerPixel * PX_PER_MM, undefined, dim.textAt);
   const seg = ([a, b]: [Vec2, Vec2]): [Vec2, Vec2] => [toScreen(a), toScreen(b)];
   return {

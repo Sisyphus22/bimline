@@ -74,7 +74,7 @@ function perfilIssue(p: PerfilMassa, i: number, lang: Lang): string | null {
 }
 
 /** Valida a pilha de seções (regras 1 a 4 e 8 de A.3 item 5). */
-export function secoesIssue(secoes: readonly SecaoMassa[], lang: Lang = 'pt'): string | null {
+export function secoesIssue(secoes: readonly SecaoMassa[], lang: Lang = 'en'): string | null {
   if (!Array.isArray(secoes) || secoes.length < 2 || secoes.length > MASSA_LIMITES.secoes) return t(lang, 'md_mass_secoes_qtd', { min: 2, max: MASSA_LIMITES.secoes });
   for (let i = 0; i < secoes.length; i++) {
     const s = secoes[i]!;
@@ -90,7 +90,7 @@ export function secoesIssue(secoes: readonly SecaoMassa[], lang: Lang = 'pt'): s
 }
 
 /** Valida o arranjo polar (regra 6 de A.3 item 5). */
-export function arranjoIssue(a: ArranjoMassa, lang: Lang = 'pt'): string | null {
+export function arranjoIssue(a: ArranjoMassa, lang: Lang = 'en'): string | null {
   if (!inteiroEm(a?.n, 2, MASSA_LIMITES.copias)) return t(lang, 'md_mass_arranjo_n', { max: MASSA_LIMITES.copias });
   if (!finito(a.cx) || !finito(a.cy) || !finito(a.anguloTotal)) return t(lang, 'md_mass_arranjo_numero');
   return null;
@@ -100,7 +100,7 @@ export function arranjoIssue(a: ArranjoMassa, lang: Lang = 'pt'): string | null 
  * Problema da massa, ou null se estiver válida (A.3 item 5). Usada por `addMass` e `updateMass`, que recusam massa
  * inválida. Perfil livre horário é inválido aqui; os comandos normalizam o sentido antes de validar.
  */
-export function massIssue(m: Mass, lang: Lang = 'pt'): string | null {
+export function massIssue(m: Mass, lang: Lang = 'en'): string | null {
   if (!finito(m.origem?.x) || !finito(m.origem?.y) || !finito(m.baseOffset)) return t(lang, 'md_mass_numero', { i: 0 });
   if (m.interpolacao !== 'linear' && m.interpolacao !== 'suave') return t(lang, 'md_mass_interpolacao');
   if (!inteiroEm(m.resolucao, MASSA_LIMITES.resolucaoMin, MASSA_LIMITES.resolucaoMax)) return t(lang, 'md_mass_resolucao', { min: MASSA_LIMITES.resolucaoMin, max: MASSA_LIMITES.resolucaoMax });

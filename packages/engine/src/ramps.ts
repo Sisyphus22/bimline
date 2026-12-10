@@ -231,7 +231,7 @@ function resolveOne(p: Project, r: Ramp, lang: Lang): ResolvedRamp | null {
 const pctIn = (lang: Lang) => (s: number): string => `${numLang(s * 100, 2, lang)} %`;
 
 /** Uma rampa resolvida, memorizada por projeto (a resolução é ~100 ms por rampa; o projeto é imutável). */
-export function resolveRampOne(p: Project, r: Ramp, lang: Lang = 'pt'): ResolvedRamp | null {
+export function resolveRampOne(p: Project, r: Ramp, lang: Lang = 'en'): ResolvedRamp | null {
   return memoDoProjetoMotor(p, `rampa|${r.id}|${lang}`, () => resolveOne(p, r, lang));
 }
 
@@ -242,11 +242,11 @@ const resolveList = (p: Project, list: Ramp[], lang: Lang): ResolvedRamp[] =>
   });
 
 /** Todas as rampas do projeto, resolvidas (ordem de criação). */
-export function resolveRamps(p: Project, lang: Lang = 'pt'): ResolvedRamp[] {
+export function resolveRamps(p: Project, lang: Lang = 'en'): ResolvedRamp[] {
   return resolveList(p, ramps(p), lang);
 }
 
 /** Rampas cujo nível (`levelId`) é o dado. */
-export function resolveRampsOnLevel(p: Project, levelId: Id, lang: Lang = 'pt'): ResolvedRamp[] {
+export function resolveRampsOnLevel(p: Project, levelId: Id, lang: Lang = 'en'): ResolvedRamp[] {
   return resolveList(p, rampsOnLevel(p, levelId), lang);
 }

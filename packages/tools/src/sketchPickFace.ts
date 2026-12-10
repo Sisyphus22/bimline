@@ -110,7 +110,7 @@ export function faceCandidates(ctx: SketchCtx, pt: Vec2, tol: number, opts: Face
   const levelId = ctx.levelId();
   // Paredes de outros níveis que cruzam o corte deste nível entram como paredes dele (ver `projetoDaPlanta`).
   const p = projetoDaPlanta(ctx.project(), levelId);
-  const lang = ctx.lang?.() ?? 'pt';
+  const lang = ctx.lang?.() ?? 'en';
   const vis = visibleIn(ctx);
   const faces = new Map(wallFacesCached(p, levelId).map((w) => [w.wallId, w] as const));
   const tops = new Map<Id, WallTopFaces>();

@@ -30,7 +30,7 @@ export const PASSO_PADRAO = 1;
  */
 export class TerrainTool extends ToolBase {
   readonly id = 'terrain';
-  readonly label = 'Topografia';
+  readonly label = 'Topography';
   private modo: ModoTopografia = 'pontos';
   /** z do projeto da cota corrente. */
   private cotaZ = COTA_PADRAO;

@@ -44,7 +44,7 @@ const messageOf = (category: ViewCategory, kind: ViewWarningKind, count: number,
  * Avisos da vista do nível: um por categoria e estado (`hidden`, `beyond`) que tenha elementos, em ordem de categoria.
  * O telhado acima do topo também aparece (é o caso comum); quem decide mostrar é a interface.
  */
-export function viewRangeWarnings(p: Project, levelId: Id, range: ViewRange, ctx?: ViewContext, lang: Lang = 'pt'): ViewRangeWarning[] {
+export function viewRangeWarnings(p: Project, levelId: Id, range: ViewRange, ctx?: ViewContext, lang: Lang = 'en'): ViewRangeWarning[] {
   const entries = classifyLevelEntries(p, levelId, range, ctx);
   const out: ViewRangeWarning[] = [];
   for (const category of CATEGORY_ORDER) {

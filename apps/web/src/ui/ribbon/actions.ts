@@ -159,7 +159,7 @@ function typeDialogFor(c: RibbonCtx): { dialog: DialogKind; arg: string } | null
 const planOrSection = (c: RibbonCtx): boolean => c.view === 'plan' || c.view === 'section';
 const noSel = (c: RibbonCtx): Txt | false => (c.selection.length === 0 ? t('Selecione elementos primeiro.', 'Select elements first.') : false);
 /** Copiar/Recortar só valem para o que o buffer leva; forro, anotação, grade e id inexistente ficam de fora. */
-const naoTransferivel = (verbo: 'Copy' | 'Recortar'): Txt =>
+const naoTransferivel = (verbo: 'Copy' | 'Cut'): Txt =>
   verbo === 'Copy'
     ? t(
       'Copiar só vale para paredes, pisos, lajes, telhados, escadas, rampas, ambientes e aberturas hospedadas (com a parede selecionada).',
@@ -193,6 +193,21 @@ const envDeConjunto = (): ToolEnv => ({
   metersPerPixel: () => 1, gridStep: () => useUi.getState().gridStep, say: (m) => useUi.setState({ status: m }),
   done: () => editor.setTool('select'), options: () => useUi.getState().options,
 });
+
+/** Bimline: wall tool with the project's reinforced-concrete wall type (falls back to any concrete wall type). */
+function structuralWall(label: Txt, icon: string): ActionDef {
+  return {
+    label, icon,
+    hint: t('Parede de concreto armado (tipo pode ser trocado em Propriedades).', 'Reinforced concrete wall (change the type in Properties).'),
+    run: () => {
+      const p = editor.store.project;
+      const ids = Object.keys(p.wallTypes);
+      const id = ['wt_ca20', 'wt_ca15', 'wt_conc15'].find((x) => ids.includes(x)) ?? ids.find((x) => /conc|concre/i.test(p.wallTypes[x]!.name));
+      if (id) useUi.setState((s) => ({ options: { ...s.options, wallTypeId: id } }));
+      editor.setTool('wall');
+    },
+  };
+}
 
 /** Bimline: starts the column or beam tool with the first concrete (or steel) type of the project. */
 function framing(label: Txt, icon: string, tool: 'column' | 'beam', steel: boolean): ActionDef {
@@ -231,7 +246,7 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     run: openDialog('tagFamilies'),
   },
   numberMarks: {
-    label: t('Numerar marcas', 'Number Marks'),
+    label: t('Number marks', 'Number Marks'),
     icon: 'tag',
     hint: t('Numera automaticamente P01, J01… nas portas e janelas sem marca e verifica duplicatas.', 'Automatically numbers P01, J01… on unmarked doors and windows and checks duplicates.'),
     run: () => { numberOpeningMarks(false); },
@@ -364,11 +379,11 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     run: () => { editor.cutSelection(); },
     disabled: (c) => {
       if (c.selection.length === 0) return noSel(c);
-      return editor.canCutSelection(c.selection, c.p) ? false : naoTransferivel('Recortar');
+      return editor.canCutSelection(c.selection, c.p) ? false : naoTransferivel('Cut');
     },
   },
   pasteAligned: {
-    label: t('Colar', 'Paste'),
+    label: t('Paste', 'Paste'),
     icon: 'paste',
     hint: t('Cola o copiado seguindo o cursor; clique para posicionar.', 'Pastes what was copied following the cursor; click to place it.'),
     keys: 'Ctrl+V',
@@ -380,7 +395,7 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     },
   },
   syncLinked: { label: t('Sincronizar', 'Sync'), icon: 'layers', hint: t('Sincroniza o andar-tipo inteiro (paredes, aberturas, pisos, forros...) a partir do nível selecionado, num passo de desfazer.', 'Syncs the whole typical floor (walls, openings, floors, ceilings...) from the selected level, in one undo step.'), run: () => { editor.syncLinkedSelection(); }, disabled: (c) => (c.selection.some((id) => copyLinkOf(c.p, id) !== null) ? false : t('Selecione um elemento de andar-tipo.', 'Select a typical-floor linked element.')) },
-  unlinkLinked: { label: t('Desvincular', 'Unlink'), icon: 'cutscissors', hint: t('Desfaz o vínculo: as cópias ficam no projeto, mas não sincronizam mais.', 'Removes the link: copies stay but stop syncing.'), run: () => { editor.unlinkLinkedSelection(); }, disabled: (c) => (c.selection.some((id) => copyLinkOf(c.p, id) !== null) ? false : t('Selecione um elemento de andar-tipo.', 'Select a typical-floor linked element.')) },
+  unlinkLinked: { label: t('Unlink', 'Unlink'), icon: 'cutscissors', hint: t('Desfaz o vínculo: as cópias ficam no projeto, mas não sincronizam mais.', 'Removes the link: copies stay but stop syncing.'), run: () => { editor.unlinkLinkedSelection(); }, disabled: (c) => (c.selection.some((id) => copyLinkOf(c.p, id) !== null) ? false : t('Selecione um elemento de andar-tipo.', 'Select a typical-floor linked element.')) },
   pasteAlignedLevels: {
     label: t('Alinhado aos níveis selecionados', 'Aligned to Selected Levels'),
     icon: 'paste',
@@ -564,6 +579,9 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     run: () => { iniciarInsercaoDeLuminaria(); },
     disabled: (c) => (c.view === 'plan' || c.view === '3d' ? false : t('Só em planta ou 3D.', 'Plan or 3D views only.')),
   },
+  // Bimline: Structure tab. Structural and foundation walls are the wall tool with a reinforced-concrete wall type.
+  structWall: structuralWall(t('Parede estrutural', 'Structural Wall'), 'structWall'),
+  foundationWall: structuralWall(t('Parede de fundação', 'Foundation Wall'), 'wall'),
   // Bimline: Insert ▸ Link. IFC comes in as reference geometry (one Undo step); CAD and topography use the importers.
   linkIfc: { label: t('Vincular IFC', 'Link IFC'), icon: 'link', hint: t('Mostra outro modelo IFC dentro deste projeto, como referência 3D.', 'Shows another IFC model inside this project as 3D reference geometry.'), run: () => pickAndLinkIfc((s) => useUi.setState({ status: s }), (s) => { useUi.setState({ status: `Link IFC: ${s}` }); pedirAlerta(s); }) },
   linkRevit: {
@@ -572,7 +590,7 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     run: () => { void pedirConfirmacao('Revit files (.rvt) can only be read by Revit itself. In Revit, use File ▸ Export ▸ IFC, then choose that IFC file here. Choose an IFC file now?').then((ok) => { if (ok) pickAndLinkIfc((s) => useUi.setState({ status: s }), (s) => { useUi.setState({ status: `Link IFC: ${s}` }); pedirAlerta(s); }); }); },
   },
   linkCad: { label: t('Vincular CAD', 'Link CAD'), icon: 'link', hint: t('Insere um desenho DXF no nível (DWG: salve como DXF antes).', 'Insert a DXF drawing on the level (DWG: save it as DXF first).'), run: openDialog('importCad') },
-  linkTopo: { label: t('Topografia', 'Topography'), icon: 'terrImport', hint: t('Cria o terreno a partir de um levantamento DXF ou CSV.', 'Creates the terrain from a DXF or CSV survey.'), run: () => abrirImportTerreno() },
+  linkTopo: { label: t('Topography', 'Topography'), icon: 'terrImport', hint: t('Cria o terreno a partir de um levantamento DXF ou CSV.', 'Creates the terrain from a DXF or CSV survey.'), run: () => abrirImportTerreno() },
   // Bimline: Concrete and Steel tabs. Framing buttons start the Structure tools already set to a concrete or steel type;
   // Rebar and Connection work on selected elements, like in Revit.
   concColumn: framing(t('Pilar de concreto', 'Concrete Column'), 'column', 'column', false),

@@ -12,8 +12,8 @@ import {
   type Project,
 } from '@hestia/model';
 
-export const DXF_LAYER_COLUMN = 'PILARES';
-export const DXF_LAYER_BEAM = 'VIGAS';
+export const DXF_LAYER_COLUMN = 'COLUMNS';
+export const DXF_LAYER_BEAM = 'BEAMS';
 export const DXF_LAYER_FOOTING = 'FUNDACOES';
 
 export interface DxfStructuralShape {

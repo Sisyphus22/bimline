@@ -33,7 +33,7 @@ function clusterLevels(zs: readonly number[]): number[] {
 }
 
 /** Níveis do arquivo (do mais baixo para o mais alto); sem `IfcBuildingStorey`, infere pelas cotas dos corpos. */
-export function readLevels(f: IfcFile, p: Project, report: { levels: number }, zs: readonly number[] = [], lang: Lang = 'pt'): LevelRef[] {
+export function readLevels(f: IfcFile, p: Project, report: { levels: number }, zs: readonly number[] = [], lang: Lang = 'en'): LevelRef[] {
   const storeys = f.byType('IFCBUILDINGSTOREY').map((e) => ({ e, z: storeyElevation(f, e) }));
   storeys.sort((a, b) => a.z - b.z);
   if (!storeys.length) {

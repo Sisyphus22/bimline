@@ -50,7 +50,7 @@ export function buildColumnFeatures(
   at: Vec2,
   mpp: number,
   hidden?: ReadonlySet<Id>,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): AlignFeature[] {
   if (hidden?.has(c.id)) return [];
   const tol = TOL_PX * mpp;
@@ -126,7 +126,7 @@ export function buildBeamFeatures(
   at: Vec2,
   mpp: number,
   hidden?: ReadonlySet<Id>,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): AlignFeature[] {
   if (hidden?.has(b.id) || (b.sag && Math.abs(b.sag) > 1e-6)) return [];
   const tol = TOL_PX * mpp;
@@ -189,7 +189,7 @@ export function buildFootingFeatures(
   at: Vec2,
   mpp: number,
   hidden?: ReadonlySet<Id>,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): AlignFeature[] {
   if (hidden?.has(f.id)) return [];
   const tol = TOL_PX * mpp;

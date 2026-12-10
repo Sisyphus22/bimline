@@ -67,7 +67,7 @@ function sentido(c: readonly Pt[]): number {
 }
 
 /** Desenho de um lote: contorno, área edificável (se ligada) e o papel e o comprimento de cada lado. */
-export function loteOps(p: Project, l: Lot, theme: PlanTheme, dark: boolean, paint: PlanPaint, scale: number, lang: Lang = 'pt'): FloorOps {
+export function loteOps(p: Project, l: Lot, theme: PlanTheme, dark: boolean, paint: PlanPaint, scale: number, lang: Lang = 'en'): FloorOps {
   const out: FloorOps = { fills: [], strokes: [], labels: [] };
   const n = l.contorno.length;
   if (n < 3) return out;

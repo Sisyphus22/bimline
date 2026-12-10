@@ -94,7 +94,7 @@ export class ImportacaoBloqueada extends Error {
  * `substituirFontes`, num único comando `batch` (um desfazer remove terreno e localização juntos). Lança, sem alterar o
  * projeto, `ImportacaoBloqueada` se houver bloqueio (A.6) ou o erro do modelo se ele recusar o terreno.
  */
-export function aplicarImportacaoTerreno(store: ProjectStore, entrada: EntradaImportacao, lang: Lang = 'pt'): ResultadoImportacao {
+export function aplicarImportacaoTerreno(store: ProjectStore, entrada: EntradaImportacao, lang: Lang = 'en'): ResultadoImportacao {
   const proposta = entrada.proposta ?? null;
   const aceita = entrada.aceitarProposta === true && proposta !== null;
   const finais = fontesFinais(entrada.fontes, proposta, aceita);

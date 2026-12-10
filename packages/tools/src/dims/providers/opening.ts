@@ -75,7 +75,7 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 function conflict(ctx: DimContext, s: OpeningDimSubject, opening: Opening, frame: WallFrame, ext: OpeningExtents, offset: number): string | null {
   const p = ctx.project;
   const half = ext.frame;
-  if (offset - half < END_GAP - EPS || offset + half > frame.length - END_GAP + EPS) return translate(ctx.lang ?? 'pt', 'tl_msg_opening_out_of_wall', { opening: capital(labelOf(p, opening, ctx.lang ?? 'pt')) });
+  if (offset - half < END_GAP - EPS || offset + half > frame.length - END_GAP + EPS) return translate(ctx.lang ?? 'en', 'tl_msg_opening_out_of_wall', { opening: capital(labelOf(p, opening, ctx.lang ?? 'en')) });
   const lo = offset - half;
   const hi = offset + half;
   const t = openingTypeById(p, s.typeId);
@@ -86,10 +86,10 @@ function conflict(ctx: DimContext, s: OpeningDimSubject, opening: Opening, frame
     const [a, b] = busy[i]!;
     if (lo < b - EPS && hi > a + EPS) {
       const other = others.find((o) => Math.abs(o.offset - (a + b) / 2) < 1e-4);
-      return other ? translate(ctx.lang ?? 'pt', 'tl_msg_overlaps', { opening: labelOf(p, other, ctx.lang ?? 'pt') }) : translate(ctx.lang ?? 'pt', 'tl_msg_dim_opening_overlap_other');
+      return other ? translate(ctx.lang ?? 'en', 'tl_msg_overlaps', { opening: labelOf(p, other, ctx.lang ?? 'en') }) : translate(ctx.lang ?? 'en', 'tl_msg_dim_opening_overlap_other');
     }
   }
-  if (overlapsPerpendicular(perpendicularNeighbors(p, s.hostId, ctx.levelId), offset, half * 2)) return translate(ctx.lang ?? 'pt', 'tl_msg_dim_cross_wall');
+  if (overlapsPerpendicular(perpendicularNeighbors(p, s.hostId, ctx.levelId), offset, half * 2)) return translate(ctx.lang ?? 'en', 'tl_msg_dim_cross_wall');
   return null;
 }
 
@@ -115,7 +115,7 @@ function buildDim(c: SideCtx, side: 'left' | 'right', target: HostTarget, wallRe
   const selfEnd: DimEnd = { at: selfPt, slot: side === 'left' ? 'openLeft' : 'openRight', kind: 'opening', current: selfRef, options: OPENING_DIM_REFS };
   const edit = subject.id
     ? (v: number): DimEditResult => {
-        if (!Number.isFinite(v) || v < 0) return { error: translate(c.ctx.lang ?? 'pt', 'tl_msg_invalid_measure') };
+        if (!Number.isFinite(v) || v < 0) return { error: translate(c.ctx.lang ?? 'en', 'tl_msg_invalid_measure') };
         const offset = side === 'left' ? target.t + v + edge : target.t - v - edge;
         const why = conflict(c.ctx, subject, c.opening, frame, ext, offset);
         return why ? { error: why } : { commands: [{ type: 'updateElements', ids: [subject.id!], patch: { offset } }] };

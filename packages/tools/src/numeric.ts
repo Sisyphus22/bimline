@@ -87,6 +87,6 @@ const LENGTH_NAMES: Record<LengthUnit, string> = {
 };
 
 /** Nome por extenso da unidade de comprimento do projeto, para mensagens de erro das ferramentas. */
-export function lengthUnitName(u: ResolvedUnits, lang: Lang = 'pt'): string {
+export function lengthUnitName(u: ResolvedUnits, lang: Lang = 'en'): string {
   return lang === 'en' ? translate(lang, LENGTH_NAME_KEYS[u.length.unit]) : LENGTH_NAMES[u.length.unit];
 }

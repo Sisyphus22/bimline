@@ -281,7 +281,7 @@ export class SplitTool extends ToolBase {
     if (!ring || !e) return;
     const next = ringOps.insertVertex(ring, pick.ref.index, pick.at);
     if (isRoof(e) && pick.ref.hole === null) {
-      if (commitRoofPatch(this.env, [e.id], roofRingPatch(e, next, { kind: 'insert', edge: pick.ref.index }), this.env.lang?.() ?? 'pt')) this.env.say('Vertex inserted on the roof edge.');
+      if (commitRoofPatch(this.env, [e.id], roofRingPatch(e, next, { kind: 'insert', edge: pick.ref.index }), this.env.lang?.() ?? 'en')) this.env.say('Vertex inserted on the roof edge.');
       this.reset();
       return;
     }

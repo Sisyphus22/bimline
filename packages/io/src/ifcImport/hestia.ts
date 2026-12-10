@@ -315,7 +315,7 @@ function genericOf(t: HestiaTarget, entity: number, record: HestiaElementRecord)
 function elementOf(t: HestiaTarget, entity: number, record: HestiaElementRecord): Element | null {
   if (record.kind === 'generic') return genericOf(t, entity, record);
   if (!plausible(record)) {
-    t.warn(tr(t.lang ?? 'pt', 'io_ifc_warn_record_incomplete', { id: record.id, kind: record.kind }));
+    t.warn(tr(t.lang ?? 'en', 'io_ifc_warn_record_incomplete', { id: record.id, kind: record.kind }));
     return null;
   }
   return record as unknown as Element;

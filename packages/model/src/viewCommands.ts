@@ -6,7 +6,7 @@ import { t, type Lang } from './i18n.ts';
 type ViewCommand = Extract<Command, { type: 'addView' | 'updateView' | 'deleteView' }>;
 
 /** Aplica criar/alterar/excluir vista com validação e a cascata dos viewports da prancha. */
-export function applyViewCommand(p: Project, c: ViewCommand, lang: Lang = 'pt'): void {
+export function applyViewCommand(p: Project, c: ViewCommand, lang: Lang = 'en'): void {
   switch (c.type) {
     case 'addView': {
       if (p.views.some((v) => v.id === c.view.id)) throw new Error(t(lang, 'md_cmd_view_exists'));

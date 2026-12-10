@@ -163,7 +163,7 @@ export const emptyTitleBlock = (): TitleBlock => ({ project: '', client: '', aut
 const finite = (v: Vec2): boolean => Number.isFinite(v.x) && Number.isFinite(v.y);
 
 /** Motivo de recusa de uma prancha (tamanho, orientação, margem), ou null. */
-export function sheetIssue(s: Sheet, lang: Lang = 'pt'): string | null {
+export function sheetIssue(s: Sheet, lang: Lang = 'en'): string | null {
   if (!SHEET_SIZES.includes(s.size)) return translate(lang, 'md_cmd_sheet_size_unknown');
   if (!SHEET_ORIENTATIONS.includes(s.orientation)) return translate(lang, 'md_cmd_sheet_orientation_unknown');
   const d = sheetDimsMm(s);
@@ -172,7 +172,7 @@ export function sheetIssue(s: Sheet, lang: Lang = 'pt'): string | null {
 }
 
 /** Motivo de recusa de uma vista na prancha, ou null. Vista fora da área de desenho da folha é recusada. */
-export function viewportIssue(s: Pick<Sheet, 'size' | 'orientation' | 'margin'>, v: SheetViewport, lang: Lang = 'pt'): string | null {
+export function viewportIssue(s: Pick<Sheet, 'size' | 'orientation' | 'margin'>, v: SheetViewport, lang: Lang = 'en'): string | null {
   if (!finite(v.at)) return translate(lang, 'md_cmd_viewport_position');
   if (!(Number.isFinite(v.size.w) && Number.isFinite(v.size.h) && v.size.w > 0 && v.size.h > 0)) return translate(lang, 'md_cmd_viewport_size');
   if (!(Number.isFinite(v.scale) && v.scale > 0)) return translate(lang, 'md_cmd_viewport_scale');

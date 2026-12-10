@@ -17,7 +17,7 @@ const UNCOVERED_TOL = 1e-3;
  * do telhado num ponto do eixo coberto (atravessa o telhado). Parede curva entra pela face inferior amostrada ao longo do
  * arco (≤ 0,25 m); fica na altura normal, sem topo ajustado. O motor calcula; a interface junta.
  */
-export function roofWallIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function roofWallIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const roofs = resolveAllRoofs(p);
   const floors = resolveAllFloors(p);
   const slabs = resolveAllSlabs(p);

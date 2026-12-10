@@ -141,7 +141,7 @@ export class RampLiveSession {
 
   /** Idioma das mensagens ao vivo (ausente = português). */
   private lang(): Lang {
-    return this.cfg.lang ?? 'pt';
+    return this.cfg.lang ?? 'en';
   }
 
   // ---- configuração ------------------------------------------------------------------------------------------

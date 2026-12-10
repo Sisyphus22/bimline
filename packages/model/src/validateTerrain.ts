@@ -72,7 +72,7 @@ function vetorIssue(v: readonly unknown[], passo: number, zEm: number, lang: Lan
 }
 
 /** Valida as listas de fontes (pontos, curvas, quebras) e os limites de quantidade. */
-export function fontesIssue(pontos: readonly number[], curvas: Terrain['curvas'], quebras: Terrain['quebras'], bordaPts: number, lang: Lang = 'pt'): string | null {
+export function fontesIssue(pontos: readonly number[], curvas: Terrain['curvas'], quebras: Terrain['quebras'], bordaPts: number, lang: Lang = 'en'): string | null {
   if (!Array.isArray(pontos) || pontos.length % 3 !== 0) return t(lang, 'md_tn_pontos_tam');
   if (!Array.isArray(curvas) || curvas.length > L.curvas) return t(lang, 'md_tn_limite_curvas', { max: L.curvas });
   if (!Array.isArray(quebras) || quebras.length > L.quebras) return t(lang, 'md_tn_limite_quebras', { max: L.quebras });
@@ -98,7 +98,7 @@ export function fontesIssue(pontos: readonly number[], curvas: Terrain['curvas']
 }
 
 /** Valida a borda (A.3 item 6): 3 ou mais pontos, simples, área > 0 e anti-horária (o comando normaliza o sentido). */
-export function bordaIssue(xy: readonly number[], lang: Lang = 'pt'): string | null {
+export function bordaIssue(xy: readonly number[], lang: Lang = 'en'): string | null {
   if (!Array.isArray(xy) || xy.length % 2 !== 0 || xy.length < 6) return t(lang, 'md_tn_borda_pontos');
   const v = vetorIssue(xy, 2, -1, lang);
   if (v) return v;
@@ -111,7 +111,7 @@ export function bordaIssue(xy: readonly number[], lang: Lang = 'pt'): string | n
  * Problema do terreno, ou null se estiver válido (A.3 item 6). Terreno com menos de 3 vértices é aceito (estado durante a
  * criação; o kernel avisa). Usada pelos comandos de terreno, que recusam terreno inválido.
  */
-export function terrainIssue(tn: Terrain, lang: Lang = 'pt'): string | null {
+export function terrainIssue(tn: Terrain, lang: Lang = 'en'): string | null {
   if (tn.borda !== undefined) {
     const b = bordaIssue(tn.borda, lang);
     if (b) return b;
@@ -129,7 +129,7 @@ export function terrainIssue(tn: Terrain, lang: Lang = 'pt'): string | null {
 }
 
 /** Valida o contorno de uma região (3 a 512 pontos, simples, anti-horário, números dentro dos limites). */
-export function contornoRegiaoIssue(c: readonly Vec2[], lang: Lang = 'pt'): string | null {
+export function contornoRegiaoIssue(c: readonly Vec2[], lang: Lang = 'en'): string | null {
   if (!Array.isArray(c) || c.length < 3 || c.length > L.regiaoPontos) return t(lang, 'md_tn_reg_pontos', { max: L.regiaoPontos });
   const v = vetorIssue(c.flatMap((q) => [q?.x, q?.y]), 2, -1, lang);
   if (v) return v;
@@ -141,7 +141,7 @@ export function contornoRegiaoIssue(c: readonly Vec2[], lang: Lang = 'pt'): stri
  * Problema da região, ou null se estiver válida (A.3 item 6). `p` é o projeto onde ela entra: o terreno dono precisa
  * existir e ter menos de 256 regiões (sem contar a própria região, caso ela já exista).
  */
-export function terrainRegionIssue(r: TerrainRegion, p: Pick<Project, 'elements'>, lang: Lang = 'pt'): string | null {
+export function terrainRegionIssue(r: TerrainRegion, p: Pick<Project, 'elements'>, lang: Lang = 'en'): string | null {
   const dono = p.elements[r.terrenoId];
   if (dono?.kind !== 'terrain') return t(lang, 'md_tn_reg_terreno');
   if (r.papel !== 'subdivisao' && r.papel !== 'plataforma' && r.papel !== 'nivelada') return t(lang, 'md_tn_reg_papel');

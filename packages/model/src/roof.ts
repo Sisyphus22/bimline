@@ -50,7 +50,7 @@ const L = (fn: Layer['function'], materialId: string, thickness: number): Layer 
 const rt = (id: string, name: string, code: string, description: string, layers: Layer[], cost = 0): RoofType => ({ id, name, code, description, layers, cost });
 
 /** Tipos de telhado iniciais (camadas do topo para baixo; espessura vertical), no idioma pedido. */
-export function roofTypes(lang: Lang = 'pt'): RoofType[] {
+export function roofTypes(lang: Lang = 'en'): RoofType[] {
   return [
     rt('rt_ceramica', t(lang, 'md_roof_ceramica'), 'TL-01', t(lang, 'md_roof_ceramica_desc'), [
       L('finish1', 'mat_telha_ceramica', 0.015),
@@ -69,4 +69,4 @@ export function roofTypes(lang: Lang = 'pt'): RoofType[] {
 }
 
 /** Tipos de telhado em PT (compatibilidade); use `roofTypes(lang)` para o idioma ativo. */
-export const DEFAULT_ROOF_TYPES: RoofType[] = roofTypes('pt');
+export const DEFAULT_ROOF_TYPES: RoofType[] = roofTypes('en');

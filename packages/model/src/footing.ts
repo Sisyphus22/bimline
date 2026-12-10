@@ -31,7 +31,7 @@ export interface Footing {
   order: number;
 }
 
-export function footingTypes(lang: Lang = 'pt'): FootingType[] {
+export function footingTypes(lang: Lang = 'en'): FootingType[] {
   const pt = lang === 'pt';
   return [
     {
@@ -70,7 +70,7 @@ export function footingTypes(lang: Lang = 'pt'): FootingType[] {
   ];
 }
 
-export const DEFAULT_FOOTING_TYPES: FootingType[] = footingTypes('pt');
+export const DEFAULT_FOOTING_TYPES: FootingType[] = footingTypes('en');
 
 export function footingTypeMap(p: Project): Record<Id, FootingType> {
   return p.footingTypes ?? Object.fromEntries(DEFAULT_FOOTING_TYPES.map((t) => [t.id, t]));

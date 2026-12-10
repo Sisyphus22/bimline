@@ -10,7 +10,7 @@ const label = (r: Roof): string => (r.mark ? `"${r.mark}" (${r.id})` : `"${r.id}
  * encosta em beiral. O telhado continua criado e desenhado; o aviso aponta o telhado para o painel de avisos ("Ir para").
  * Vem do motor (depende da geometria resolvida), como `roofWallIssues`.
  */
-export function roofSurfaceIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function roofSurfaceIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const units = unitsOf(p);
   const out: ValidationIssue[] = [];
   for (const res of resolveAllRoofs(p)) {

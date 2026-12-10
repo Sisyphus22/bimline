@@ -32,12 +32,12 @@ const FOLGA_TEXTO = 0.02;
 
 /** Camadas do desenho, na ordem em que saem na tabela LAYER. */
 const CAMADAS: readonly DxfDocLayer[] = [
-  { name: 'PECA', color: 7, linetype: 'CONTINUOUS' },
+  { name: 'PART', color: 7, linetype: 'CONTINUOUS' },
   { name: 'FURO_A', color: 1, linetype: 'CONTINUOUS' },
   { name: 'FURO_B', color: 5, linetype: 'CONTINUOUS' },
-  { name: 'RASGO', color: 3, linetype: 'CONTINUOUS' },
-  { name: 'RECORTE', color: 6, linetype: 'CONTINUOUS' },
-  { name: 'TEXTO', color: 2, linetype: 'CONTINUOUS' },
+  { name: 'SLOT', color: 3, linetype: 'CONTINUOUS' },
+  { name: 'CUTOUT', color: 6, linetype: 'CONTINUOUS' },
+  { name: 'TEXT', color: 2, linetype: 'CONTINUOUS' },
 ];
 
 /** As duas medidas no plano da chapa: largura em u e altura em v (m). */
@@ -93,9 +93,9 @@ function entidadesDasUsinagens(p: PecaResolvida, x: number, segmentos: number): 
       const camada = us.face === 'a' ? 'FURO_A' : 'FURO_B';
       entidades.push({ kind: 'polyline', layer: camada, points: circulo({ x: us.u + x, y: us.v }, us.diametro / 2, segmentos), closed: true });
     } else if (us.tipo === 'rasgo') {
-      entidades.push({ kind: 'polyline', layer: 'RASGO', points: retangulo(us.u + x, us.v, us.comprimento, us.largura), closed: true });
+      entidades.push({ kind: 'polyline', layer: 'SLOT', points: retangulo(us.u + x, us.v, us.comprimento, us.largura), closed: true });
     } else {
-      entidades.push({ kind: 'polyline', layer: 'RECORTE', points: retangulo(us.u + x, us.v, us.comprimento, us.largura), closed: true });
+      entidades.push({ kind: 'polyline', layer: 'CUTOUT', points: retangulo(us.u + x, us.v, us.comprimento, us.largura), closed: true });
     }
   }
   return entidades;
@@ -125,9 +125,9 @@ export function dxfDasPecas(pecas: readonly PecaResolvida[], opcoes: OpcoesDxfPe
     const pontos = p.contorno !== null && p.contorno.length > 0
       ? contornoNaFolha(p.contorno, x)
       : retangulo(x, 0, largura, altura);
-    entidades.push({ kind: 'polyline', layer: 'PECA', points: pontos, closed: true });
+    entidades.push({ kind: 'polyline', layer: 'PART', points: pontos, closed: true });
     entidades.push(...entidadesDasUsinagens(p, x, segmentos));
-    entidades.push({ kind: 'text', layer: 'TEXTO', at: { x: x + largura / 2, y: altura + FOLGA_TEXTO }, height: ALTURA_TEXTO, text: p.nome, rotation: 0, centered: true });
+    entidades.push({ kind: 'text', layer: 'TEXT', at: { x: x + largura / 2, y: altura + FOLGA_TEXTO }, height: ALTURA_TEXTO, text: p.nome, rotation: 0, centered: true });
     x += largura;
     colocadas += 1;
   }

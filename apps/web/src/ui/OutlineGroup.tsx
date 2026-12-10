@@ -32,10 +32,10 @@ export interface OutlineView {
 }
 
 /**
- * Texto e ações do grupo "Contorno" de piso ou laje. Vinculado: "Desvincular" fica ativo. Estático (editado à mão):
+ * Texto e ações do grupo "Contorno" de piso ou laje. Vinculado: "Unlink" fica ativo. Estático (editado à mão):
  * "Revincular às paredes" fica ativo. Sem origem (desenhado por croqui): os dois ficam desabilitados.
  */
-export function outlineView(els: readonly OutlineHolder[], lang: Lang = 'pt'): OutlineView {
+export function outlineView(els: readonly OutlineHolder[], lang: Lang = 'en'): OutlineView {
   const linked = els.filter((e) => e.outlineSource?.linked);
   const estatico = els.filter((e) => e.outlineSource && !e.outlineSource.linked);
   const semOrigem = els.filter((e) => !e.outlineSource);

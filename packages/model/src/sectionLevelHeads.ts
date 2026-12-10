@@ -23,7 +23,7 @@ export function sectionLevelHeadOf(v: Pick<SectionView, 'levelHeads'> | undefine
 export const sectionLevelHeadIsZero = (h: SectionLevelHead | undefined): boolean => !h || (h.dx === 0 && h.dy === 0);
 
 /** Motivo de recusa de uma cabeça, ou null. */
-export function sectionLevelHeadIssue(head: SectionLevelHead, lang: Lang = 'pt'): string | null {
+export function sectionLevelHeadIssue(head: SectionLevelHead, lang: Lang = 'en'): string | null {
   if (!head || typeof head !== 'object') return t(lang, 'md_cmd_head_invalid');
   for (const v of [head.dx, head.dy]) {
     if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > SECTION_LEVEL_HEAD_MAX) return t(lang, 'md_cmd_head_invalid');
@@ -35,7 +35,7 @@ export function sectionLevelHeadIssue(head: SectionLevelHead, lang: Lang = 'pt')
  * Aplica ou limpa a cabeça do nível numa vista de corte/elevação. `undefined` (ou deslocamento zero) devolve a cabeça à
  * ponta da linha e remove a entrada, e o campo some da vista quando fica vazio (arquivo igual ao antigo).
  */
-export function applySectionLevelHead(p: Project, sectionId: Id, levelId: Id, head: SectionLevelHead | undefined, lang: Lang = 'pt'): void {
+export function applySectionLevelHead(p: Project, sectionId: Id, levelId: Id, head: SectionLevelHead | undefined, lang: Lang = 'en'): void {
   const view = p.views.find((v) => v.id === sectionId);
   if (!view) throw new Error(t(lang, 'md_cmd_section_view_missing'));
   if (sectionLevelHeadIsZero(head)) {

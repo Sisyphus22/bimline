@@ -144,7 +144,7 @@ export function instalarServidorAvisos(escopo: { postMessage(m: unknown): void; 
         escopo.postMessage({ id: pedido.id, resultado: null, erro: 'projeto-ausente' } satisfies RespostaAviso);
         return;
       }
-      const resultado = executarAviso(ultimo.projeto, pedido.tipo === 'avisos' ? { tipo: 'avisos' } : { tipo: 'vista', nivel: pedido.nivel, faixa: pedido.faixa }, pedido.lang ?? 'pt');
+      const resultado = executarAviso(ultimo.projeto, pedido.tipo === 'avisos' ? { tipo: 'avisos' } : { tipo: 'vista', nivel: pedido.nivel, faixa: pedido.faixa }, pedido.lang ?? 'en');
       escopo.postMessage({ id: pedido.id, resultado, erro: null } satisfies RespostaAviso);
     } catch (e) {
       escopo.postMessage({ id: pedido.id, resultado: null, erro: e instanceof Error ? e.message : String(e) } satisfies RespostaAviso);

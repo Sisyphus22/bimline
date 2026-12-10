@@ -36,7 +36,7 @@ const L = (fn: Layer['function'], materialId: string, thickness: number): Layer 
 const ct = (id: string, name: string, code: string, description: string, layers: Layer[], cost = 0): CeilingType => ({ id, name, code, description, layers, cost });
 
 /** Tipos de forro iniciais (camadas do topo para baixo: estrutura acima, acabamento visível embaixo), no idioma pedido. */
-export function ceilingTypes(lang: Lang = 'pt'): CeilingType[] {
+export function ceilingTypes(lang: Lang = 'en'): CeilingType[] {
   return [
     { ...ct('ct_gesso', t(lang, 'md_ceiling_gesso'), 'FR-01', t(lang, 'md_ceiling_gesso_desc'), [
       L('structure', 'mat_perfil', 0.03),
@@ -53,4 +53,4 @@ export function ceilingTypes(lang: Lang = 'pt'): CeilingType[] {
 }
 
 /** Tipos de forro em PT (compatibilidade); use `ceilingTypes(lang)` para o idioma ativo. */
-export const DEFAULT_CEILING_TYPES: CeilingType[] = ceilingTypes('pt');
+export const DEFAULT_CEILING_TYPES: CeilingType[] = ceilingTypes('en');

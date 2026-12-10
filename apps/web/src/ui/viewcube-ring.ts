@@ -41,17 +41,17 @@ const COMPASS_LETTER_KEY: Record<CompassKey, keyof Dict> = {
 };
 
 /** Nome da direção no idioma pedido ("norte" / "north"). */
-export function compassName(key: CompassKey, lang: Lang = 'pt'): string {
+export function compassName(key: CompassKey, lang: Lang = 'en'): string {
   return t(lang, COMPASS_NAME_KEY[key]);
 }
 
 /** Letra desenhada no anel no idioma pedido (PT: N/L/S/O; EN: N/E/S/W). */
-export function compassLetter(key: CompassKey, lang: Lang = 'pt'): string {
+export function compassLetter(key: CompassKey, lang: Lang = 'en'): string {
   return t(lang, COMPASS_LETTER_KEY[key]);
 }
 
 /** Bússola com os nomes traduzidos (mesmos ângulos e identificadores de `COMPASS`). */
-export function compassFor(lang: Lang = 'pt'): readonly CompassLetter[] {
+export function compassFor(lang: Lang = 'en'): readonly CompassLetter[] {
   return COMPASS.map((c) => ({ ...c, name: compassName(c.key, lang) }));
 }
 

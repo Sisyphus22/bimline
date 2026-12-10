@@ -35,7 +35,7 @@ function addMassa(c: IfcCtx, m: Mass, g: IfcMassaGeo): boolean {
     OMIT,
     stepString(m.name || m.id),
     OMIT,
-    stepString('MASSA'),
+    stepString('MASS'),
     ref(place),
     ref(shape),
     OMIT,

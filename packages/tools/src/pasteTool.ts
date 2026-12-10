@@ -128,7 +128,7 @@ function idsOf(c: ClipBuffer): Id[] {
  */
 export class PasteTool extends ToolBase {
   readonly id = 'paste';
-  readonly label = 'Colar';
+  readonly label = 'Paste';
   override get hint(): string {
     return this.t('tl_hint_paste');
   }
@@ -214,7 +214,7 @@ export class PasteTool extends ToolBase {
         return;
       }
       const ids = [...r.wallIds, ...r.openingIds, ...r.floorIds, ...r.slabIds, ...r.ceilingIds, ...r.roofIds, ...r.stairIds, ...r.rampIds, ...r.roomIds, ...r.genericIds, ...r.cadIds, ...r.railingIds, ...r.massIds, ...r.terrainIds, ...r.terrainRegionIds, ...r.lotIds, ...r.componentIds, ...r.furnitureIds];
-    this.env.transaction('Colar', () => {
+    this.env.transaction('Paste', () => {
       this.env.exec(r.command);
       if (len(this.delta) > 1e-9) {
         this.env.exec({ type: 'transform', ids, transform: { kind: 'translate', d: this.delta } });

@@ -331,16 +331,16 @@ function collectFbxTextures(bytes: Uint8Array, ctx: ReaderContext, warnings: str
       continue;
     }
     if (!found) {
-      warnOnce(warnings, `FBX: textura "${baseName(image.names[0] ?? textureNames[0] ?? '')}" of material "${display}" was not found next to the FBX; the diffuse colour was used.`);
+      warnOnce(warnings, `FBX: texture "${baseName(image.names[0] ?? textureNames[0] ?? '')}" of material "${display}" was not found next to the FBX; the diffuse colour was used.`);
       continue;
     }
     if (found.bytes.length > FBX_TEXTURE_MAX_BYTES) {
-      warnOnce(warnings, `FBX: textura "${baseName(found.name)}" of material "${display}" is over 32 MB; the diffuse colour was used.`);
+      warnOnce(warnings, `FBX: texture "${baseName(found.name)}" of material "${display}" is over 32 MB; the diffuse colour was used.`);
       continue;
     }
     const mime = sniffImage(found.bytes);
     if (!mime) {
-      warnOnce(warnings, `FBX: textura "${baseName(found.name)}" of material "${display}" in an unsupported format (PNG and JPEG only); the diffuse colour was used.`);
+      warnOnce(warnings, `FBX: texture "${baseName(found.name)}" of material "${display}" in an unsupported format (PNG and JPEG only); the diffuse colour was used.`);
       continue;
     }
     // Uma imagem usada por varios materiais vira uma unica textura no asset.

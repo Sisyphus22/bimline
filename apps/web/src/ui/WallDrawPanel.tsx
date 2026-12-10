@@ -22,7 +22,7 @@ export const WALL_SHAPES: readonly ShapeDef<WallGalleryId>[] = [
   fromPerimeter('arc-tangent'),
   fromPerimeter('ellipse'),
   {
-    id: 'spline', label: t('pt', 'pro_pm_shape_spline'), isNew: true,
+    id: 'spline', label: t('en', 'pro_pm_shape_spline'), isNew: true,
     icon: <><path className="ic-s1" d="M3 22C9 6 14 6 16 16S24 26 29 10" /><rect className="ic-bl" x="1" y="20" width="4" height="4" /><rect className="ic-bl" x="27" y="8" width="4" height="4" /></>,
   },
 ];

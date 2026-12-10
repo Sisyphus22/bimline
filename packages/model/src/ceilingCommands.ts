@@ -19,7 +19,7 @@ function validateCeilingInput(p: Project, c: Omit<Ceiling, 'order'>, lang: Lang)
  * Aplica um comando de forro (decisão 0021). Devolve false quando o comando não é de forro: quem chama segue o `switch`
  * normal de `applyCommand`.
  */
-export function applyCeilingCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyCeilingCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addCeiling':
       validateCeilingInput(p, c.ceiling, lang);

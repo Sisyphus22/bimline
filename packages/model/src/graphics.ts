@@ -35,7 +35,7 @@ export type GraphicsCategory =
   | 'mechanicalEquipment';
 export const GRAPHICS_CATEGORIES: readonly GraphicsCategory[] = ['wall', 'door', 'window', 'floor', 'slab', 'roof', 'stair', 'railing', 'mass', 'site', 'lot', 'room', 'annotation', 'generic', 'column', 'beam', 'footing', 'ceiling', 'ramp', 'component', 'plumbingFixture', 'electricalFixture', 'mechanicalEquipment'];
 /** Nome da categoria nas mensagens de validação, no idioma pedido. */
-export function graphicsCategoryLabels(lang: Lang = 'pt'): Record<GraphicsCategory, string> {
+export function graphicsCategoryLabels(lang: Lang = 'en'): Record<GraphicsCategory, string> {
   return {
     wall: t(lang, 'md_cat_wall'),
     door: t(lang, 'md_cat_door'),
@@ -64,7 +64,7 @@ export function graphicsCategoryLabels(lang: Lang = 'pt'): Record<GraphicsCatego
 }
 
 /** Nome da categoria nas mensagens de validação em PT (compatibilidade). */
-export const GRAPHICS_CATEGORY_LABELS: Record<GraphicsCategory, string> = graphicsCategoryLabels('pt');
+export const GRAPHICS_CATEGORY_LABELS: Record<GraphicsCategory, string> = graphicsCategoryLabels('en');
 
 /**
  * Ocultação permanente de uma vista (Revit: Hide in View). Guarda elementos e categorias ocultos só naquela vista;
@@ -76,7 +76,7 @@ export interface ViewHidden {
 }
 
 /** Problemas de um `ViewHidden` (comandos e validação), no idioma pedido. */
-export function viewHiddenIssues(h: ViewHidden | undefined, lang: Lang = 'pt'): string[] {
+export function viewHiddenIssues(h: ViewHidden | undefined, lang: Lang = 'en'): string[] {
   if (h === undefined) return [];
   const out: string[] = [];
   if (h.elements !== undefined && (!Array.isArray(h.elements) || h.elements.some((id) => typeof id !== 'string' || id === ''))) {
@@ -557,7 +557,7 @@ function view3dIssues(g: View3DSettings, lang: Lang): string[] {
  * Problemas de um gráfico já com os padrões aplicados (use os getters). Sem prefixo de nível: quem chama acrescenta o contexto.
  * Projeto e 3D são reconhecidos pelos campos `lineWeights` e `sunElevation`; o resto é a planta de um nível.
  */
-export function graphicsIssues(g: ProjectGraphics | ViewGraphics | View3DSettings, lang: Lang = 'pt'): string[] {
+export function graphicsIssues(g: ProjectGraphics | ViewGraphics | View3DSettings, lang: Lang = 'en'): string[] {
   if ('lineWeights' in g) return projectIssues(g, lang);
   if ('sunElevation' in g) return view3dIssues(g, lang);
   return viewIssues(g, lang);

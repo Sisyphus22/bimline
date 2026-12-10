@@ -49,24 +49,24 @@ export interface RampDrawingText {
 
 export const RAMP_DRAWING_TEXT: Record<'pt' | 'en', RampDrawingText> = {
   pt: {
-    run: t('pt', 'dls_ramp_dwg_run'),
-    total: t('pt', 'dls_ramp_dwg_total'),
-    landing: t('pt', 'dls_ramp_dwg_landing'),
-    rise: t('pt', 'dls_ramp_dwg_rise'),
-    riseMax: t('pt', 'dls_ramp_dwg_rise_max'),
-    riseMaxUnchecked: t('pt', 'dls_ramp_dwg_rise_max_unchecked'),
-    thick: t('pt', 'dls_ramp_dwg_thick'),
-    headroom: t('pt', 'dls_ramp_dwg_headroom'),
-    flight1: t('pt', 'dls_ramp_dwg_flight1'),
-    flight2: t('pt', 'dls_ramp_dwg_flight2'),
-    overLimit: t('pt', 'dls_ramp_dwg_over_limit'),
-    slope: t('pt', 'dls_ramp_dwg_slope'),
-    width: t('pt', 'dls_ramp_dwg_width'),
-    up: t('pt', 'dls_ramp_dwg_up'),
-    land: t('pt', 'dls_ramp_dwg_land'),
-    capSection: t('pt', 'dls_ramp_dwg_cap_section'),
-    capSectionOne: t('pt', 'dls_ramp_dwg_cap_section_one'),
-    capPlan: t('pt', 'dls_ramp_dwg_cap_plan'),
+    run: t('en', 'dls_ramp_dwg_run'),
+    total: t('en', 'dls_ramp_dwg_total'),
+    landing: t('en', 'dls_ramp_dwg_landing'),
+    rise: t('en', 'dls_ramp_dwg_rise'),
+    riseMax: t('en', 'dls_ramp_dwg_rise_max'),
+    riseMaxUnchecked: t('en', 'dls_ramp_dwg_rise_max_unchecked'),
+    thick: t('en', 'dls_ramp_dwg_thick'),
+    headroom: t('en', 'dls_ramp_dwg_headroom'),
+    flight1: t('en', 'dls_ramp_dwg_flight1'),
+    flight2: t('en', 'dls_ramp_dwg_flight2'),
+    overLimit: t('en', 'dls_ramp_dwg_over_limit'),
+    slope: t('en', 'dls_ramp_dwg_slope'),
+    width: t('en', 'dls_ramp_dwg_width'),
+    up: t('en', 'dls_ramp_dwg_up'),
+    land: t('en', 'dls_ramp_dwg_land'),
+    capSection: t('en', 'dls_ramp_dwg_cap_section'),
+    capSectionOne: t('en', 'dls_ramp_dwg_cap_section_one'),
+    capPlan: t('en', 'dls_ramp_dwg_cap_plan'),
   },
   en: {
     run: t('en', 'dls_ramp_dwg_run'),
@@ -164,7 +164,7 @@ interface RampNumbers {
 
 function computeNumbers(type: RampType, params: RampDrawingParams): RampNumbers {
   const s = params.slope ?? type.defaultSlope;
-  if (!(s > 0) || !Number.isFinite(s)) throw new RangeError(t(params.lang ?? 'pt', 'dls_ramp_err_slope'));
+  if (!(s > 0) || !Number.isFinite(s)) throw new RangeError(t(params.lang ?? 'en', 'dls_ramp_err_slope'));
   const row = rampNormRowFor(type, s);
   const hasTable = type.normTable.length > 0;
   const overLimit = hasTable && row === null;
@@ -212,7 +212,7 @@ function computeNumbers(type: RampType, params: RampDrawingParams): RampNumbers 
 }
 
 function createSectionBuilder(type: RampType, params: RampDrawingParams, num: RampNumbers): (em: number) => Drawing {
-  const lang = params.lang ?? 'pt';
+  const lang = params.lang ?? 'en';
   const fmt = params.fmt ?? ((n: number, dec: number): string => fmtNum(n, dec, lang));
   const t = RAMP_DRAWING_TEXT[lang === 'pt' ? 'pt' : 'en'];
   const { s, nFl, r1, c1, c2, P, Ltot, tv, vExag, tvY, ltY, m, Y, overLimit, maxRise } = num;
@@ -365,7 +365,7 @@ function createSectionBuilder(type: RampType, params: RampDrawingParams, num: Ra
 }
 
 function createPlanBuilder(type: RampType, params: RampDrawingParams, num: RampNumbers): (em: number) => Drawing {
-  const lang = params.lang ?? 'pt';
+  const lang = params.lang ?? 'en';
   const fmt = params.fmt ?? ((n: number, dec: number): string => fmtNum(n, dec, lang));
   const t = RAMP_DRAWING_TEXT[lang === 'pt' ? 'pt' : 'en'];
   const { c1, c2, P, nFl } = num;

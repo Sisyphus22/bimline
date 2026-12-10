@@ -102,14 +102,14 @@ function perfilInvalido(perfil: MullionProfile): 'forma' | 'espessura' | null {
 }
 
 /** Problema de um tipo de montante (usado pelo comando e pela validação do tipo de parede). */
-export function montanteIssue(mt: MullionType, lang: Lang = 'pt'): string | null {
+export function montanteIssue(mt: MullionType, lang: Lang = 'en'): string | null {
   const erro = perfilInvalido(mt.profile);
   if (erro === 'espessura') return t(lang, 'md_ct_mullion_thickness');
   return erro ? t(lang, 'md_ct_mullion_profile') : null;
 }
 
 /** Problema de um tipo de painel (espessura não negativa; vidro e chapa com espessura positiva). */
-export function painelIssue(pn: CurtainPanelType, lang: Lang = 'pt'): string | null {
+export function painelIssue(pn: CurtainPanelType, lang: Lang = 'en'): string | null {
   if (!Number.isFinite(pn.thickness) || pn.thickness < 0) return t(lang, 'md_ct_panel_invalid');
   if (pn.kind !== 'empty' && !(pn.thickness > 0)) return t(lang, 'md_ct_panel_invalid');
   if (pn.bite !== undefined && (!Number.isFinite(pn.bite) || pn.bite < 0)) return t(lang, 'md_ct_panel_invalid');
@@ -120,7 +120,7 @@ export function painelIssue(pn: CurtainPanelType, lang: Lang = 'pt'): string | n
  * Primeiro problema de salvar um tipo de parede cortina (decisão 0056, §4.6), ou null. Tipo básico não é avaliado aqui.
  * Não cobre a família (fixada pelo comando) nem a divergência de camada-sombra além da espessura.
  */
-export function curtainTypeIssue(type: WallType, p: Project, lang: Lang = 'pt'): string | null {
+export function curtainTypeIssue(type: WallType, p: Project, lang: Lang = 'en'): string | null {
   if (type.family !== 'curtain') return null;
   const c = type.curtain;
   if (!c || !Number.isFinite(c.depth) || !(c.depth > 0)) return t(lang, 'md_ct_curtain_invalid');

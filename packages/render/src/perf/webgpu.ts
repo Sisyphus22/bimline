@@ -14,7 +14,7 @@ interface FilaWebGpu {
  * `WebGPURenderer` do three informa `info.render` e o `gpu.ts` usa esse fallback. Se a fila não expuser `writeBuffer`,
  * devolve `null` e o motivo fica registrado como indisponível.
  */
-export function instrumentarWebGpu(dispositivo: unknown, contadores: ContadoresPerf, lang: Lang = 'pt'): InstrumentacaoWebGpu | null {
+export function instrumentarWebGpu(dispositivo: unknown, contadores: ContadoresPerf, lang: Lang = 'en'): InstrumentacaoWebGpu | null {
   const fila = (dispositivo as { queue?: FilaWebGpu } | null | undefined)?.queue;
   const original = fila?.writeBuffer;
   if (!fila || typeof original !== 'function') {

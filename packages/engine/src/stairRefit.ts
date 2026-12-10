@@ -173,7 +173,7 @@ function minRiserOf(maxRiser: number, minRiser: number | undefined): number {
  *
  * Não mexe quando o modo é `fixed`, H ≤ 0, o tipo não tem `maxRiser`, ou não há lance para continuar.
  */
-export function refitStairToHeight(p: Project, s: Stair, lang: Lang = 'pt'): StairRefitResult {
+export function refitStairToHeight(p: Project, s: Stair, lang: Lang = 'en'): StairRefitResult {
   const fmt2 = fmt2In(lang);
   let risers = 0;
   try {

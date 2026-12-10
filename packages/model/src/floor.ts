@@ -33,7 +33,7 @@ const LT = (fn: Layer['function'], materialId: string, thickness: number, termin
 const ft = (id: string, name: string, code: string, description: string, layers: Layer[], cost = 0): FloorType => ({ id, name, code, description, layers, cost });
 
 /** Tipos de piso iniciais (camadas do topo para baixo), no idioma pedido. */
-export function floorTypes(lang: Lang = 'pt'): FloorType[] {
+export function floorTypes(lang: Lang = 'en'): FloorType[] {
   return [
     ft('ft_ceram', t(lang, 'md_floor_ceram'), 'PS-01', t(lang, 'md_floor_ceram_desc'), [
       L('finish1', 'mat_ceramica', 0.01),
@@ -65,4 +65,4 @@ export function floorTypes(lang: Lang = 'pt'): FloorType[] {
 }
 
 /** Tipos de piso em PT (compatibilidade); use `floorTypes(lang)` para o idioma ativo. */
-export const DEFAULT_FLOOR_TYPES: FloorType[] = floorTypes('pt');
+export const DEFAULT_FLOOR_TYPES: FloorType[] = floorTypes('en');

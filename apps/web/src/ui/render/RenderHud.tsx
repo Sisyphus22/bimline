@@ -82,23 +82,23 @@ const renderTexts = <K extends string>(lang: Lang, keys: Record<K, keyof Dict>):
 
 /** Dicas padrão por modo no PT do contrato; a composição sobrescreve por i18n (`rv_*`/`render.hud.*`). */
 export const DICAS_PADRAO: Record<RenderNavMode, RenderHudDicas> = {
-  livre: { contexto: t('pt', DICAS_KEYS.livre.contexto), atalhos: t('pt', DICAS_KEYS.livre.atalhos) },
-  orbit: { contexto: t('pt', DICAS_KEYS.orbit.contexto), atalhos: t('pt', DICAS_KEYS.orbit.atalhos) },
-  fly: { contexto: t('pt', DICAS_KEYS.fly.contexto), atalhos: t('pt', DICAS_KEYS.fly.atalhos) },
-  caminhada: { contexto: t('pt', DICAS_KEYS.caminhada.contexto), atalhos: t('pt', DICAS_KEYS.caminhada.atalhos) },
+  livre: { contexto: t('en', DICAS_KEYS.livre.contexto), atalhos: t('en', DICAS_KEYS.livre.atalhos) },
+  orbit: { contexto: t('en', DICAS_KEYS.orbit.contexto), atalhos: t('en', DICAS_KEYS.orbit.atalhos) },
+  fly: { contexto: t('en', DICAS_KEYS.fly.contexto), atalhos: t('en', DICAS_KEYS.fly.atalhos) },
+  caminhada: { contexto: t('en', DICAS_KEYS.caminhada.contexto), atalhos: t('en', DICAS_KEYS.caminhada.atalhos) },
 };
 
 export const ROTULO_MODO: Record<RenderNavMode, string> = {
-  livre: t('pt', MODO_KEYS.livre),
-  orbit: t('pt', MODO_KEYS.orbit),
-  fly: t('pt', MODO_KEYS.fly),
-  caminhada: t('pt', MODO_KEYS.caminhada),
+  livre: t('en', MODO_KEYS.livre),
+  orbit: t('en', MODO_KEYS.orbit),
+  fly: t('en', MODO_KEYS.fly),
+  caminhada: t('en', MODO_KEYS.caminhada),
 };
 
 export const ROTULO_BACKEND: Record<RenderHudBackend, string> = {
-  nativo: t('pt', BACKEND_KEYS.nativo),
-  wasm: t('pt', BACKEND_KEYS.wasm),
-  indisponivel: t('pt', BACKEND_KEYS.indisponivel),
+  nativo: t('en', BACKEND_KEYS.nativo),
+  wasm: t('en', BACKEND_KEYS.wasm),
+  indisponivel: t('en', BACKEND_KEYS.indisponivel),
 };
 
 /** Resolução do buffer de prévia, não o tamanho CSS (`UI §5.1`). */

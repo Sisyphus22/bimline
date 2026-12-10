@@ -151,12 +151,12 @@ export const SHAPE_KINDS: readonly ShapeKind[] = [
   {
     id: 'inscribedPolygon',
     label: 'Inscribed polygon',
-    inputs: [P('center', 'Centre'), P('vertex', 'Vertex'), { key: 'sides', label: 'Lados', kind: 'count' }],
+    inputs: [P('center', 'Centre'), P('vertex', 'Vertex'), { key: 'sides', label: 'Sides', kind: 'count' }],
   },
   {
     id: 'circumscribedPolygon',
     label: 'Circumscribed polygon',
-    inputs: [P('center', 'Centre'), P('edgeMid', 'Middle of an edge'), { key: 'sides', label: 'Lados', kind: 'count' }],
+    inputs: [P('center', 'Centre'), P('edgeMid', 'Middle of an edge'), { key: 'sides', label: 'Sides', kind: 'count' }],
   },
   { id: 'circle', label: 'Circle', inputs: [P('center', 'Centre'), P('radiusPoint', 'Radius point')] },
   {
@@ -234,13 +234,13 @@ const SHAPE_INPUT_KEYS: Record<string, DictKey> = {
 };
 
 /** Rótulo da forma no idioma pedido (o rótulo PT de `SHAPE_KINDS` é o fallback). */
-export function shapeLabel(shape: ShapeKind, lang: Lang = 'pt'): string {
+export function shapeLabel(shape: ShapeKind, lang: Lang = 'en'): string {
   const key = SHAPE_LABEL_KEYS[shape.id];
   return key && lang === 'en' ? translate(lang, key) : shape.label;
 }
 
 /** Rótulo de uma entrada da forma no idioma pedido (o rótulo PT é o fallback). */
-export function shapeInputLabel(label: string, lang: Lang = 'pt'): string {
+export function shapeInputLabel(label: string, lang: Lang = 'en'): string {
   const key = SHAPE_INPUT_KEYS[label];
   return key && lang === 'en' ? translate(lang, key) : label;
 }

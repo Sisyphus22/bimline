@@ -109,7 +109,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * CSV com separador ';', decimal do idioma (ou o do projeto), cabeçalho no idioma ativo e BOM UTF-8 (o mesmo formato da
  * tabela de pisos). Uma linha por laje, seguida de uma linha de total.
  */
-export function slabScheduleToCsv(rows: SlabScheduleRow[], totals: SlabScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function slabScheduleToCsv(rows: SlabScheduleRow[], totals: SlabScheduleTotals, units: ResolvedUnits, lang: Lang = 'en'): string {
   const n = (q: 'length' | 'smallLength' | 'area' | 'volume' | 'slope', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const body = rows.map((r) => [
     csvText(r.mark),

@@ -103,7 +103,7 @@ export function commitRoof(
   edges: FinishEdge[],
   opts: CommitPerimeterOptions,
   segs: SketchSeg[] = [],
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): CommitPerimeterResult {
   const f = fieldsOf(outer, holes, edges, segs, lang);
   if (typeof f === 'string') return refuse(f);

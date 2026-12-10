@@ -26,7 +26,7 @@ export function terminoOpcoes(lang: Lang): ReadonlyArray<{ value: TerminoKind; l
 }
 
 /** Opções em PT (compatibilidade com consumidores e testes antigos). */
-export const TERMINO_OPCOES: ReadonlyArray<{ value: TerminoKind; label: string }> = terminoOpcoes('pt');
+export const TERMINO_OPCOES: ReadonlyArray<{ value: TerminoKind; label: string }> = terminoOpcoes('en');
 
 /** Dica curta de cada opção do seletor (decisão 0025). */
 const TERMINO_AJUDA_KEYS: Record<TerminoKind, keyof Dict> = {
@@ -53,7 +53,7 @@ export function terminoAjuda(lang: Lang): Record<TerminoKind, string> {
 }
 
 /** Dicas em PT (compatibilidade com consumidores e testes antigos). */
-export const TERMINO_AJUDA: Record<TerminoKind, string> = terminoAjuda('pt');
+export const TERMINO_AJUDA: Record<TerminoKind, string> = terminoAjuda('en');
 
 /** Campos do modo "Até uma camada da parede" (o recuo fica em texto, como o campo digitado). */
 export interface CamadaForm { funcao: FuncaoRefParede; lado: TerminoCamada['lado']; face: TerminoCamada['face']; cmText: string }
@@ -126,7 +126,7 @@ export function formDoTermino(t: LayerTermino): { kind: TerminoKind; cmText: str
 /** Término a gravar a partir do seletor e do texto do campo. Devolve `{ erro }` quando o campo não é válido: deslocamento
  * entre −30 e +30 cm (aceita vírgula decimal) ou prioridade inteira de 1 a 9. O automático vira `undefined`.
  */
-export function terminoDoForm(kind: TerminoKind, text: string, lang: Lang = 'pt', camada: CamadaForm = CAMADA_FORM_PADRAO): { termino: LayerTermino | undefined } | { erro: string } {
+export function terminoDoForm(kind: TerminoKind, text: string, lang: Lang = 'en', camada: CamadaForm = CAMADA_FORM_PADRAO): { termino: LayerTermino | undefined } | { erro: string } {
   if (kind === 'camada') {
     const n = Number(camada.cmText.trim().replace(',', '.'));
     if (camada.cmText.trim() === '' || !Number.isFinite(n) || Math.abs(n) > TERMINO_MAX_CM) return { erro: translate(lang, 'dlc_err_term_range', { max: TERMINO_MAX_CM }) };
@@ -165,7 +165,7 @@ export function limiteExternoOpcoes(lang: Lang): ReadonlyArray<{ value: LimiteEx
 }
 
 /** Opções em PT (compatibilidade com consumidores e testes antigos). */
-export const LIMITE_EXTERNO_OPCOES: ReadonlyArray<{ value: LimiteExternoKind; label: string }> = limiteExternoOpcoes('pt');
+export const LIMITE_EXTERNO_OPCOES: ReadonlyArray<{ value: LimiteExternoKind; label: string }> = limiteExternoOpcoes('en');
 
 /** Dica curta de cada opção do limite externo (decisão 0027). */
 const LIMITE_AJUDA_KEYS: Record<LimiteExternoKind, keyof Dict> = {
@@ -184,7 +184,7 @@ export function limiteExternoAjuda(lang: Lang): Record<LimiteExternoKind, string
 }
 
 /** Dicas em PT (compatibilidade com consumidores e testes antigos). */
-export const LIMITE_EXTERNO_AJUDA: Record<LimiteExternoKind, string> = limiteExternoAjuda('pt');
+export const LIMITE_EXTERNO_AJUDA: Record<LimiteExternoKind, string> = limiteExternoAjuda('en');
 
 /** Limite guardado na camada → opção do seletor. */
 export const formDoLimiteExterno = (v: LayerLimiteExterno | undefined): LimiteExternoKind => v ?? 'auto';

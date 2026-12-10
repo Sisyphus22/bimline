@@ -6,7 +6,7 @@ import { clearData, ghost, halo, lineAt, segById, type ModHost, type Step } from
 import type { PointerInfo, PreviewItem } from './types.ts';
 import { t as translate, type DictKey, type Lang } from './i18n.ts';
 
-const lg = (h: ModHost): Lang => h.lang?.() ?? 'pt';
+const lg = (h: ModHost): Lang => h.lang?.() ?? 'en';
 
 /** Mensagem quando a operação de aparar/estender não tem resultado, por modo. */
 const TRIM_FAIL: DictKey[] = [
@@ -16,7 +16,7 @@ const TRIM_FAIL: DictKey[] = [
 ];
 
 /** Dica do comando de linha (aparar/estender, dividir, alinhar, excluir), conforme o modo e o estágio. */
-export function edgeHint(kind: PerimeterModifyKind, st: Step, lang: Lang = 'pt'): string {
+export function edgeHint(kind: PerimeterModifyKind, st: Step, lang: Lang = 'en'): string {
   if (kind === 'delete') return translate(lang, 'tl_hint_edge_delete');
   if (kind === 'align') {
     return st.stage === 0

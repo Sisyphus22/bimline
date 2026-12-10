@@ -22,8 +22,8 @@ export const P_MEASURE: RibbonPanel = panel('medir', t('Medir', 'Measure'), tool
 export const P_CLIPBOARD: RibbonPanel = panel(
   'area-transferencia',
   t('Área de transferência', 'Clipboard'),
-  // Colar com a seta ▾: "Colar" segue o cursor; a seta abre o Colar alinhado aos níveis selecionados.
-  split(act('pasteAligned'), [act('pasteAlignedLevels')], t('Colar', 'Paste')),
+  // Colar com a seta ▾: "Paste" segue o cursor; a seta abre o Colar alinhado aos níveis selecionados.
+  split(act('pasteAligned'), [act('pasteAlignedLevels')], t('Paste', 'Paste')),
   stack(act('cutSelection', 'small'), act('copySelection', 'small'), soonS(t('Corresp. tipo', 'Match Type'), 'sametype')),
 );
 

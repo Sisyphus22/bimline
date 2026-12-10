@@ -44,19 +44,19 @@ export interface StairDrawingText {
 
 export const STAIR_DRAWING_TEXT: Record<'pt' | 'en', StairDrawingText> = {
   pt: {
-    riser: t('pt', 'dls_stair_dwg_riser'),
-    tread: t('pt', 'dls_stair_dwg_tread'),
-    nosing: t('pt', 'dls_stair_dwg_nosing'),
-    theta: t('pt', 'dls_stair_dwg_theta'),
-    floor: t('pt', 'dls_stair_dwg_floor'),
-    headroom: t('pt', 'dls_stair_dwg_headroom'),
-    thick: t('pt', 'dls_stair_dwg_thick'),
-    treadThick: t('pt', 'dls_stair_dwg_tread_thick'),
-    riserThick: t('pt', 'dls_stair_dwg_riser_thick'),
-    overlap: t('pt', 'dls_stair_dwg_overlap'),
-    capMono: t('pt', 'dls_stair_dwg_cap_mono'),
-    capAssembled: t('pt', 'dls_stair_dwg_cap_assembled'),
-    capPost: t('pt', 'dls_stair_dwg_cap_post'),
+    riser: t('en', 'dls_stair_dwg_riser'),
+    tread: t('en', 'dls_stair_dwg_tread'),
+    nosing: t('en', 'dls_stair_dwg_nosing'),
+    theta: t('en', 'dls_stair_dwg_theta'),
+    floor: t('en', 'dls_stair_dwg_floor'),
+    headroom: t('en', 'dls_stair_dwg_headroom'),
+    thick: t('en', 'dls_stair_dwg_thick'),
+    treadThick: t('en', 'dls_stair_dwg_tread_thick'),
+    riserThick: t('en', 'dls_stair_dwg_riser_thick'),
+    overlap: t('en', 'dls_stair_dwg_overlap'),
+    capMono: t('en', 'dls_stair_dwg_cap_mono'),
+    capAssembled: t('en', 'dls_stair_dwg_cap_assembled'),
+    capPost: t('en', 'dls_stair_dwg_cap_post'),
   },
   en: {
     riser: t('en', 'dls_stair_dwg_riser'),
@@ -145,7 +145,7 @@ function boundsOfDrawing(prims: Prim[], em: number): Rect {
 
 function createBuilder(type: StairType, params: StairDrawingParams, R: number, T: number): (em: number) => Drawing {
   const n = Math.max(1, Math.floor(params.steps ?? 3));
-  const lang = params.lang ?? 'pt';
+  const lang = params.lang ?? 'en';
   const fmt = params.fmt ?? ((n: number, dec: number): string => fmtNum(n, dec, lang));
   const t = STAIR_DRAWING_TEXT[lang === 'pt' ? 'pt' : 'en'];
   const d = Math.max(type.structuralDepth, 0);
@@ -377,7 +377,7 @@ export function buildStairSectionDrawing(type: StairType, params: StairDrawingPa
   const R = params.riser;
   const T = params.tread;
   if (!(R > 0) || !(T > 0) || !Number.isFinite(R) || !Number.isFinite(T)) {
-    throw new RangeError(t(params.lang ?? 'pt', 'dls_stair_err_riser_tread'));
+    throw new RangeError(t(params.lang ?? 'en', 'dls_stair_err_riser_tread'));
   }
   const build = createBuilder(type, params, R, T);
   const n = Math.max(1, Math.floor(params.steps ?? 3));

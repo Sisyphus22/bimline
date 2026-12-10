@@ -167,12 +167,12 @@ const GLASS_KEY: Record<OpeningGlassKind, keyof ExecText> = {
 };
 
 /** Rótulo do sistema de assentamento ('' sem sistema). */
-export function settingSystemLabel(system: OpeningSettingSystem | undefined, lang: Lang = 'pt'): string {
+export function settingSystemLabel(system: OpeningSettingSystem | undefined, lang: Lang = 'en'): string {
   return system === undefined ? '' : execText(lang, SETTING_KEY[system]);
 }
 
 /** Rótulo do tipo de vidro. */
-export function glassKindLabel(kind: OpeningGlassKind, lang: Lang = 'pt'): string {
+export function glassKindLabel(kind: OpeningGlassKind, lang: Lang = 'en'): string {
   return execText(lang, GLASS_KEY[kind]);
 }
 

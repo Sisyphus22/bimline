@@ -57,7 +57,7 @@ function openingCollides(project: Project, hostId: Id, openingId: Id, offset: nu
  * lê o projeto. A política de movimento da feição decide entre translação, esticar/encurtar a ponta, deslizar a
  * abertura, mover a aresta do anel ou mover a linha do esboço.
  */
-export function solveAlign(ref: AlignLine, feature: AlignFeature, project: Project, lang: Lang = 'pt'): AlignSolution {
+export function solveAlign(ref: AlignLine, feature: AlignFeature, project: Project, lang: Lang = 'en'): AlignSolution {
   const move = feature.move;
   if (move.policy === 'nenhum' && isGuardaCorpo(project.elements[feature.ownerId])) return { kind: 'erro', mensagem: translate(lang, 'tl_msg_railing_hosted_locked') };
   if (move.policy === 'nenhum') return { kind: 'erro', mensagem: translate(lang, 'tl_msg_align_feature_ref_only') };

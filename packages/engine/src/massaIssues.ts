@@ -58,7 +58,7 @@ function texto(lang: Lang, codigo: Chave, vars: Record<string, number | string> 
 }
 
 /** Medidas do kernel (consulta 145) -> avisos do projeto. Código desconhecido é ignorado (contrato novo sem texto ainda). */
-export function massaAvisosDeGeometria(medidas: readonly AvisoMassaProjeto[] | null, lang: Lang = 'pt'): ValidationIssue[] {
+export function massaAvisosDeGeometria(medidas: readonly AvisoMassaProjeto[] | null, lang: Lang = 'en'): ValidationIssue[] {
   if (!medidas) return [];
   const out: ValidationIssue[] = [];
   for (const m of medidas) {
@@ -88,7 +88,7 @@ function invalida(id: Id, motivo: string, lang: Lang): ValidationIssue {
  * kernel. Com o kernel desligado ou indisponível, cada massa enviável ganha `massa-sem-kernel`. Se o kernel respondeu ENTRADA, as massas enviadas
  * ganham `massa-invalida` (o kernel não diz qual; a causa é comum a todas). Caso contrário, valem as medidas do kernel.
  */
-export function massaAvisosDoProjeto(p: Project, srv: ServicoMassa, lang: Lang = 'pt'): ValidationIssue[] {
+export function massaAvisosDoProjeto(p: Project, srv: ServicoMassa, lang: Lang = 'en'): ValidationIssue[] {
   const e = entradaMassaDoProjeto(p);
   const motivoDe = (id: Id): string => {
     const m = p.elements[id];

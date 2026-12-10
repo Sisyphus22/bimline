@@ -1369,14 +1369,14 @@ const EN: Record<Key, string> = {
 };
 
 /** Texto de uma chave no idioma pedido, com interpolação `{nome}`. */
-export function t(lang: Lang = 'pt', key: Key, args?: Record<string, string | number>): string {
+export function t(lang: Lang = 'en', key: Key, args?: Record<string, string | number>): string {
   const text = dictFor(lang)[key] ?? EN[key] ?? PT[key];
   if (!args) return text;
   return text.replace(/\{(\w+)\}/g, (all, name: string) => (name in args ? String(args[name]) : all));
 }
 
 /** Símbolo decimal do idioma (usado quando o projeto não sobrescreveu o das unidades). */
-export function decimalSymbolFor(lang: Lang = 'pt'): ',' | '.' {
+export function decimalSymbolFor(lang: Lang = 'en'): ',' | '.' {
   return lang === 'en' ? '.' : ',';
 }
 
@@ -1472,7 +1472,7 @@ const OPENING_NAME_BLOCKS: ReadonlyArray<readonly [string, string, string, strin
 ];
 
 /** Nome de tipo de abertura traduzido (medidas com vírgula viram ponto em EN). */
-export function openingName(name: string, lang: Lang = 'pt'): string {
+export function openingName(name: string, lang: Lang = 'en'): string {
   if (lang === 'pt') return name;
   const coluna = { en: 1, es: 2, de: 3, fr: 4, it: 5, pl: 6 } as const;
   let text = name;
@@ -1482,7 +1482,7 @@ export function openingName(name: string, lang: Lang = 'pt'): string {
 }
 
 /** Nome de uma vista de corte/elevação a partir do código ("AA" → "Corte AA" / "Section AA"). */
-export function sectionName(code: string, lang: Lang = 'pt'): string {
+export function sectionName(code: string, lang: Lang = 'en'): string {
   return t(lang, 'md_section_name', { code });
 }
 

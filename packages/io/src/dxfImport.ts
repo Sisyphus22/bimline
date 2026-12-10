@@ -120,7 +120,7 @@ interface Polilinha {
  * POLYLINE/VERTEX/SEQEND, ARC, CIRCLE, TEXT, MTEXT e INSERT (blocos expandidos, com os ATTRIB viram textos). `name` vira o nome do
  * desenho; ausente = "CAD".
  */
-export function parseDxfText(text: string, name = 'CAD', lang: Lang = 'pt'): DxfImportResult {
+export function parseDxfText(text: string, name = 'CAD', lang: Lang = 'en'): DxfImportResult {
   const secoes = separarSecoes(lerPares(text));
   const warnings: string[] = [];
   const cabecalho = lerCabecalho(secoes.get('HEADER') ?? [], warnings, lang);
@@ -594,7 +594,7 @@ function expandir(
         continue;
       }
       if (profundidade >= ctx.profundidadeMaxima) {
-        avisar(out, 'PROFUNDIDADE', t(out.lang, 'io_dxf_block_depth', { name: nome, n: ctx.profundidadeMaxima }));
+        avisar(out, 'DEPTH', t(out.lang, 'io_dxf_block_depth', { name: nome, n: ctx.profundidadeMaxima }));
         continue;
       }
       const posicao = ponto(registro, 10, 20) ?? { x: 0, y: 0 };

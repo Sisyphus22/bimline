@@ -61,7 +61,7 @@ function toComponent(sketch: StairComponentSketch, prev: StairRun | StairLanding
  * par (N, T) medido enquanto a altura do espelho couber no máximo do tipo (D6); `fixed: 'auto'` volta aos padrões.
  * Quem grava faz `updateElements` com componentes, trajeto e patamares manuais em UMA transação.
  */
-export function regenStairFree(stair: Stair, p: Project, patch: StairFreePatch, lang: Lang = 'pt'): StairFreeResult | { error: string } {
+export function regenStairFree(stair: Stair, p: Project, patch: StairFreePatch, lang: Lang = 'en'): StairFreeResult | { error: string } {
   const path = patch.freePath ?? stair.freePath;
   if (!path || path.length < 2) return { error: t(lang, 'egb_err_stair_no_path') };
   const type = p.stairTypes[stair.typeId];

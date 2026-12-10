@@ -110,7 +110,7 @@ export function commitArea(
   outer: Vec2[],
   holes: Vec2[][],
   opts: CommitPerimeterOptions,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): CommitPerimeterResult {
   return s.editing ? editArea(p, s.target, s.editing, outer, holes, opts, lang) : createArea(p, s.target, outer, holes, opts, lang);
 }

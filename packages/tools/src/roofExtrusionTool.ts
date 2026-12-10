@@ -124,7 +124,7 @@ export class RoofExtrusionTool extends ToolBase {
 
   override tab(): void {
     this.axisAlt = !this.axisAlt;
-    this.env.say(`Extrusion axis: ${this.axisAlt ? 'across (short side)' : 'lengthwise (long side)'}. Tab alterna.`);
+    this.env.say(`Extrusion axis: ${this.axisAlt ? 'across (short side)' : 'lengthwise (long side)'}. Tab toggles.`);
   }
 
   /** Cria o telhado por extrusão no nível ativo, se o motor gerar águas para ele; senão diz o motivo e não cria. */

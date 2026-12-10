@@ -7,7 +7,7 @@ import type { DxfPolylineEntity } from './dxfDoc.ts';
  * Camada dos componentes colocados no projeto (`Component`, móveis e equipamentos): o contorno em planta de cada peça
  * não vazia, unido pela pegada do componente. A malha em si não entra no DXF da planta.
  */
-export const DXF_LAYER_COMPONENTE = 'COMPONENTES';
+export const DXF_LAYER_COMPONENTE = 'COMPONENTS';
 
 /** Cor ACI da camada dos componentes: 3, o verde. */
 const COMPONENT_COLOR = 3;

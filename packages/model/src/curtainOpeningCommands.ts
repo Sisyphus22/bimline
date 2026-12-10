@@ -509,7 +509,7 @@ function recusarEmbutir(p: Project, openingTypeId: Id | undefined, lang: Lang): 
 }
 
 /** Aplica um comando de esquadria na célula. Devolve false quando o comando não é desta família. */
-export function applyCurtainOpeningCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyCurtainOpeningCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'setCellOpening': {
       recusarEmbutir(p, c.openingTypeId, lang);

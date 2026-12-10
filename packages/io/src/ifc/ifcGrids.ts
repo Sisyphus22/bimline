@@ -91,7 +91,7 @@ export function addGrids(c: IfcCtx): void {
   c.w.add('IFCGRID', [
     gid(`grid:${grids[0]!.id}`),
     OMIT,
-    stepString('Eixos'),
+    stepString('Grids'),
     OMIT,
     OMIT,
     ref(place),

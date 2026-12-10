@@ -114,7 +114,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * CSV com separador ';', decimal do idioma (ou o do projeto), cabeçalho no idioma ativo e BOM UTF-8 (o mesmo formato das
  * tabelas de lajes e telhados). Uma linha por escada, seguida de uma linha de total.
  */
-export function stairScheduleToCsv(rows: StairScheduleRow[], totals: StairScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function stairScheduleToCsv(rows: StairScheduleRow[], totals: StairScheduleTotals, units: ResolvedUnits, lang: Lang = 'en'): string {
   const n = (q: 'length' | 'area' | 'volume', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const body = rows.map((r) => [
     csvText(r.mark),

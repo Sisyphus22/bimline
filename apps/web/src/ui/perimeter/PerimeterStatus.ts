@@ -43,12 +43,12 @@ const ISSUE_KEY: Record<SketchIssueCode, keyof Dict> = {
 };
 
 /** Título do grupo no idioma pedido. */
-export function perimeterTitle(target: SketchTarget, lang: Lang = 'pt'): string {
+export function perimeterTitle(target: SketchTarget, lang: Lang = 'en'): string {
   return t(lang, TITLE_KEY[target]);
 }
 
 /** Nome da ferramenta no idioma pedido. */
-export function perimeterTool(target: SketchTarget, lang: Lang = 'pt'): string {
+export function perimeterTool(target: SketchTarget, lang: Lang = 'en'): string {
   return t(lang, TOOL_KEY[target]);
 }
 
@@ -63,23 +63,23 @@ export const PERIMETER_TITLE: Record<SketchTarget, string> = new Proxy({} as Rec
 });
 
 /** Texto de um código de problema do contorno. */
-export const issueText = (code: SketchIssueCode, lang: Lang = 'pt'): string => t(lang, ISSUE_KEY[code]);
+export const issueText = (code: SketchIssueCode, lang: Lang = 'en'): string => t(lang, ISSUE_KEY[code]);
 
 /** Problemas do rascunho com o texto traduzido, na ordem em que o deduzidor os achou. */
 export type IssueLine = SketchIssue & { text: string };
 
-export function issueLines(result: SketchResult, lang: Lang = 'pt'): IssueLine[] {
+export function issueLines(result: SketchResult, lang: Lang = 'en'): IssueLine[] {
   return result.issues.map((i) => ({ ...i, text: issueText(i.code, lang) }));
 }
 
 /** Ajuda do modo, mostrada ao entrar e enquanto o contorno não estiver fechado. */
-export function perimeterHint(target: SketchTarget, lang: Lang = 'pt'): string {
+export function perimeterHint(target: SketchTarget, lang: Lang = 'en'): string {
   if (target === 'roof') return t(lang, 'pro_pm_hint_roof');
   return t(lang, 'pro_pm_hint', { tool: perimeterTool(target, lang) });
 }
 
 /** Mensagem da barra de status conforme o resultado da dedução do contorno. */
-export function sketchStatus(target: SketchTarget, result: SketchResult | null, lang: Lang = 'pt'): string {
+export function sketchStatus(target: SketchTarget, result: SketchResult | null, lang: Lang = 'en'): string {
   if (!result) return perimeterHint(target, lang);
   if (result.ok) return t(lang, 'pro_pm_loop_closed', { target: t(lang, SAVES_KEY[target]) });
   const [first, ...rest] = result.issues;
@@ -92,7 +92,7 @@ export function sketchStatus(target: SketchTarget, result: SketchResult | null, 
 }
 
 /** Dica do botão Concluir: diz o que grava, ou por que ainda não pode gravar. */
-export function finishTitle(target: SketchTarget, result: SketchResult | null, lang: Lang = 'pt'): string {
+export function finishTitle(target: SketchTarget, result: SketchResult | null, lang: Lang = 'en'): string {
   if (result?.ok) return t(lang, 'pro_pm_finish_title_ok', { target: t(lang, SAVES_KEY[target]) });
   const first = result?.issues[0];
   return first
@@ -110,7 +110,7 @@ export interface EdgeStatusInput {
 }
 
 /** Mensagem ao selecionar uma aresta: comprimento, e no telhado se define inclinação. */
-export function edgeStatus(e: EdgeStatusInput, units: ResolvedUnits = defaultUnits(), lang: Lang = 'pt'): string {
+export function edgeStatus(e: EdgeStatusInput, units: ResolvedUnits = defaultUnits(), lang: Lang = 'en'): string {
   const head = t(lang, 'pro_pm_edge_n', { n: e.index + 1 });
   if (e.definesSlope === undefined) return t(lang, 'pro_pm_edge_length', { edge: head, length: formatQuantity(units, 'length', e.lengthM) });
   if (!e.definesSlope) return t(lang, 'pro_pm_edge_no_slope', { edge: head });

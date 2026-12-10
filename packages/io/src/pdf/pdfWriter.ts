@@ -25,7 +25,7 @@ function toBytes(s: string): Uint8Array {
 const BCP47: Record<Lang, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', pl: 'pl-PL' };
 
 /** Monta o documento: `pages` na ordem; `title` vai no dicionário de informações e `lang` no catálogo. */
-export function buildPdf(pages: PdfPageSpec[], title = 'Bimline', lang: Lang = 'pt'): Uint8Array {
+export function buildPdf(pages: PdfPageSpec[], title = 'Bimline', lang: Lang = 'en'): Uint8Array {
   const objects: string[] = [];
   // 1 catálogo, 2 páginas, 3 fonte, 4 informações; página i = 5 + 2i, fluxo = 6 + 2i.
   const kids = pages.map((_, i) => `${5 + 2 * i} 0 R`).join(' ');

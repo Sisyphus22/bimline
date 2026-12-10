@@ -158,7 +158,7 @@ export const DEFAULT_AREA_GRAPHICS: AreaPlanGraphics = {
 };
 
 /** Categorias de ambiente padrão no idioma pedido. */
-export function roomCategories(lang: Lang = 'pt'): RoomCategory[] {
+export function roomCategories(lang: Lang = 'en'): RoomCategory[] {
   return [
     { id: 'rc_sala', name: t(lang, 'md_room_sala'), code: 'SL', color: '#dbe7f3', hatch: 'diagonal' },
     { id: 'rc_cozinha', name: t(lang, 'md_room_cozinha'), code: 'CZ', color: '#f6e3c8', hatch: 'cross' },
@@ -172,7 +172,7 @@ export function roomCategories(lang: Lang = 'pt'): RoomCategory[] {
 }
 
 /** Categorias em PT (compatibilidade); use `roomCategories(lang)` para o idioma ativo. */
-export const DEFAULT_ROOM_CATEGORIES: RoomCategory[] = roomCategories('pt');
+export const DEFAULT_ROOM_CATEGORIES: RoomCategory[] = roomCategories('en');
 
 export const categoryById = (p: Pick<Project, 'roomCategories'>, id: Id | undefined): RoomCategory | undefined =>
   id ? (p.roomCategories ?? DEFAULT_ROOM_CATEGORIES).find((c) => c.id === id) : undefined;

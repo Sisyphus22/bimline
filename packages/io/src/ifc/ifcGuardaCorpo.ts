@@ -123,7 +123,7 @@ function addRailing(c: IfcCtx, types: Map<Id, TypeEntry>, geo: IfcGuardaCorpoGeo
   const st = storeyOf(c, el.levelId);
   const tipo = c.p.tiposGuardaCorpo?.[el.typeId];
   if (!st || !tipo) return;
-  const lang = c.lang ?? 'pt';
+  const lang = c.lang ?? 'en';
   const name = tipo.name;
   const kind = railingKindOf(tipo);
   const place = localPlacement(c.w, st.place, [0, 0, 0]);
@@ -176,8 +176,8 @@ function addRailing(c: IfcCtx, types: Map<Id, TypeEntry>, geo: IfcGuardaCorpoGeo
 
   const norma = normaDe(c.p, tipo);
   const hestia: Array<readonly [string, PropValue]> = [
-    ['Hospedeiro', el.hospedeiro.tipo],
-    ['Lados', ladosTexto(el)],
+    ['Host', el.hospedeiro.tipo],
+    ['Sides', ladosTexto(el)],
     ['Code', norma.name],
     ['NormaConferida', norma.verificado],
     ['Type', tipo.id],

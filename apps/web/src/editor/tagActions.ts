@@ -105,7 +105,7 @@ export function numberOpeningMarks(renumber = false): number {
   const p = editor.project;
   const assignments = markAssignments(p, { onlyEmpty: !renumber });
   if (assignments.length > 0) {
-    editor.store.exec({ type: 'setMarks', assignments }, 'Numerar marcas');
+    editor.store.exec({ type: 'setMarks', assignments }, 'Number marks');
   }
   const dups = duplicateMarks(editor.project);
   if (dups.size > 0) {

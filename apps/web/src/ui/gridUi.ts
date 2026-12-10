@@ -8,7 +8,7 @@ export const GRID_MODES: Array<{ mode: GridMode; label: string }> = [
   { mode: 'line', label: 'Line' },
   { mode: 'arc', label: 'Arc' },
   { mode: 'pick', label: 'Pick lines' },
-  { mode: 'multi', label: 'Multissegmento' },
+  { mode: 'multi', label: 'Multi-segment' },
 ];
 
 export const SEGMENT_LABEL: Record<GridCenterSegment, keyof Dict> = {

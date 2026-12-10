@@ -103,17 +103,17 @@ const terrenosOrdenados = (p: Project): Array<{ id: Id; name: string }> =>
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
 /** `terreno-sem-kernel`: um aviso por terreno enquanto o kernel não está pronto. */
-export function terrenoAvisosSemKernel(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function terrenoAvisosSemKernel(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   return terrenosOrdenados(p).map((t) => ({ severity: 'warning', code: 'terreno-sem-kernel', message: texto(lang, 'terreno-sem-kernel', { nome: t.name }), elementId: t.id, ids: [t.id] }));
 }
 
 /** `terreno-invalido`: o kernel está ligado mas falhou ao receber ou responder (`detalhe` é a mensagem do erro). Um aviso por terreno. */
-export function terrenoAvisosInvalido(p: Project, detalhe: string, lang: Lang = 'pt'): ValidationIssue[] {
+export function terrenoAvisosInvalido(p: Project, detalhe: string, lang: Lang = 'en'): ValidationIssue[] {
   return terrenosOrdenados(p).map((t) => ({ severity: 'warning', code: 'terreno-invalido', message: texto(lang, 'terreno-invalido', { nome: t.name, detalhe }), elementId: t.id, ids: [t.id] }));
 }
 
 /** Avisos do kernel (medidas) -> avisos do projeto, iguais agrupados com a contagem. Vazio quando `medidas` é nulo (sem kernel). */
-export function terrenoAvisosDeGeometria(p: Project, medidas: readonly MedidaAvisoTN[] | null, lang: Lang = 'pt'): ValidationIssue[] {
+export function terrenoAvisosDeGeometria(p: Project, medidas: readonly MedidaAvisoTN[] | null, lang: Lang = 'en'): ValidationIssue[] {
   const units = unitsOf(p, lang === 'en' ? 'en' : 'pt');
   const len = (v: number): string => formatQuantity(units, 'length', v);
   const out: ValidationIssue[] = [];

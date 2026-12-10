@@ -517,7 +517,7 @@ export class SelectTool extends ToolBase {
       this.env.say(this.t(isSlab(f) ? 'tl_msg_min_vertices_slab' : isRoof(f) ? 'tl_msg_min_vertices_roof' : isCeiling(f) ? 'tl_msg_min_vertices_ceiling' : 'tl_msg_min_vertices_floor'));
       return true;
     }
-    if (isRoof(f)) commitRoofPatch(this.env, [f.id], roofRingPatch(f, ring, { kind: 'remove', vertex: this.focus.index }), this.env.lang?.() ?? 'pt');
+    if (isRoof(f)) commitRoofPatch(this.env, [f.id], roofRingPatch(f, ring, { kind: 'remove', vertex: this.focus.index }), this.env.lang?.() ?? 'en');
     else if (isCeiling(f)) commitCeilingBoundary(this.env, f.id, ring);
     else commitOutlineBoundary(this.env, f.id, ring);
     this.focus = { id: f.id, index: Math.min(this.focus.index, ring.length - 1) };

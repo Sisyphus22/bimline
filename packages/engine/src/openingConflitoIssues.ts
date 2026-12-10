@@ -14,7 +14,7 @@ const CHAVE: Record<TipoConflito, Parameters<typeof tr>[1]> = {
   'correr-sem-espaco': 'egb_issue_opening_conflict_slide',
 };
 
-export function openingConflitoIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function openingConflitoIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   for (const o of Object.values(p.elements)) {
     if (!isOpening(o)) continue;

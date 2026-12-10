@@ -46,7 +46,7 @@ function patch(ids: Id[], p: Partial<Room>): void {
 }
 
 /** Aviso do ambiente sem circuito fechado: o motivo (ponto fora ou circuito aberto). */
-export function roomWarning(r: ResolvedRoom, lang: Lang = 'pt'): string | null {
+export function roomWarning(r: ResolvedRoom, lang: Lang = 'en'): string | null {
   if (r.problem === 'fora') return translate(lang, 'pra_msg_room_not_closed_point');
   if (r.problem === 'aberto') return translate(lang, 'pra_msg_room_open_loop');
   if (r.duplicateOf !== undefined) return translate(lang, 'pra_msg_room_duplicate', { name: r.duplicateOf });

@@ -31,7 +31,7 @@ function normaEmUso(p: Project, id: Id): boolean {
  * Aplica um comando de guarda-corpo (decisão 0055 §4.4). Devolve false quando o comando não é de guarda-corpo: quem
  * chama segue o `switch` normal de `applyCommand`.
  */
-export function applyGuardaCorpoCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyGuardaCorpoCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addGuardaCorpo': {
       if (!p.tiposGuardaCorpo?.[c.guardaCorpo.typeId]) throw new Error(t(lang, 'md_cmd_gc_type_missing'));

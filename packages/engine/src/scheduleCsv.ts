@@ -10,12 +10,12 @@ function csvDecimalSymbol(units: ResolvedUnits, lang: Lang): ',' | '.' {
 }
 
 /** Célula numérica de um quadro exportado: valor SI na unidade do projeto, sem o símbolo (fica no cabeçalho). */
-export function scheduleCsvCell(units: ResolvedUnits, q: Quantity, si: number, decimals: number, lang: Lang = 'pt'): string {
+export function scheduleCsvCell(units: ResolvedUnits, q: Quantity, si: number, decimals: number, lang: Lang = 'en'): string {
   return formatQuantity(units, q, si, { decimals, withUnit: false, decimalSymbol: csvDecimalSymbol(units, lang) });
 }
 
 /** Número sem grandeza (Rw, U, fator solar) de um quadro exportado, com o separador decimal do CSV. */
-export function scheduleCsvNumber(units: ResolvedUnits, v: number, decimals: number, lang: Lang = 'pt'): string {
+export function scheduleCsvNumber(units: ResolvedUnits, v: number, decimals: number, lang: Lang = 'en'): string {
   // units-ok: número de coluna do quadro (custo em moeda e contagens), não é grandeza com unidade do projeto
   return v.toFixed(decimals).replace('.', csvDecimalSymbol(units, lang));
 }

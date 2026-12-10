@@ -15,40 +15,40 @@ export type PerimeterLineKind = 'boundary' | 'slope';
 /** Galeria de formas, na ordem da proposta. Não há furo aqui: furo é uma ferramenta própria de cada elemento. */
 export const PERIMETER_SHAPES: readonly ShapeDef[] = [
   {
-    id: 'line', label: t('pt', SHAPE_KEY.line), isNew: false,
+    id: 'line', label: t('en', SHAPE_KEY.line), isNew: false,
     icon: <><path className="ic-s1" d="M5 27L27 5" /><rect className="ic-bl" x="3" y="25" width="4" height="4" /><rect className="ic-bl" x="25" y="3" width="4" height="4" /></>,
   },
-  { id: 'rect', label: t('pt', SHAPE_KEY.rect), isNew: false, icon: <path className="ic-s1" d="M4 8H28V24H4Z" /> },
+  { id: 'rect', label: t('en', SHAPE_KEY.rect), isNew: false, icon: <path className="ic-s1" d="M4 8H28V24H4Z" /> },
   {
-    id: 'poly-inscribed', label: t('pt', SHAPE_KEY['poly-inscribed']), isNew: true,
+    id: 'poly-inscribed', label: t('en', SHAPE_KEY['poly-inscribed']), isNew: true,
     icon: <><circle className="ic-ln" cx="16" cy="17" r="12" /><path className="ic-s1" d="M16 5L27.4 13.3L23 26.7H9L4.6 13.3Z" /></>,
   },
   {
-    id: 'poly-circumscribed', label: t('pt', SHAPE_KEY['poly-circumscribed']), isNew: true,
+    id: 'poly-circumscribed', label: t('en', SHAPE_KEY['poly-circumscribed']), isNew: true,
     icon: <><circle className="ic-ln" cx="16" cy="17" r="9.7" /><path className="ic-s1" d="M16 4L28.5 13L23.8 27.5H8.2L3.5 13Z" /></>,
   },
-  { id: 'circle', label: t('pt', SHAPE_KEY.circle), isNew: true, icon: <circle className="ic-s1" cx="16" cy="16" r="12" /> },
+  { id: 'circle', label: t('en', SHAPE_KEY.circle), isNew: true, icon: <circle className="ic-s1" cx="16" cy="16" r="12" /> },
   {
-    id: 'arc-3pt', label: t('pt', SHAPE_KEY['arc-3pt']), isNew: true,
+    id: 'arc-3pt', label: t('en', SHAPE_KEY['arc-3pt']), isNew: true,
     icon: <><path className="ic-s1" d="M4 24A14 14 0 0 1 28 24" /><rect className="ic-bl" x="2" y="22" width="4" height="4" /><rect className="ic-bl" x="26" y="22" width="4" height="4" /></>,
   },
   {
-    id: 'arc-center', label: t('pt', SHAPE_KEY['arc-center']), isNew: true,
+    id: 'arc-center', label: t('en', SHAPE_KEY['arc-center']), isNew: true,
     icon: <><path className="ic-s1" d="M6 22A14 14 0 0 1 26 22" /><path className="ic-ln" d="M16 28L6 22M16 28L26 22" /></>,
   },
-  { id: 'arc-tangent', label: t('pt', SHAPE_KEY['arc-tangent']), isNew: true, icon: <path className="ic-s1" d="M3 26H13A11 11 0 0 0 27 10" /> },
-  { id: 'fillet', label: t('pt', SHAPE_KEY.fillet), isNew: true, icon: <path className="ic-s1" d="M5 28V14A9 9 0 0 1 14 5H28" /> },
-  { id: 'ellipse', label: t('pt', SHAPE_KEY.ellipse), isNew: true, icon: <ellipse className="ic-s1" cx="16" cy="16" rx="13" ry="8" /> },
+  { id: 'arc-tangent', label: t('en', SHAPE_KEY['arc-tangent']), isNew: true, icon: <path className="ic-s1" d="M3 26H13A11 11 0 0 0 27 10" /> },
+  { id: 'fillet', label: t('en', SHAPE_KEY.fillet), isNew: true, icon: <path className="ic-s1" d="M5 28V14A9 9 0 0 1 14 5H28" /> },
+  { id: 'ellipse', label: t('en', SHAPE_KEY.ellipse), isNew: true, icon: <ellipse className="ic-s1" cx="16" cy="16" rx="13" ry="8" /> },
   {
-    id: 'pick-face', label: t('pt', SHAPE_KEY['pick-face']), isNew: true,
+    id: 'pick-face', label: t('en', SHAPE_KEY['pick-face']), isNew: true,
     icon: <><path className="ic-ln" d="M4 8H28V24H4Z" /><path className="ic-s1" d="M4 8H28" /><path className="ic-ac" d="M20 14L28 28L24 22L18 24Z" /></>,
   },
   {
-    id: 'by-perimeter', label: t('pt', SHAPE_KEY['by-perimeter']), isNew: true,
+    id: 'by-perimeter', label: t('en', SHAPE_KEY['by-perimeter']), isNew: true,
     icon: <><path className="ic-ln" d="M3 3H29V29H3Z" strokeDasharray="3 2" /><path className="ic-s1" d="M8 9H24V16H20V23H8Z" /></>,
   },
   {
-    id: 'pick-room', label: t('pt', SHAPE_KEY['pick-room']), isNew: false, targets: ['ceiling'],
+    id: 'pick-room', label: t('en', SHAPE_KEY['pick-room']), isNew: false, targets: ['ceiling'],
     icon: <><path className="ic-ln" d="M3 6H29V26H3Z" /><path className="ic-s1" d="M7 10H21V22H7Z" /><path className="ic-ac" d="M17 15L26 26L22 19L18 21Z" /></>,
   },
 ];

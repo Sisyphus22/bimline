@@ -128,7 +128,7 @@ export class ProjectStore {
     this.savedVersion = this.version;
   }
 
-  exec(cmd: Command, label = labelOf(cmd), lang: Lang = 'pt'): void {
+  exec(cmd: Command, label = labelOf(cmd), lang: Lang = 'en'): void {
     // Com derivação ativa, a edição vira uma transação para que o derivado entre no mesmo passo de desfazer.
     if (!this.tx && this.derive) {
       this.transaction(label, () => this.exec(cmd, label, lang));
@@ -303,7 +303,7 @@ export class ProjectStore {
     authorName: string,
     cmds: Command[],
     label?: string,
-    lang: Lang = 'pt',
+    lang: Lang = 'en',
   ): CollabDeltaMeta | null {
     if (cmds.length === 0) return null;
     const [next, patches, inverse] = produceWithPatches(this.present, (draft) => {

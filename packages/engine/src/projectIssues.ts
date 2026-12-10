@@ -44,7 +44,7 @@ const label = (e: { id: string; mark: string }): string => (e.mark ? `"${e.mark}
  * O motor calcula; a interface junta. A validação do modelo (`validateProject`) não é alterada. Pisos, lajes e telhados
  * só são resolvidos quando há um par candidato de topos ou uma camada `passa`; modelos sem esses casos não pagam a conta.
  */
-export function projectIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function projectIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out = openingOutside(p, lang);
   out.push(...wallTopIssues(p, lang));
   out.push(...wallTopConstraintIssues(p, lang));

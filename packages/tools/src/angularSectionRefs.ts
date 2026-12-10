@@ -26,7 +26,7 @@ const pt = (p: Vec2): string => `${r6(p.x)},${r6(p.y)}`;
  * Arestas da vista sob o cursor, da mais próxima para a mais distante. Só lê o índice (`sectionSnapIndex`); sem
  * resultado de corte devolve lista vazia. Elementos ocultos na vista não são referência.
  */
-export function sectionRefFeatures(sec: SectionToolContext, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'pt', project?: Project): AlignFeature[] {
+export function sectionRefFeatures(sec: SectionToolContext, at: Vec2, mpp: number, hidden?: ReadonlySet<Id>, lang: Lang = 'en', project?: Project): AlignFeature[] {
   let index;
   try {
     index = sectionSnapIndexDoProjeto(sec.result(), project);

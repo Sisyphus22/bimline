@@ -29,7 +29,7 @@ function samePolygon(a: Vec2[][], b: Vec2[][]): boolean {
  * - `contorno-aberto`: piso ou laje vinculado às paredes cujo circuito não fecha mais; o motor mantém o último contorno.
  * - `piso-circuito-duplicado`: dois pisos vinculados ao mesmo circuito no mesmo nível (permitido; só informa a área repetida).
  */
-export function outlineIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function outlineIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   const resolvedFloors: { f: Floor; polygon: Vec2[][] }[] = [];
   for (const e of Object.values(p.elements)) {

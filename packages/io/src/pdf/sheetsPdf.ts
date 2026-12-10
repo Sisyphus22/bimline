@@ -60,7 +60,7 @@ function groupOps(g: PdfGroup): string {
  * PDF vetorial com uma página por prancha (decisão 0022). Tamanho da página = folha em pontos; traços em pt
  * (mm × 72/25,4); textos em Helvetica; cada grupo com recorte fica dentro da caixa da vista.
  */
-export function exportSheetsPdf(sheets: PdfSheet[], title = 'Bimline', lang: Lang = 'pt'): Uint8Array {
+export function exportSheetsPdf(sheets: PdfSheet[], title = 'Bimline', lang: Lang = 'en'): Uint8Array {
   const pages = sheets.map((s) => ({
     widthPt: s.widthMm * PT_PER_MM,
     heightPt: s.heightMm * PT_PER_MM,

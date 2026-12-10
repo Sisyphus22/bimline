@@ -14,7 +14,7 @@ const EPS = 1e-9;
  * do mesmo nível, o vão cabe, fica inteiro dentro da parede e não se sobrepõe a outra abertura dela.
  * `offset` é a distância do centro da abertura ao início (a) da nova parede. Erro em texto = nada muda.
  */
-export function setOpeningHost(p: Project, c: { id: Id; hostId: Id; offset: number }, lang: Lang = 'pt'): void {
+export function setOpeningHost(p: Project, c: { id: Id; hostId: Id; offset: number }, lang: Lang = 'en'): void {
   const o = p.elements[c.id];
   if (!isOpening(o)) throw new Error(t(lang, 'md_cmd_opening_missing'));
   const host = p.elements[c.hostId];

@@ -129,12 +129,12 @@ function roofIssuesOf(p: Project, r: Roof): ValidationIssue[] {
 
   if (selfIntersects(r.boundary)) push('error', 'roof-self-intersect', `The outline of roof ${name} crosses itself.`);
   r.holes.forEach((h, k) => {
-    if (h.length >= 3 && selfIntersects(h)) push('error', 'roof-self-intersect', `O furo ${k + 1} of roof ${name} crosses itself.`);
+    if (h.length >= 3 && selfIntersects(h)) push('error', 'roof-self-intersect', `Hole ${k + 1} of roof ${name} crosses itself.`);
   });
   const area = roofPlanArea(r);
   if (area <= ZERO_AREA) push('error', 'roof-zero-area', `Roof ${name} has a plan area of ${fmtArea(area, unitsOf(p))}; it must be greater than zero.`);
   r.holes.forEach((h, k) => {
-    if (h.length >= 3 && holeOutside(r.boundary, h)) push('error', 'roof-hole-outside', `O furo ${k + 1} of roof ${name} is outside the outline.`);
+    if (h.length >= 3 && holeOutside(r.boundary, h)) push('error', 'roof-hole-outside', `Hole ${k + 1} of roof ${name} is outside the outline.`);
   });
   out.push(...ridgeProblems(r, name));
   return out;

@@ -119,7 +119,7 @@ export const FAMILIA_APARADOR: Familia = nova({
   ],
   ferragens: [
     { id: 'dobradica', nome: '35 mm hinge', quantidade: 'portas * 2' },
-    { id: 'puxador', nome: 'Puxador 128 mm', quantidade: 'portas' },
+    { id: 'puxador', nome: 'Handle 128 mm', quantidade: 'portas' },
     { id: 'pino', nome: 'Shelf pin', quantidade: '4' },
     { id: 'minifix', nome: 'Parafuso minifix', quantidade: '8' },
   ],

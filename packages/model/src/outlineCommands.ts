@@ -9,7 +9,7 @@ export type OutlineCommand = Extract<Command, { type: 'detachOutline' | 'relinkO
  * Aplica um comando de vínculo do contorno de piso ou laje. Soltar (`detachOutline`) vira estático mantendo o último
  * contorno; revincular (`relinkOutline`) religa às paredes pela origem guardada (o contorno novo sai no motor).
  */
-export function applyOutlineCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyOutlineCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'detachOutline': {
       const e = p.elements[c.id];

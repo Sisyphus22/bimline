@@ -236,7 +236,7 @@ export function curtainOrphanIssues(p: Project): ValidationIssue[] {
       out.push({
         severity: 'warning',
         code: 'cortina-override-orfao',
-        message: t('pt', 'md_ct_orphan_override', { x: formatQuantity(unitsOf(p), 'length', o.x, { unit: 'm', withUnit: false, decimals: 2 }), z: formatQuantity(unitsOf(p), 'length', o.z, { unit: 'm', withUnit: false, decimals: 2 }) }),
+        message: t('en', 'md_ct_orphan_override', { x: formatQuantity(unitsOf(p), 'length', o.x, { unit: 'm', withUnit: false, decimals: 2 }), z: formatQuantity(unitsOf(p), 'length', o.z, { unit: 'm', withUnit: false, decimals: 2 }) }),
         elementId: e.id,
       });
     }

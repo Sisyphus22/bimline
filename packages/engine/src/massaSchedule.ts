@@ -113,7 +113,7 @@ function totais(rows: readonly MassScheduleRow[], quant: readonly QuantMassaProj
  * CSV com ';', decimal pelo idioma (ou pelo do projeto), cabeçalho no idioma ativo (pt ou en) e BOM UTF-8. Uma linha por massa e pavimento, seguida
  * de uma linha de total e das linhas do rodapé (volume, áreas e altura, com a unidade do projeto no rótulo).
  */
-export function massScheduleToCsv(s: MassSchedule, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function massScheduleToCsv(s: MassSchedule, units: ResolvedUnits, lang: Lang = 'en'): string {
   const x = lang === 'en' ? TXT.en : TXT.pt;
   const n = (q: 'length' | 'area' | 'volume', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const header = [x.massa, x.pavimento, scheduleCsvHeader(units, x.area, 'area'), scheduleCsvHeader(units, x.perimetro, 'length'), x.aviso];

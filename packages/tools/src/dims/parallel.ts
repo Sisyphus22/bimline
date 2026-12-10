@@ -98,9 +98,9 @@ export function nearestParallelGaps(hostPlane: (side: 1 | -1) => number, center:
 }
 
 /** Erro padrão de uma distância que não é positiva. */
-export const NON_POSITIVE_MSG = t('pt', 'tl_msg_non_positive');
+export const NON_POSITIVE_MSG = t('en', 'tl_msg_non_positive');
 /** Aviso de medida não positiva no idioma pedido. */
-export const nonPositiveMsg = (lang: Lang = 'pt'): string => t(lang, 'tl_msg_non_positive');
+export const nonPositiveMsg = (lang: Lang = 'en'): string => t(lang, 'tl_msg_non_positive');
 
 /**
  * Deslocamento (mundo) que leva a medida do vão de `gap.distance` para `value`: afastar do vizinho aumenta a

@@ -52,7 +52,7 @@ escopo.onmessage = async (evento) => {
         escopo.postMessage({ progress });
       }
     };
-    const { project, report } = importIfc(text, undefined, progresso, evento.data.lang ?? 'pt');
+    const { project, report } = importIfc(text, undefined, progresso, evento.data.lang ?? 'en');
     // O parse preguiçoso lia o texto até aqui; solta-o antes de empacotar o resultado.
     text = undefined;
     const empacotado = empacotarProjetoIfc(project);

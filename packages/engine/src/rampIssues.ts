@@ -44,7 +44,7 @@ const rowFor = (rr: ResolvedRamp) => {
 };
 
 /** Avisos de norma de uma rampa resolvida. Todos são avisos; nunca bloqueiam. */
-export function rampNormIssues(rr: ResolvedRamp, lang: Lang = 'pt'): RampIssueItem[] {
+export function rampNormIssues(rr: ResolvedRamp, lang: Lang = 'en'): RampIssueItem[] {
   const num = numIn(lang);
   const pct = pctIn(lang);
   const ratio = ratioIn(lang);
@@ -113,7 +113,7 @@ function worstHeadroom(rr: ResolvedRamp, covers: TopCover[]): { h: number; ci: n
 }
 
 /** Aviso de folga de cabeça sob a laje (mesma conta de `stairHeadroomIssue`, pelas fatias da rampa). */
-export function rampHeadroomIssue(rr: ResolvedRamp, covers: TopCover[], lang: Lang = 'pt'): RampIssueItem | null {
+export function rampHeadroomIssue(rr: ResolvedRamp, covers: TopCover[], lang: Lang = 'en'): RampIssueItem | null {
   const worst = worstHeadroom(rr, covers);
   if (!worst || worst.h >= rr.type.minHeadroom - 1e-9) return null;
   return makeRampIssue(
@@ -126,7 +126,7 @@ export function rampHeadroomIssue(rr: ResolvedRamp, covers: TopCover[], lang: La
 }
 
 /** Todos os avisos e erros das rampas: os de `resolveRamps` mais o `ramp-headroom`. */
-export function rampIssueList(p: Project, lang: Lang = 'pt'): RampIssueItem[] {
+export function rampIssueList(p: Project, lang: Lang = 'en'): RampIssueItem[] {
   const covers = new Map<string, TopCover[]>();
   return resolveRamps(p, lang).flatMap((rr) => {
     const list = [...rr.issues];
@@ -148,7 +148,7 @@ export function rampIssueList(p: Project, lang: Lang = 'pt'): RampIssueItem[] {
  * usa isto para não resolver todas as rampas do projeto só para achar o aviso da nova. O projeto de um elemento basta para
  * resolver a rampa (ela lê o próprio elemento e os níveis); a folga de cabeça usa as lajes e pisos do nível de topo, como na lista.
  */
-export function rampIssuesOf(p: Project, id: Id, lang: Lang = 'pt'): RampIssueItem[] {
+export function rampIssuesOf(p: Project, id: Id, lang: Lang = 'en'): RampIssueItem[] {
   const e = p.elements[id];
   if (!isRamp(e)) return [];
   const [rr] = resolveRamps({ ...p, elements: { [id]: e } }, lang);
@@ -165,7 +165,7 @@ export function rampIssuesOf(p: Project, id: Id, lang: Lang = 'pt'): RampIssueIt
 export type RampValidationIssue = ValidationIssue & { ids?: string[] };
 
 /** Os mesmos avisos no formato do painel (`ValidationIssue`, com `elementId` = id da rampa). */
-export function rampValidationIssues(p: Project, lang: Lang = 'pt'): RampValidationIssue[] {
+export function rampValidationIssues(p: Project, lang: Lang = 'en'): RampValidationIssue[] {
   return rampIssueList(p, lang).map((i) => ({
     severity: i.severity,
     code: i.code,

@@ -20,7 +20,7 @@ function signedElevation(u: ResolvedUnits, z: number): string {
 }
 
 /** Próximo nome livre "Nível 1", "Nível 2"… (não repete um nome já usado, mesmo que fora da sequência). */
-export function nextLevelName(levels: readonly Pick<Level, 'name'>[], lang: Lang = 'pt'): string {
+export function nextLevelName(levels: readonly Pick<Level, 'name'>[], lang: Lang = 'en'): string {
   const used = new Set(levels.map((l) => l.name));
   for (let n = 1; ; n++) {
     const name = translate(lang, 'tl_level_name', { n });

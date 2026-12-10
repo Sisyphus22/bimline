@@ -1,6 +1,6 @@
 {
   "name": "bimline-desktop",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "Bimline desktop app (Tauri v2): Windows, macOS and Linux installers.",
   "scripts": {

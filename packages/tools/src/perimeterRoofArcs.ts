@@ -199,7 +199,7 @@ export function footprintSag(r: Roof, foot: Vec2[]): number[] {
  * Como `eaveProblem`, para um telhado com arcos: pegada e beiral são amostrados com a mesma contagem de trechos por
  * aresta e conferidos ponto a ponto. Null sem arcos, sem pegada ou sem problema.
  */
-export function roofEaveArcsProblem(r: Roof, lang: Lang = 'pt'): string | null {
+export function roofEaveArcsProblem(r: Roof, lang: Lang = 'en'): string | null {
   if (!r.footprint || !hasRoofArcs(r)) return null;
   const cusp = arcCuspProblem(r.footprint, footprintSag(r, r.footprint), r.edgeOverhangs, lang);
   if (cusp) return cusp;
@@ -212,7 +212,7 @@ export function roofEaveArcsProblem(r: Roof, lang: Lang = 'pt'): string | null {
  * Cúspide: uma aresta chega e a seguinte sai pelo mesmo caminho (normais opostas na ponta); com balanço, a esquadria do
  * beiral não existe. Confere o anel com as flechas dadas (pegada). Null quando não há cúspide.
  */
-export function arcCuspProblem(ring: Vec2[], sag: number[], overhangs: number[], lang: Lang = 'pt'): string | null {
+export function arcCuspProblem(ring: Vec2[], sag: number[], overhangs: number[], lang: Lang = 'en'): string | null {
   const ends = arcEndNormals(ring, sag);
   const n = ends.length;
   for (let j = 0; j < n; j++) {

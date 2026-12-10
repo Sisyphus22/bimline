@@ -78,7 +78,7 @@ export function draftFromElement(project: Project, elementId: Id): SketchDraft |
  * pediram). Telhado: as arestas viram `edgeSlopes`/`edgeOverhangs`, e o motor precisa gerar águas; senão recusa e não
  * gera comando. Piso, laje e forro: contorno e furos, com o furo dentro do contorno. Recusa devolve o motivo em `message`.
  */
-export function commitPerimeter(project: Project, draft: SketchDraft, opts: CommitPerimeterOptions = {}, lang: Lang = 'pt'): CommitPerimeterResult {
+export function commitPerimeter(project: Project, draft: SketchDraft, opts: CommitPerimeterOptions = {}, lang: Lang = 'en'): CommitPerimeterResult {
   const d = withDefaults(draft, opts);
   const r = finish(d);
   if (!r.ok) {

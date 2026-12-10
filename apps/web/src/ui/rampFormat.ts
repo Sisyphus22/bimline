@@ -14,7 +14,7 @@ export interface RampSummaryLine {
 }
 
 /** Linhas só leitura dos resultados da rampa (painel de propriedades e diálogos) no idioma ativo. */
-export function rampSummaryLines(rr: ResolvedRamp, q: RampQuantities, lang: Lang = 'pt'): RampSummaryLine[] {
+export function rampSummaryLines(rr: ResolvedRamp, q: RampQuantities, lang: Lang = 'en'): RampSummaryLine[] {
   const d = dictOf(lang);
   const fmt = (n: number): string => fmtNum(n, 2, lang);
   return [

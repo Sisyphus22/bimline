@@ -8,7 +8,7 @@ import { t as translate, type Lang } from './i18n.ts';
  * (do 1º ao último espelho) e a largura ficam; o piso vira comprimento ÷ (N − 1) e a altura do espelho, H ÷ N, que o
  * modelo calcula sozinho. Erro em pt-BR se a escada não é um lance reto gerado ou se o piso fica abaixo do mínimo.
  */
-export function regenStraightComponents(stair: Stair, risers: number, minTread: number, u: ResolvedUnits = defaultUnits(), lang: Lang = 'pt'): { components: Array<StairRun | StairLanding> } | { error: string } {
+export function regenStraightComponents(stair: Stair, risers: number, minTread: number, u: ResolvedUnits = defaultUnits(), lang: Lang = 'en'): { components: Array<StairRun | StairLanding> } | { error: string } {
   const only = stair.components[0];
   if (stair.components.length !== 1 || only?.kind !== 'run' || only.generatedBy !== 'straight') {
     return { error: translate(lang, 'tl_msg_risers_edit_straight') };

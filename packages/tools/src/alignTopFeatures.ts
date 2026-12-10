@@ -33,7 +33,7 @@ function nearestOnPolyline(at: Vec2, pts: readonly Vec2[]): { p: Vec2; d: Vec2; 
  * funde com ela: não duplica e devolve em `drop` a chave da feição da base que o rótulo "Face superior" substitui.
  */
 export function topFaceFeatures(q: AlignQuery, prefer: AlignPrefer, tolPx: number): { features: AlignFeature[]; drop: Set<string> } {
-  const lang = q.lang ?? 'pt';
+  const lang = q.lang ?? 'en';
   const tol = tolPx * q.metersPerPixel;
   const out: AlignFeature[] = [];
   const drop = new Set<string>();

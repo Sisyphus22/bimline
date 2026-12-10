@@ -237,9 +237,9 @@ export function ehEsquadriaDeCortina(id: Id): boolean {
 }
 
 /** Catálogo de esquadrias de parede cortina no idioma pedido (nomes são gerados na criação). */
-export function catalogoCortina(lang: Lang = 'pt'): OpeningType[] {
+export function catalogoCortina(lang: Lang = 'en'): OpeningType[] {
   return CATALOGO_CORTINA_PT.map((x) => ({ ...x, name: openingName(x.name, lang) }));
 }
 
 /** Catálogo de esquadrias de parede cortina em PT (compatibilidade); use `catalogoCortina(lang)` para o idioma ativo. */
-export const CATALOGO_CORTINA_BR: OpeningType[] = catalogoCortina('pt');
+export const CATALOGO_CORTINA_BR: OpeningType[] = catalogoCortina('en');

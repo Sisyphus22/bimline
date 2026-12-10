@@ -60,7 +60,7 @@ const p = (lang: Lang, id: string, pt: string, en: string, color: string, gloss 
   mk(lang, id, pt, en, 'Paints and Colours', 'Paints & Colors', color, 'none', { gloss, cost: 42, aparencia: { rugosidade } });
 
 /** Catálogo enxuto de materiais arquitetônicos extras (tintas, vidros, madeiras, tijolos e pedras com texturas locais). */
-export function materiaisExtras(lang: Lang = 'pt'): Material[] {
+export function materiaisExtras(lang: Lang = 'en'): Material[] {
   // `normalizarMaterial` fixa a ordem canônica das chaves dos blocos: salvar → abrir → salvar fica byte a byte estável.
   return materiaisExtrasBrutos(lang).map(normalizarMaterial);
 }
@@ -83,11 +83,11 @@ function materiaisExtrasBrutos(lang: Lang): Material[] {
     mk(lang, 'mat_espelho_prata', 'Silver Mirror', 'Silver Mirror', 'Glass and Mirrors', 'Glass & Mirrors', '#d8dde0', 'none', { gloss: 0.98, opacity: 1, cost: 320, aparencia: { metal: 0.95, rugosidade: 0.02 } }),
 
     // Madeiras com texturas reais (5)
-    mk(lang, 'mat_carvalho_claro', 'Light Oak Wood', 'Light Oak Wood', 'Madeiras', 'Wood', '#ceaa74', 'diagonal', { gloss: 0.3, cost: 290, aparencia: tx('basica:Wood022', 1.2, 0.55) }),
-    mk(lang, 'mat_freijo', 'Freijó Timber', 'Freijo Wood', 'Madeiras', 'Wood', '#b09065', 'diagonal', { gloss: 0.35, cost: 280, aparencia: tx('basica:Wood048', 1.2, 0.55) }),
-    mk(lang, 'mat_cumaru', 'Cumaru Wood', 'Cumaru Wood', 'Madeiras', 'Wood', '#683817', 'diagonal', { gloss: 0.42, cost: 380, aparencia: tx('basica:Wood026', 1.2, 0.48) }),
-    mk(lang, 'mat_nogueira', 'Walnut Wood', 'Walnut Wood', 'Madeiras', 'Wood', '#41342e', 'diagonal', { gloss: 0.4, cost: 360, aparencia: tx('basica:Wood051', 1.2, 0.5) }),
-    mk(lang, 'mat_piso_madeira', 'Timber Flooring', 'Wood Flooring', 'Madeiras', 'Wood', '#9a7a5d', 'diagonal', { gloss: 0.45, cost: 320, aparencia: tx('basica:WoodFloor051', 1.5, 0.45) }),
+    mk(lang, 'mat_carvalho_claro', 'Light Oak Wood', 'Light Oak Wood', 'Woods', 'Wood', '#ceaa74', 'diagonal', { gloss: 0.3, cost: 290, aparencia: tx('basica:Wood022', 1.2, 0.55) }),
+    mk(lang, 'mat_freijo', 'Freijó Timber', 'Freijo Wood', 'Woods', 'Wood', '#b09065', 'diagonal', { gloss: 0.35, cost: 280, aparencia: tx('basica:Wood048', 1.2, 0.55) }),
+    mk(lang, 'mat_cumaru', 'Cumaru Wood', 'Cumaru Wood', 'Woods', 'Wood', '#683817', 'diagonal', { gloss: 0.42, cost: 380, aparencia: tx('basica:Wood026', 1.2, 0.48) }),
+    mk(lang, 'mat_nogueira', 'Walnut Wood', 'Walnut Wood', 'Woods', 'Wood', '#41342e', 'diagonal', { gloss: 0.4, cost: 360, aparencia: tx('basica:Wood051', 1.2, 0.5) }),
+    mk(lang, 'mat_piso_madeira', 'Timber Flooring', 'Wood Flooring', 'Woods', 'Wood', '#9a7a5d', 'diagonal', { gloss: 0.45, cost: 320, aparencia: tx('basica:WoodFloor051', 1.5, 0.45) }),
 
     // Tijolos e Pedras com texturas reais (5)
     mk(lang, 'mat_tijolinho_ingles', 'Traditional Face Brick', 'Exposed Red Brick', 'Ceramics and Bricks', 'Ceramic & Brick', '#a7705e', 'diagonal', { gloss: 0.1, cost: 160, aparencia: tx('basica:Bricks051', 1.2, 0.85) }),
@@ -100,9 +100,9 @@ function materiaisExtrasBrutos(lang: Lang): Material[] {
     mk(lang, 'mat_porcelanato', 'Porcelanato Polido', 'Polished Porcelain Tile', 'Ceramics and Bricks', 'Ceramic & Brick', '#e6e2da', 'none', { gloss: 0.84, cost: 210, aparencia: tx('basica:Tiles074', 1.2, 0.16) }),
     mk(lang, 'mat_ceramica_revestimento', 'Satin Ceramic Tile', 'Satin Ceramic Tile', 'Ceramics and Bricks', 'Ceramic & Brick', '#c7bfb5', 'none', { gloss: 0.62, cost: 145, aparencia: tx('basica:Tiles093', 0.9, 0.38) }),
     mk(lang, 'mat_concreto_aparente', 'Off-form Concrete', 'Architectural Concrete', 'Stones and Marbles', 'Stone & Marble', '#8d9094', 'cross', { gloss: 0.2, cost: 260, aparencia: tx('basica:Concrete034', 2.0, 0.8) }),
-    mk(lang, 'mat_tecido_linho', 'Tecido Linho', 'Linen Fabric', 'Tecidos e Estofados', 'Fabrics', '#bfb7ab', 'none', { category: 'fabric', gloss: 0.12, cost: 130, aparencia: tx('basica:Fabric030', 0.45, 0.88) }),
+    mk(lang, 'mat_tecido_linho', 'Linen fabric', 'Linen Fabric', 'Fabrics and upholstery', 'Fabrics', '#bfb7ab', 'none', { category: 'fabric', gloss: 0.12, cost: 130, aparencia: tx('basica:Fabric030', 0.45, 0.88) }),
     mk(lang, 'mat_pintura_texturizada', 'Textured Paint', 'Textured Plaster Paint', 'Paints and Colours', 'Paints & Colors', '#e4e0d8', 'none', { gloss: 0.15, cost: 65, aparencia: tx('basica:Plaster003', 1.2, 0.85) }),
     mk(lang, 'mat_metal_escovado', 'Brushed Metal', 'Brushed Metal', 'Metals', 'Metals', '#b8bdc2', 'solid', { category: 'metal', gloss: 0.7, cost: 420, aparencia: { metal: 0.95, rugosidade: 0.3, textura: { imagemId: 'basica:Metal032', escalaMetros: 0.6, rotacao: 0, deslocamento: [0, 0], repetir: true } } }),
-    mk(lang, 'mat_piso_vinilico', 'Wood-look Vinyl Flooring', 'Vinyl Wood Plank', 'Madeiras', 'Wood', '#a58464', 'diagonal', { gloss: 0.64, cost: 185, aparencia: tx('basica:WoodFloor043', 1.5, 0.36) }),
+    mk(lang, 'mat_piso_vinilico', 'Wood-look Vinyl Flooring', 'Vinyl Wood Plank', 'Woods', 'Wood', '#a58464', 'diagonal', { gloss: 0.64, cost: 185, aparencia: tx('basica:WoodFloor043', 1.5, 0.36) }),
   ];
 }

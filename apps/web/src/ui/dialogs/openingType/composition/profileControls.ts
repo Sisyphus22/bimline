@@ -44,7 +44,7 @@ export function aValidar(r: ProfileRef, perfis: Profiles, campo: ProfileField): 
 }
 
 /** Fonte curta do perfil para o painel. */
-export function fonteDaRef(r: ProfileRef, perfis: Profiles, lang: Lang = 'pt'): string {
+export function fonteDaRef(r: ProfileRef, perfis: Profiles, lang: Lang = 'en'): string {
   return presetDaRef(r, perfis)?.source ?? t(lang, 'dlo_prof_source_inline');
 }
 

@@ -11,7 +11,7 @@ export const MIN_EDIT_LENGTH = 0.01;
  * ao longo do eixo. Paredes ligadas em `b` acompanham (mesma regra da alça de extremidade).
  * Devolve erro em texto quando a operação não é possível; não altera nada.
  */
-export function resizeWallCommands(p: Project, levelId: Id, wallId: Id, length: number, lang: Lang = 'pt'): { commands: Command[] } | { error: string } {
+export function resizeWallCommands(p: Project, levelId: Id, wallId: Id, length: number, lang: Lang = 'en'): { commands: Command[] } | { error: string } {
   const w = p.elements[wallId];
   if (!isWall(w)) return { error: translate(lang, 'tl_msg_select_wall') };
   if (w.sag !== 0) return { error: 'Changing the length by dimension is not supported yet on curved walls.' };

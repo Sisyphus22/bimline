@@ -10,7 +10,7 @@ export const DXF_LAYER_TERRENO_CURVAS = 'TERRENO_CURVAS';
 export const DXF_LAYER_TERRENO_CURVAS_MESTRAS = 'TERRENO_CURVAS_MESTRAS';
 export const DXF_LAYER_TERRENO_BORDA = 'TERRENO_BORDA';
 export const DXF_LAYER_TERRENO_REGIAO = 'TERRENO_REGIAO';
-export const DXF_LAYER_LOTE = 'LOTE';
+export const DXF_LAYER_LOTE = 'LOT';
 export const DXF_LAYER_LOTE_EDIFICAVEL = 'LOTE_EDIFICAVEL';
 
 /** Camadas do terreno (categoria `site`) e do lote (categoria `lot`) na planta. */

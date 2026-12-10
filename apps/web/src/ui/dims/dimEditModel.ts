@@ -40,7 +40,7 @@ export type DimEditInput = { ok: true; commands: Command[] } | { ok: false; reas
 export const SECTION_REFUSAL = 'A section dimension is only an annotation: it does not move elements.';
 
 /** Texto digitado -> comandos da cota dirigida (ou motivo da recusa). */
-export function resolveDimEditInput(project: Project, dim: Dimension, text: string, units: ResolvedUnits, opts: { fixed?: 'a' | 'b'; inSection?: boolean } = {}, lang: Lang = 'pt'): DimEditInput {
+export function resolveDimEditInput(project: Project, dim: Dimension, text: string, units: ResolvedUnits, opts: { fixed?: 'a' | 'b'; inSection?: boolean } = {}, lang: Lang = 'en'): DimEditInput {
   if (opts.inSection) return { ok: false, reason: t(lang, 'cvv_dim_section_refusal') };
   const value = parseQuantityText(text, units, 'length');
   if (value === null) return { ok: false, reason: t(lang, 'cvv_dim_invalid_distance', { example: formatQuantity(units, 'length', 1.2, { trim: true, lang }) }) };

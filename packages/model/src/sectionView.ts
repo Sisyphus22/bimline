@@ -343,7 +343,7 @@ export function viewRemovals(p: Pick<Project, 'views'>, ids: Id[]): Array<Extrac
 }
 
 /** Nome livre para uma cópia ("Corte A cópia", "Corte A cópia 2"...). */
-export function copyViewName(views: SectionView[], base: string, lang: Lang = 'pt'): string {
+export function copyViewName(views: SectionView[], base: string, lang: Lang = 'en'): string {
   const used = new Set(views.map((v) => v.name));
   const root = base.slice(0, 70);
   const first = t(lang, 'md_doc_view_copy', { base: root });
@@ -378,7 +378,7 @@ export function viewTransformCommands(p: Pick<Project, 'views' | 'elements'>, id
 }
 
 /** Papel de cada direção de elevação, para nomes e mensagens, no idioma pedido. */
-export function sectionRoleLabels(lang: Lang = 'pt'): Record<SectionRole, string> {
+export function sectionRoleLabels(lang: Lang = 'en'): Record<SectionRole, string> {
   return {
     north: t(lang, 'md_role_north'),
     south: t(lang, 'md_role_south'),
@@ -388,4 +388,4 @@ export function sectionRoleLabels(lang: Lang = 'pt'): Record<SectionRole, string
 }
 
 /** Papel de cada direção em PT (compatibilidade). */
-export const SECTION_ROLE_LABEL: Record<SectionRole, string> = sectionRoleLabels('pt');
+export const SECTION_ROLE_LABEL: Record<SectionRole, string> = sectionRoleLabels('en');

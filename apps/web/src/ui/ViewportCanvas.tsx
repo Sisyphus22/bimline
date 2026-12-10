@@ -401,7 +401,7 @@ export function ViewportCanvas({ projetoDePrevia, paneId, onActivate, visible = 
    */
   const rascunhoDaPrevia = useCallback((levelIds: readonly Id[], link: boolean): Project | null => {
     if (projetoDePrevia) return projetoDePrevia;
-    // O controlador já calculou o rascunho antes de trocar para o 3D: usa o mesmo (e os mesmos ids do "Colar").
+    // O controlador já calculou o rascunho antes de trocar para o 3D: usa o mesmo (e os mesmos ids do "Paste").
     const pronta = previaPreparada();
     if (pronta && pronta.link === link && pronta.levelIds.length === levelIds.length && pronta.levelIds.every((id, i) => id === levelIds[i])) return pronta.draft;
     const chave = `${editor.store.version}|${levelIds.join(',')}|${link}`;

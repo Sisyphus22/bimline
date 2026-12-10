@@ -20,16 +20,16 @@ export interface DimensionFamily extends DimensionStyle {
 /** Id da família implícita: o estilo do projeto de antes das famílias (não é gravado em `dimensionFamilies`). */
 export const DIM_FAMILY_PADRAO: Id = 'fam_padrao';
 /** Nome da família implícita no idioma pedido. */
-export function dimFamilyDefaultName(lang: Lang = 'pt'): string {
+export function dimFamilyDefaultName(lang: Lang = 'en'): string {
   return t(lang, 'md_dim_family_default');
 }
 /** Nome da família implícita em PT (compatibilidade). */
-export const DIM_FAMILY_PADRAO_NAME = dimFamilyDefaultName('pt');
+export const DIM_FAMILY_PADRAO_NAME = dimFamilyDefaultName('en');
 /** Limite de tamanho do nome da família. */
 export const DIM_FAMILY_NAME_MAX = 40;
 
 /** Convenções de leitura oferecidas na interface, na ordem, no idioma pedido. */
-export function dimReadConventionOptions(lang: Lang = 'pt'): ReadonlyArray<{ value: DimReadConvention; label: string }> {
+export function dimReadConventionOptions(lang: Lang = 'en'): ReadonlyArray<{ value: DimReadConvention; label: string }> {
   return [
     { value: 'aligned', label: t(lang, 'md_dim_read_aligned') },
     { value: 'upright', label: t(lang, 'md_dim_read_upright') },
@@ -38,7 +38,7 @@ export function dimReadConventionOptions(lang: Lang = 'pt'): ReadonlyArray<{ val
 }
 
 /** Comportamento do valor quando não cabe no trecho, na ordem da interface, no idioma pedido. */
-export function dimTextFitOptions(lang: Lang = 'pt'): ReadonlyArray<{ value: DimTextFit; label: string }> {
+export function dimTextFitOptions(lang: Lang = 'en'): ReadonlyArray<{ value: DimTextFit; label: string }> {
   return [
     { value: 'leader', label: t(lang, 'md_dim_fit_leader') },
     { value: 'inside', label: t(lang, 'md_dim_fit_inside') },
@@ -47,10 +47,10 @@ export function dimTextFitOptions(lang: Lang = 'pt'): ReadonlyArray<{ value: Dim
 }
 
 /** Convenções em PT (compatibilidade); use `dimReadConventionOptions(lang)` para o idioma ativo. */
-export const DIM_READ_CONVENTION_OPTIONS: ReadonlyArray<{ value: DimReadConvention; label: string }> = dimReadConventionOptions('pt');
+export const DIM_READ_CONVENTION_OPTIONS: ReadonlyArray<{ value: DimReadConvention; label: string }> = dimReadConventionOptions('en');
 
 /** Ajuste de texto em PT (compatibilidade); use `dimTextFitOptions(lang)` para o idioma ativo. */
-export const DIM_TEXT_FIT_OPTIONS: ReadonlyArray<{ value: DimTextFit; label: string }> = dimTextFitOptions('pt');
+export const DIM_TEXT_FIT_OPTIONS: ReadonlyArray<{ value: DimTextFit; label: string }> = dimTextFitOptions('en');
 
 const isReadConvention = (v: unknown): v is DimReadConvention => DIM_READ_CONVENTION_OPTIONS.some((o) => o.value === v);
 const isTextFit = (v: unknown): v is DimTextFit => DIM_TEXT_FIT_OPTIONS.some((o) => o.value === v);
@@ -68,7 +68,7 @@ export function dimensionFamilyStyle(family: Partial<DimensionFamily>): Dimensio
  * Famílias do projeto já resolvidas. Sem nenhuma gravada, devolve a família implícita `Padrão` com o estilo global do
  * projeto — é o que o diálogo mostra e o que a criação usa por padrão.
  */
-export function dimensionFamiliesOf(settings: Partial<ProjectSettings> | undefined, lang: Lang = 'pt'): DimensionFamily[] {
+export function dimensionFamiliesOf(settings: Partial<ProjectSettings> | undefined, lang: Lang = 'en'): DimensionFamily[] {
   const saved = settings?.dimensionFamilies;
   if (Array.isArray(saved) && saved.length > 0) {
     return saved
@@ -110,7 +110,7 @@ export function dimensionStyleFor(settings: Partial<ProjectSettings> | undefined
 }
 
 /** Família nova (rascunho) a partir de outra família ou do padrão do projeto; nome único garantido pelo chamador. */
-export function dimensionFamilyDraft(settings: Partial<ProjectSettings> | undefined, base?: Partial<DimensionFamily>, lang: Lang = 'pt'): DimensionFamily {
+export function dimensionFamilyDraft(settings: Partial<ProjectSettings> | undefined, base?: Partial<DimensionFamily>, lang: Lang = 'en'): DimensionFamily {
   const style = base ? dimensionFamilyStyle(base) : dimensionStyleOf(settings);
   const list = dimensionFamiliesOf(settings, lang);
   const locale = lang === 'en' ? 'en' : 'pt-BR';
@@ -132,7 +132,7 @@ export function dimensionFamilyDraft(settings: Partial<ProjectSettings> | undefi
  * Motivo de recusa de uma família, ou null. `others` são as demais famílias do projeto (nome único, sem diferenciar
  * maiúsculas). Medidas em mm de papel com faixas plausíveis: um valor absurdo é recusado em vez de virar desenho torto.
  */
-export function dimensionFamilyIssue(family: Partial<DimensionFamily>, others: readonly DimensionFamily[] = [], lang: Lang = 'pt'): string | null {
+export function dimensionFamilyIssue(family: Partial<DimensionFamily>, others: readonly DimensionFamily[] = [], lang: Lang = 'en'): string | null {
   const name = typeof family.name === 'string' ? family.name.trim() : '';
   const locale = lang === 'en' ? 'en' : 'pt-BR';
   if (!name) return t(lang, 'md_dim_name_required');

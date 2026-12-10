@@ -71,7 +71,7 @@ function alvoUnder(p: Project, levelId: Id, info: PointerInfo, mpp: number): Alv
  * Aviso de cobertura de `w` pelo telhado `roofId` (mesma regra do C2, `roofWallIssues`), ou null quando o eixo está todo
  * sob o telhado. Parede curva não acompanha telhado (o perfil é só de parede reta).
  */
-export function roofCoverNote(p: Project, w: Wall, roofId: Id, lang: Lang = 'pt'): string | null {
+export function roofCoverNote(p: Project, w: Wall, roofId: Id, lang: Lang = 'en'): string | null {
   if (w.sag !== 0) return translate(lang, 'tl_msg_roof_curve', { id: w.id });
   const rs = resolveAllRoofs(p).filter((r) => r.roofId === roofId);
   const rep = roofAxisReport({ ...w, attachTopRoofId: roofId }, rs);

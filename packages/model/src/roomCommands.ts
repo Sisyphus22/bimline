@@ -7,7 +7,7 @@ import { t, type Lang } from './i18n.ts';
 export type RoomCommand = Extract<Command, { type: 'addRoom' | 'updateRoom' | 'removeRoom' }>;
 
 /** Aplica um comando de ambiente (decisão 0018). Devolve false quando o comando não é de ambiente. */
-export function applyRoomCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyRoomCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addRoom':
       if (!p.levels.some((l) => l.id === c.room.levelId)) throw new Error(t(lang, 'md_level_missing'));

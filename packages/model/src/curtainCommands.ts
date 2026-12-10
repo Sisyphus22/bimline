@@ -69,7 +69,7 @@ function painelEmUso(p: Project, id: Id): boolean {
  * Prepara um tipo de parede antes de gravar (decisão 0056, §4.1, §4.7): a família é fixada na criação, a camada-sombra
  * é regravada pela profundidade do sistema e o tipo é validado. Tipo básico passa sem mudança.
  */
-export function prepararTipoParede(p: Project, wt: WallType, lang: Lang = 'pt'): WallType {
+export function prepararTipoParede(p: Project, wt: WallType, lang: Lang = 'en'): WallType {
   const antes = p.wallTypes[wt.id];
   if (antes && (antes.family ?? 'basic') !== (wt.family ?? 'basic')) throw new Error(t(lang, 'md_ct_family_fixed'));
   if (wt.family !== 'curtain') return wt;
@@ -154,7 +154,7 @@ function segmentosDaLinha(res: ParedeResolvida, inst: CurtainInstance, chave: st
 
 /** Aplica um comando da parede cortina. Devolve false quando o comando não é desta família: quem chama segue o `switch`
  * de `applyCommand`. A primeira escrita de um mapa grava o conjunto completo (`mullionTypes`, `curtainPanelTypes`). */
-export function applyCurtainCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyCurtainCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'upsertMullionType': {
       const erro = montanteIssue(c.mullionType, lang);

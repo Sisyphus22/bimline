@@ -34,7 +34,7 @@ export const TAG_TEXT_MM_MAX = 6;
 export const TAG_FAMILY_PADRAO: Id = 'tagfam_padrao';
 
 /** Famílias predefinidas, na ordem da lista. */
-export function tagPresets(lang: Lang = 'pt'): TagFamily[] {
+export function tagPresets(lang: Lang = 'en'): TagFamily[] {
   return [
     { id: TAG_FAMILY_PADRAO, name: textFor(lang, 'Default', 'Default'), format: '{type}', shape: 'none', textMm: 1.6 },
     { id: 'tagfam_marca', name: textFor(lang, 'Mark in circle', 'Mark in circle'), format: '{mark}', shape: 'circle', textMm: 1.6, fill: true },
@@ -58,7 +58,7 @@ function complete(f: Partial<TagFamily> & { id: Id; name: string }): TagFamily {
 }
 
 /** Famílias do projeto já resolvidas: as gravadas ou, sem nenhuma, as predefinidas. */
-export function tagFamiliesOf(settings: Partial<ProjectSettings> | undefined, lang: Lang = 'pt'): TagFamily[] {
+export function tagFamiliesOf(settings: Partial<ProjectSettings> | undefined, lang: Lang = 'en'): TagFamily[] {
   const saved = settings?.tagFamilies;
   if (Array.isArray(saved) && saved.length > 0) {
     return saved.filter((f): f is TagFamily => !!f && typeof f.id === 'string' && f.id !== '' && typeof f.name === 'string').map(complete);
@@ -106,7 +106,7 @@ export function tagFormatUnknownTokens(format: string): string[] {
 }
 
 /** Motivo de recusa de uma família, ou null. */
-export function tagFamilyIssue(family: Partial<TagFamily>, others: readonly TagFamily[] = [], lang: Lang = 'pt'): string | null {
+export function tagFamilyIssue(family: Partial<TagFamily>, others: readonly TagFamily[] = [], lang: Lang = 'en'): string | null {
   const name = typeof family.name === 'string' ? family.name.trim() : '';
   const locale = lang === 'pt' ? 'pt-BR' : 'en';
   if (!name) return textFor(lang, 'Enter the tag family name.', 'Enter the tag family name.');
@@ -145,7 +145,7 @@ export function removeTagFamilyFrom(settings: ProjectSettings, id: Id): ProjectS
 }
 
 /** Rascunho de família nova a partir de outra, com nome único. */
-export function tagFamilyDraft(settings: Partial<ProjectSettings> | undefined, base?: Partial<TagFamily>, lang: Lang = 'pt'): TagFamily {
+export function tagFamilyDraft(settings: Partial<ProjectSettings> | undefined, base?: Partial<TagFamily>, lang: Lang = 'en'): TagFamily {
   const list = tagFamiliesOf(settings, lang);
   const root = base?.name ? textFor(lang, `${base.name} (copy)`, `${base.name} (copy)`) : textFor(lang, 'New tag', 'New tag');
   const taken = new Set(list.map((f) => f.name.toLocaleLowerCase()));

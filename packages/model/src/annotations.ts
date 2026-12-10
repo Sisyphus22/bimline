@@ -59,7 +59,7 @@ export type AnnotationCommand =
 const finite = (v: Vec2): boolean => Number.isFinite(v.x) && Number.isFinite(v.y);
 
 /** Motivo de recusa de uma cota, ou null. */
-export function dimensionIssue(d: Dimension, lang: Lang = 'pt'): string | null {
+export function dimensionIssue(d: Dimension, lang: Lang = 'en'): string | null {
   if (d.angular) {
     const a = d.angular;
     if (!a.refA || !a.refB) return translate(lang, 'md_cmd_angdim_refs');
@@ -86,7 +86,7 @@ export function dimensionIssue(d: Dimension, lang: Lang = 'pt'): string | null {
 }
 
 /** Motivo de recusa de um texto, ou null. */
-export function textIssue(note: TextNote, lang: Lang = 'pt'): string | null {
+export function textIssue(note: TextNote, lang: Lang = 'en'): string | null {
   if (!finite(note.at)) return translate(lang, 'md_cmd_text_position');
   if (note.text.trim() === '') return translate(lang, 'md_cmd_text_empty');
   if (!(Number.isFinite(note.height) && note.height > 0)) return translate(lang, 'md_cmd_text_height');
@@ -103,7 +103,7 @@ export const levelDimensions = (p: Pick<Project, 'levels'>, levelId: Id): Dimens
 export const ROOM_SEPARATOR_MIN_LENGTH = 0.05;
 
 /** Motivo de recusa de uma linha de separação, ou null. Pontos distintos e não muito próximos. */
-export function roomSeparatorIssue(r: RoomSeparator, lang: Lang = 'pt'): string | null {
+export function roomSeparatorIssue(r: RoomSeparator, lang: Lang = 'en'): string | null {
   if (!finite(r.a) || !finite(r.b)) return translate(lang, 'md_cmd_separator_coords');
   if (len(sub(r.b, r.a)) < ROOM_SEPARATOR_MIN_LENGTH) return translate(lang, 'md_cmd_separator_two_points');
   return null;
@@ -197,7 +197,7 @@ export const sectionScope = (view: SectionView): AnnotationScope => {
 };
 
 /** Aplica um comando de anotação sobre o rascunho do projeto. Lança Error em texto pt-BR se recusar. */
-export function applyAnnotationCommand(p: Project, c: AnnotationCommand, lang: Lang = 'pt'): void {
+export function applyAnnotationCommand(p: Project, c: AnnotationCommand, lang: Lang = 'en'): void {
   const level = p.levels.find((l) => l.id === c.levelId);
   if (!level) throw new Error(translate(lang, 'md_level_missing'));
   const scope = 'sectionId' in c && c.sectionId

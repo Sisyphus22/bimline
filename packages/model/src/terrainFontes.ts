@@ -12,7 +12,7 @@ function indice(i: number, n: number, op: number, lang: Lang): number {
  * Aplica a lista de operações às fontes do terreno, em sequência (A.3 item 4). Função pura: devolve o terreno novo e
  * não valida o resultado (quem chama roda `terrainIssue`). Índice fora da lista ou operação desconhecida lança.
  */
-export function aplicarOpsFontes(tn: Terrain, ops: readonly OpTerreno[], lang: Lang = 'pt'): Terrain {
+export function aplicarOpsFontes(tn: Terrain, ops: readonly OpTerreno[], lang: Lang = 'en'): Terrain {
   let pontos = tn.pontos.slice();
   let curvas = tn.curvas.map(copiaCurva);
   let quebras = tn.quebras.map((q) => ({ xyz: q.xyz.slice() }));

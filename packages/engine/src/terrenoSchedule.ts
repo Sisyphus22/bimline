@@ -122,7 +122,7 @@ const linhaDeTerreno = (t: Terrain, q: QuantidadesTerreno | undefined): TerrenoS
  * Monta a tabela. `dados` é injetável (teste); sem ele consulta `servicoTerreno()`. Projeto sem terreno: tabela vazia e pronta, sem consultar o kernel.
  * Terreno ou região que o kernel não devolveu aparece com zeros (o aviso do kernel explica, ex.: terreno sem triângulos).
  */
-export function buildTerrenoSchedule(p: Project, lang: Lang = 'pt', dados?: DadosTerrenoSchedule): TerrenoSchedule {
+export function buildTerrenoSchedule(p: Project, lang: Lang = 'en', dados?: DadosTerrenoSchedule): TerrenoSchedule {
   const terrenos = Object.values(p.elements).filter(isTerrain).sort(porOrdem);
   if (terrenos.length === 0) return { rows: [], totais: { ...ZERO }, pronto: true, mensagem: null };
   const srv = servicoTerreno();
@@ -159,7 +159,7 @@ export interface RotulosCsvTerreno {
  * CSV da tabela: separador ';', decimal do idioma (ou o do projeto), BOM UTF-8, cabeçalho com a unidade do projeto, uma linha por região e por terreno e a
  * linha final com o total do projeto. Tabela vazia gera só o cabeçalho.
  */
-export function terrenoScheduleToCsv(s: TerrenoSchedule, units: ResolvedUnits, rotulos: RotulosCsvTerreno, lang: Lang = 'pt'): string {
+export function terrenoScheduleToCsv(s: TerrenoSchedule, units: ResolvedUnits, rotulos: RotulosCsvTerreno, lang: Lang = 'en'): string {
   const a = (v: number): string => scheduleCsvCell(units, 'area', v, 2, lang);
   const vol = (v: number): string => scheduleCsvCell(units, 'volume', v, 3, lang);
   const cab = [

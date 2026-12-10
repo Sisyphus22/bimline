@@ -160,7 +160,7 @@ export function embutirNaCortina(tipo: Pick<OpeningType, 'plan'>): boolean {
  * projeto abre, a esquadria precisa de outro tipo), célula com largura livre menor que a folha mínima (aviso, não
  * bloqueia) e porta sem soleira fora do piso da cortina (aviso). `opening-host-curtain` já é da `curtainWallIssues`.
  */
-export function curtainOpeningIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function curtainOpeningIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   const u = unitsOf(p, lang);
   for (const e of Object.values(p.elements)) {

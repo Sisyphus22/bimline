@@ -92,7 +92,7 @@ function idLivre(usados: ReadonlySet<Id>): Id {
 }
 
 /** Cópia de um tipo do projeto com id novo, nome "<nome> (cópia)" e código livre. Não altera `p`. */
-export function duplicateOpeningType(p: Project, id: Id, lang: Lang = 'pt'): OpeningType {
+export function duplicateOpeningType(p: Project, id: Id, lang: Lang = 'en'): OpeningType {
   const origem = p.openingTypes[id];
   if (!origem) throw new Error(t(lang, 'md_ot_not_found'));
   const copy = copia(origem);
@@ -103,7 +103,7 @@ export function duplicateOpeningType(p: Project, id: Id, lang: Lang = 'pt'): Ope
 }
 
 /** Arquivo com os tipos escolhidos e os materiais que eles referenciam (só os que existem no projeto). */
-export function exportOpeningTypes(p: Project, ids: readonly Id[], lang: Lang = 'pt'): OpeningTypesFile {
+export function exportOpeningTypes(p: Project, ids: readonly Id[], lang: Lang = 'en'): OpeningTypesFile {
   const types = [...new Set(ids)].map((id) => {
     const tipo = p.openingTypes[id];
     if (!tipo) throw new Error(t(lang, 'md_ot_not_found_id', { id }));

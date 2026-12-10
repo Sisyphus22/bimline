@@ -71,7 +71,7 @@ export function corposDasParedes(p: Project): CorposDasParedes {
  * Avisos de invasão entre cada escada resolvida e as paredes que ela atravessa. `resolved` evita repetir `resolveStairs`
  * quando quem chama já tem a lista (é o caso de `stairIssueList`).
  */
-export function stairWallOverlapIssues(p: Project, resolved?: ResolvedStair[], lang: Lang = 'pt', corpos?: CorposDasParedes): StairIssueItem[] {
+export function stairWallOverlapIssues(p: Project, resolved?: ResolvedStair[], lang: Lang = 'en', corpos?: CorposDasParedes): StairIssueItem[] {
   const list = resolved ?? resolveStairs(p, lang);
   if (list.length === 0) return [];
   const solidsByLevel = corpos ?? corposDasParedes(p);

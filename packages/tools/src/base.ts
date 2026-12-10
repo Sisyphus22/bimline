@@ -27,9 +27,9 @@ export abstract class ToolBase implements Tool {
 
   constructor(protected env: ToolEnv) {}
 
-  /** Idioma da interface (`env.lang?.() ?? 'pt'`). */
+  /** Idioma da interface (`env.lang?.() ?? 'en'`). */
   protected uiLang(): Lang {
-    return this.env.lang?.() ?? 'pt';
+    return this.env.lang?.() ?? 'en';
   }
 
   /** Texto traduzível da chave no idioma da interface. */

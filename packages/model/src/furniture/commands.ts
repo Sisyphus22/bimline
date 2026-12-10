@@ -20,7 +20,7 @@ export function isFurnitureCommand(c: { type: string }): c is FurnitureCommand {
   return TYPES.has(c.type);
 }
 
-export function furnitureLabel(c: FurnitureCommand, lang: Lang = 'pt'): string {
+export function furnitureLabel(c: FurnitureCommand, lang: Lang = 'en'): string {
   switch (c.type) {
     case 'addFurnitureAsset':
       return textFor(lang, 'Import furniture', 'Import furniture');
@@ -50,7 +50,7 @@ function checkPose(f: Pick<Furniture, 'x' | 'y' | 'z' | 'rotation' | 'scale'>, l
   if (!(finite(f.scale) && f.scale > 0)) fail(lang, 'The scale must be greater than zero.', 'Scale must be greater than zero.');
 }
 
-export function applyFurnitureCommand(p: Project, c: { type: string }, lang: Lang = 'pt'): boolean {
+export function applyFurnitureCommand(p: Project, c: { type: string }, lang: Lang = 'en'): boolean {
   if (!isFurnitureCommand(c)) return false;
   switch (c.type) {
     case 'addFurnitureAsset': {

@@ -32,7 +32,7 @@ export function wallNominalHeight(p: Project, w: WallTiltInput): number {
  * sem coexistir com `topProfile` (até a Fase 3) e, em arco inclinado para o centro, R − H·tan|θ| > t/(2cosθ) + 0,01.
  * Sem o tipo da parede no projeto, a regra do arco não se aplica (o comando é a camada que valida).
  */
-export function wallTiltIssue(p: Project, w: WallTiltInput, tilt: number, lang: Lang = 'pt'): string | null {
+export function wallTiltIssue(p: Project, w: WallTiltInput, tilt: number, lang: Lang = 'en'): string | null {
   if (typeof tilt !== 'number' || !Number.isFinite(tilt)) return t(lang, 'md_cmd_tilt_invalid');
   if (Math.abs(tilt) > WALL_TILT_MAX) return t(lang, 'md_cmd_tilt_limit', { max: WALL_TILT_MAX });
   if (tilt === 0) return null;

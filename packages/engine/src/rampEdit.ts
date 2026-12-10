@@ -42,7 +42,7 @@ function toComponent(sketch: RampPlan['parts'][number], id: string): StairRun | 
  * Regenera os componentes de uma rampa a partir da base do 1º lance, do tipo e do desnível do projeto. Mantém forma e
  * giro. Quem grava faz `updateElements` em uma transação só.
  */
-export function regenRamp(ramp: Ramp, p: Project, patch: RampRegenPatch, lang: Lang = 'pt'): RampRegenResult | { error: string } {
+export function regenRamp(ramp: Ramp, p: Project, patch: RampRegenPatch, lang: Lang = 'en'): RampRegenResult | { error: string } {
   if (ramp.shape === 'free' && ramp.freePath) return regenFree(ramp, p, patch, lang);
   const basis = rampBasis(ramp);
   if (!basis) return { error: t(lang, 'egb_err_ramp_no_flight') };

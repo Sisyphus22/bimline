@@ -27,7 +27,7 @@ export function isSobreposicaoCommand(c: { type: string }): c is SobreposicaoCom
   return c.type === 'setSobreposicao';
 }
 
-export function sobreposicaoLabel(c: SobreposicaoCommand, lang: Lang = 'pt'): string {
+export function sobreposicaoLabel(c: SobreposicaoCommand, lang: Lang = 'en'): string {
   return c.valor === null
     ? textFor(lang, 'Remove material override', 'Remove material override')
     : textFor(lang, 'Override material', 'Override material');
@@ -94,7 +94,7 @@ function escrever(inst: Furniture | Component, slot: SlotId, valor: Sobreposicao
 }
 
 /** Aplica o comando no rascunho do histórico; devolve `true` quando reconheceu o tipo. */
-export function applySobreposicaoCommand(p: Project, c: { type: string }, lang: Lang = 'pt'): boolean {
+export function applySobreposicaoCommand(p: Project, c: { type: string }, lang: Lang = 'en'): boolean {
   if (!isSobreposicaoCommand(c)) return false;
   const alvo = p.elements[c.alvo.id];
   if (c.alvo.kind === 'furniture') {

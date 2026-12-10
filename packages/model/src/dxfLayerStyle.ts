@@ -24,7 +24,7 @@ export const DXF_LINE_WEIGHTS: readonly number[] = [0, 5, 9, 13, 15, 18, 20, 25,
 export const DXF_LINE_WEIGHT_DEFAULT = -3;
 
 /** Rótulo de uma espessura em centésimos de mm (`50` vira `0,50 mm`; `-3` vira `Padrão`). */
-export function dxfLineWeightLabel(centi: number, lang: Lang = 'pt'): string {
+export function dxfLineWeightLabel(centi: number, lang: Lang = 'en'): string {
   if (centi === DXF_LINE_WEIGHT_DEFAULT) return t(lang, 'md_fmt_default');
   const reais = Math.floor(centi / 100);
   const centavos = String(Math.abs(centi % 100)).padStart(2, '0');

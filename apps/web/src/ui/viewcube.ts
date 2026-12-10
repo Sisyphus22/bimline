@@ -95,7 +95,7 @@ function buildZones(lang: Lang): readonly CubeZone[] {
 const ZONES_BY_LANG = new Map<Lang, readonly CubeZone[]>();
 
 /** As 26 zonas clicáveis no idioma pedido (pt é o padrão e o fallback dos testes). */
-export function cubeZones(lang: Lang = 'pt'): readonly CubeZone[] {
+export function cubeZones(lang: Lang = 'en'): readonly CubeZone[] {
   let zonas = ZONES_BY_LANG.get(lang);
   if (!zonas) {
     zonas = buildZones(lang);
@@ -105,7 +105,7 @@ export function cubeZones(lang: Lang = 'pt'): readonly CubeZone[] {
 }
 
 /** Zonas em pt-BR (compatibilidade e testes). Componentes devem usar `cubeZones(lang)`. */
-export const CUBE_ZONES: readonly CubeZone[] = cubeZones('pt');
+export const CUBE_ZONES: readonly CubeZone[] = cubeZones('en');
 
 const MAPS_BY_LANG = new Map<Lang, Map<string, CubeZone>>();
 
@@ -119,7 +119,7 @@ function zoneMap(lang: Lang): Map<string, CubeZone> {
 }
 
 /** Zona de id dado no idioma pedido (lança se não existir: o id vem sempre de `zoneId`). */
-export function zoneById(id: string, lang: Lang = 'pt'): CubeZone {
+export function zoneById(id: string, lang: Lang = 'en'): CubeZone {
   const z = zoneMap(lang).get(id);
   if (!z) throw new Error(`unknown zone: ${id}`);
   return z;
@@ -211,7 +211,7 @@ export function zoneAtPoint(azimuth: number, elevation: number, x: number, y: nu
 }
 
 /** Células 3×3 de cada face, cada uma com a zona que ela representa. A mesma aresta aparece em duas faces. */
-export function faceCells(face: Face, lang: Lang = 'pt'): { row: number; col: number; zone: CubeZone }[] {
+export function faceCells(face: Face, lang: Lang = 'en'): { row: number; col: number; zone: CubeZone }[] {
   const out: { row: number; col: number; zone: CubeZone }[] = [];
   for (let row = 0; row < 3; row++)
     for (let col = 0; col < 3; col++) out.push({ row, col, zone: zoneById(zoneId(cellSign(face, row, col)), lang) });

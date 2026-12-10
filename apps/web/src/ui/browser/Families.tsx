@@ -13,7 +13,7 @@ import { Node } from './Tree.tsx';
 /** Seção "Famílias": Categoria ▸ Família ▸ Tipo, em ordem alfabética como no Revit. */
 
 /** Agrupa os tipos de abertura por família (um nó por família); dentro do grupo, ordena pelo código. */
-function openingGroups(kind: 'door' | 'window', types: OpeningType[], lang: Lang = 'pt'): Array<{ id: string; name: string; types: OpeningType[] }> {
+function openingGroups(kind: 'door' | 'window', types: OpeningType[], lang: Lang = 'en'): Array<{ id: string; name: string; types: OpeningType[] }> {
   const byCode = (tipo: OpeningType): string => tipo.code ?? tipo.name;
   const groups: Array<{ id: string; name: string; types: OpeningType[] }> = [];
   for (const f of openingFamilies(kind, lang)) {

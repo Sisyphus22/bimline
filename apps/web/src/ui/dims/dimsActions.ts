@@ -11,7 +11,7 @@ export const INVALID_FLASH_MS = 4000;
  * Resolve o texto digitado numa cota: lê na unidade do projeto e pede ao provedor os comandos. Função pura: quem chama
  * executa os comandos (um passo de desfazer) ou mostra a mensagem.
  */
-export function resolveDimEdit(dim: TempDim, text: string, units: ResolvedUnits, lang: Lang = 'pt'): DimEditOutcome {
+export function resolveDimEdit(dim: TempDim, text: string, units: ResolvedUnits, lang: Lang = 'en'): DimEditOutcome {
   if (!dim.edit) return { kind: 'error', message: t(lang, 'cvv_dim_readonly') };
   const q = dim.quantity ?? 'length';
   const si = parseQuantityText(text, units, q);

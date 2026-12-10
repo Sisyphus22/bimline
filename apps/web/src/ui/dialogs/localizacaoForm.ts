@@ -256,7 +256,7 @@ export function localizacaoDoForm(f: FormLocalizacao): Localizacao {
 }
 
 /** Problema do formulário (validação ao vivo, com a regra do modelo), ou null se estiver válido. */
-export const problemaDoForm = (f: FormLocalizacao, lang: Lang = 'pt'): string | null => localizacaoIssue(localizacaoDoForm(f), lang);
+export const problemaDoForm = (f: FormLocalizacao, lang: Lang = 'en'): string | null => localizacaoIssue(localizacaoDoForm(f), lang);
 
 /** O formulário vale o mesmo que "sem localização" (tudo zero e sem sistema)? */
 export function formEhZero(f: FormLocalizacao): boolean {
@@ -356,7 +356,7 @@ export const editarFuso = (f: FormLocalizacao, horas: number): FormLocalizacao =
 export const usarFusoAutomatico = (f: FormLocalizacao): FormLocalizacao => ({ ...f, fusoManual: false, fusoHoras: fusoAutomatico(f.longitude ?? 0) });
 
 /** Aplica o formulário como UM passo de desfazer. Devolve o problema (nada muda) ou null. */
-export function aplicarLocalizacao(store: Pick<ProjectStore, 'exec'>, f: FormLocalizacao, rotulo: string, lang: Lang = 'pt'): string | null {
+export function aplicarLocalizacao(store: Pick<ProjectStore, 'exec'>, f: FormLocalizacao, rotulo: string, lang: Lang = 'en'): string | null {
   const problema = problemaDoForm(f, lang);
   if (problema) return problema;
   try {

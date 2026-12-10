@@ -48,7 +48,7 @@ export interface IfcCtx {
 export const storeyOf = (c: IfcCtx, levelId: Id): IfcStorey | undefined => c.storeys.get(levelId);
 
 /** Idioma da exportação (contextos antigos sem `lang` continuam em PT). */
-export const langOf = (c: IfcCtx): Lang => c.lang ?? 'pt';
+export const langOf = (c: IfcCtx): Lang => c.lang ?? 'en';
 
 /** IFCMATERIAL do material do projeto, criado uma vez. Material ausente vira "Material não definido". */
 export function materialOf(c: IfcCtx, materialId: Id): number {

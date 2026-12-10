@@ -22,7 +22,7 @@ function copyProfile(tones: DisciplineProfile): DisciplineProfile {
  * Perfil de tom de uma disciplina: `null` remove a disciplina; qualquer categoria ou tom desconhecido é recusado e
  * nada é gravado. Só entram categorias de `GRAPHICS_CATEGORIES` com tom de `TONES`; perfil vazio remove a chave.
  */
-export function applySetDisciplineProfile(p: Project, discipline: Discipline, tones: DisciplineProfile | null, lang: Lang = 'pt'): void {
+export function applySetDisciplineProfile(p: Project, discipline: Discipline, tones: DisciplineProfile | null, lang: Lang = 'en'): void {
   if (!disciplinaExiste(p, discipline)) throw new Error(t(lang, 'md_cmd_disc_missing', { id: String(discipline) }));
   if (tones === null) {
     if (!p.disciplineProfiles) return;
@@ -47,7 +47,7 @@ export function applySetDisciplineProfile(p: Project, discipline: Discipline, to
 }
 
 /** Remapeia a disciplina de origem de uma categoria; `undefined` remove o remapeamento (e o mapa vazio sai do projeto). */
-export function applySetCategoryDiscipline(p: Project, category: GraphicsCategory, discipline: Discipline | undefined, lang: Lang = 'pt'): void {
+export function applySetCategoryDiscipline(p: Project, category: GraphicsCategory, discipline: Discipline | undefined, lang: Lang = 'en'): void {
   if (!(GRAPHICS_CATEGORIES as readonly string[]).includes(category)) throw new Error(t(lang, 'md_cmd_disc_category', { category: String(category) }));
   if (discipline !== undefined && !disciplinaExiste(p, discipline)) throw new Error(t(lang, 'md_cmd_disc_missing', { id: String(discipline) }));
   const next: Partial<Record<GraphicsCategory, Discipline>> = { ...(p.categoryDiscipline ?? {}) };
@@ -58,7 +58,7 @@ export function applySetCategoryDiscipline(p: Project, category: GraphicsCategor
 }
 
 /** Disciplina nova do projeto: id válido, fora das embutidas, sem repetição e com nome de até 60 caracteres. */
-export function applyAddProjectDiscipline(p: Project, discipline: ProjectDiscipline, lang: Lang = 'pt'): void {
+export function applyAddProjectDiscipline(p: Project, discipline: ProjectDiscipline, lang: Lang = 'en'): void {
   if (!isDisciplineId(discipline?.id)) throw new Error(t(lang, 'md_cmd_disc_id_invalid', { id: String(discipline?.id) }));
   const name = typeof discipline.name === 'string' ? discipline.name.trim() : '';
   if (!name || name.length > MAX_NAME) throw new Error(t(lang, 'md_cmd_disc_name'));
@@ -69,7 +69,7 @@ export function applyAddProjectDiscipline(p: Project, discipline: ProjectDiscipl
 }
 
 /** Renomeia/muda a cor de uma disciplina do projeto; embutida e nome vazio são recusados (nada é gravado). */
-export function applyUpdateProjectDiscipline(p: Project, id: Discipline, name: string | undefined, color: string | undefined, lang: Lang = 'pt'): void {
+export function applyUpdateProjectDiscipline(p: Project, id: Discipline, name: string | undefined, color: string | undefined, lang: Lang = 'en'): void {
   if (isDiscipline(id)) throw new Error(t(lang, 'md_cmd_disc_builtin', { id }));
   const list = p.disciplines ?? [];
   const index = list.findIndex((item) => item.id === id);
@@ -94,7 +94,7 @@ export function applyUpdateProjectDiscipline(p: Project, id: Discipline, name: s
  * perfil, remapeamento de categoria, plantas dessa disciplina (Arquitetura), `Level.discipline`, `view3d.discipline`
  * e famílias de componente. Embutidas e disciplinas inexistentes são recusadas.
  */
-export function applyRemoveProjectDiscipline(p: Project, id: Discipline, lang: Lang = 'pt'): void {
+export function applyRemoveProjectDiscipline(p: Project, id: Discipline, lang: Lang = 'en'): void {
   if (isDiscipline(id)) throw new Error(t(lang, 'md_cmd_disc_builtin', { id }));
   const list = p.disciplines ?? [];
   if (!list.some((item) => item.id === id)) throw new Error(t(lang, 'md_cmd_disc_missing', { id }));
@@ -134,7 +134,7 @@ export function applyRemoveProjectDiscipline(p: Project, id: Discipline, lang: L
 }
 
 /** Aplica um comando desta família. Devolve false quando o comando não é desta família. */
-export function applyDisciplineProfileCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyDisciplineProfileCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'setDisciplineProfile':
       applySetDisciplineProfile(p, c.discipline, c.tones, lang);

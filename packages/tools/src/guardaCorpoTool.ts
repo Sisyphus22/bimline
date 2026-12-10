@@ -179,7 +179,7 @@ export class GuardaCorpoTool extends ToolBase {
 }
 
 /** Mensagens de criação a partir de escada ou rampa, no idioma pedido (usadas pela faixa de ações). */
-export function mensagensDeGuardaCorpo(lang: Lang = 'pt'): { noHost: string; exists: string; noType: string } {
+export function mensagensDeGuardaCorpo(lang: Lang = 'en'): { noHost: string; exists: string; noType: string } {
   return {
     noHost: translate(lang, 'tl_msg_railing_no_host'),
     exists: translate(lang, 'tl_msg_railing_host_exists'),

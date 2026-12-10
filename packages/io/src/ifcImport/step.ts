@@ -269,7 +269,7 @@ export class StepTypes {
  * tipo e posição; os parâmetros são interpretados quando `args` é lido. Erro em uma entidade não derruba as outras:
  * ela é contada em `broken`. O texto precisa continuar vivo enquanto o `StepFile` for usado.
  */
-export function parseStep(text: string, onProgress?: (done: number, total: number) => void, lang: Lang = 'pt'): StepFile {
+export function parseStep(text: string, onProgress?: (done: number, total: number) => void, lang: Lang = 'en'): StepFile {
   const schema = schemaOf(text);
   const ix = new StepIndex(text, lang);
   const result = (broken: number): StepFile => {

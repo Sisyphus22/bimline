@@ -20,7 +20,7 @@ const ROOM_PROBLEM_TEXT: Record<CeilingRoomProblem, DictKey> = {
  * `forro-ambiente-aberto` (decisão 0023 §13, P-5): forro que acompanha o ambiente e não o segue (vão, ponto fora ou
  * ambiente apagado); o forro mantém o último contorno gravado.
  */
-export function ceilingIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function ceilingIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const units = unitsOf(p);
   const out: ValidationIssue[] = [];
   const roomsCache = new Map<Id, RoomsById>();

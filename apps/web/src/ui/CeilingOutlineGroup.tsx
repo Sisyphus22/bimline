@@ -24,7 +24,7 @@ const roomName = (p: Project, roomId: Id): string => {
  * ambiente não fecha ou foi apagado). Solto (editado à mão): "Estático (editado à mão)", com "Revincular ao ambiente".
  * Desenhado à mão, sem ambiente: "Sem ambiente (desenhado à mão)", sem ações.
  */
-export function ceilingOutlineView(p: Project, ceilings: readonly Ceiling[], lang: Lang = 'pt'): CeilingOutlineView {
+export function ceilingOutlineView(p: Project, ceilings: readonly Ceiling[], lang: Lang = 'en'): CeilingOutlineView {
   const parts = new Set<string>();
   const detachIds: Id[] = [];
   const relinkIds: Id[] = [];

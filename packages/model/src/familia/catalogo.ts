@@ -101,7 +101,7 @@ export const CATALOGO_PADRAO: Catalogo = {
   ferragens: [
     { id: 'dobradica', nome: '35 mm hinge', unidade: 'un', custo: 6 },
     { id: 'corredica', nome: 'Telescopic runner 450', unidade: 'par', custo: 28 },
-    { id: 'puxador', nome: 'Puxador 128 mm', unidade: 'un', custo: 12 },
+    { id: 'puxador', nome: 'Handle 128 mm', unidade: 'un', custo: 12 },
     { id: 'pino', nome: 'Shelf pin', unidade: 'un', custo: 0.3 },
     { id: 'cavilha', nome: 'Cavilha 8 × 30', unidade: 'un', custo: 0.1 },
     { id: 'pe', nome: 'Adjustable foot', unidade: 'un', custo: 4 },

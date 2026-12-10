@@ -34,7 +34,7 @@ export function riserModeOptions(lang: Lang): ReadonlyArray<{ value: RiserMode; 
 }
 
 /** Lista PT histórica (compatibilidade); a UI usa `riserModeOptions(lang)` para acompanhar o idioma. */
-export const RISER_MODE_OPTIONS: ReadonlyArray<{ value: RiserMode; label: string }> = riserModeOptions('pt');
+export const RISER_MODE_OPTIONS: ReadonlyArray<{ value: RiserMode; label: string }> = riserModeOptions('en');
 
 /** Modo dos espelhos de uma escada; ausente no projeto antigo = automático. */
 export function riserModeOf(stair: Stair): RiserMode {

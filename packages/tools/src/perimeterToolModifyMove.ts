@@ -16,7 +16,7 @@ const refuse = (h: ModHost, msg: string): false => {
   return false;
 };
 
-const lg = (h: ModHost): Lang => h.lang?.() ?? 'pt';
+const lg = (h: ModHost): Lang => h.lang?.() ?? 'en';
 
 /** Tipo de entrada numérica do estágio, ou null se o estágio não pede número. */
 export function transformPromptKind(kind: PerimeterModifyKind, st: Step): 'offset' | 'angle' | 'length' | 'count' | null {
@@ -28,7 +28,7 @@ export function transformPromptKind(kind: PerimeterModifyKind, st: Step): 'offse
 }
 
 /** Rótulo da entrada numérica do estágio, ou null se o estágio não pede número. */
-export function transformPrompt(kind: PerimeterModifyKind, st: Step, lang: Lang = 'pt'): string | null {
+export function transformPrompt(kind: PerimeterModifyKind, st: Step, lang: Lang = 'en'): string | null {
   switch (transformPromptKind(kind, st)) {
     case 'offset': return translate(lang, 'tl_inp_offset_click');
     case 'angle': return translate(lang, 'tl_inp_angle_deg');
@@ -39,7 +39,7 @@ export function transformPrompt(kind: PerimeterModifyKind, st: Step, lang: Lang 
 }
 
 /** Dica do estágio atual, com o modo de Tab (copiar ou mover) quando o comando tem a opção. */
-export function transformHint(kind: PerimeterModifyKind, st: Step, u: ResolvedUnits, lang: Lang = 'pt'): string {
+export function transformHint(kind: PerimeterModifyKind, st: Step, u: ResolvedUnits, lang: Lang = 'en'): string {
   const mode = translate(lang, st.copy ? 'tl_mode_copy' : 'tl_mode_move');
   switch (kind) {
     case 'offset':

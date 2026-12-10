@@ -67,7 +67,7 @@ function concat(parts: readonly Uint8Array[]): Uint8Array {
  * Monta um ZIP com os arquivos dados, na ordem recebida. `date` (opcional) fixa a data DOS para testes e para o pacote
  * sair determinístico. Nomes em UTF-8 (flag 11 do cabeçalho) e CRC-32 por arquivo.
  */
-export function createZip(files: readonly ZipFile[], date = new Date(), lang: Lang = 'pt'): Uint8Array {
+export function createZip(files: readonly ZipFile[], date = new Date(), lang: Lang = 'en'): Uint8Array {
   if (files.length > 0xffff) throw new Error(t(lang, 'io_err_zip_too_many'));
   const time = dosTime(date);
   const day = dosDate(date);

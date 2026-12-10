@@ -45,7 +45,7 @@ export interface AreaLegendRow {
 }
 
 /** Linhas da legenda: agrupadas por categoria ou por nível, com quantidade, área e percentual. */
-export function areaLegendRows(p: Project, plan: AreaPlan, lang: Lang = 'pt'): AreaLegendRow[] {
+export function areaLegendRows(p: Project, plan: AreaPlan, lang: Lang = 'en'): AreaLegendRow[] {
   const scheme = schemeOf(p, plan);
   if (!scheme) return [];
   const rooms = Object.values(p.elements).filter((e): e is Room => e.kind === 'room' && e.levelId === plan.levelId);
@@ -85,7 +85,7 @@ export interface AreaTableRow {
 }
 
 /** Linhas do quadro de áreas da planta: ambientes, subtotal do nível e total. */
-export function areaTableRows(p: Project, plan: AreaPlan, lang: Lang = 'pt'): AreaTableRow[] {
+export function areaTableRows(p: Project, plan: AreaPlan, lang: Lang = 'en'): AreaTableRow[] {
   const rooms = Object.values(p.elements).filter((e): e is Room => e.kind === 'room' && e.levelId === plan.levelId);
   const resolved = new Map(resolveRooms(p, plan.levelId).map((r) => [r.roomId, r] as const));
   const rows: AreaTableRow[] = [];
@@ -119,7 +119,7 @@ export function areaTableRows(p: Project, plan: AreaPlan, lang: Lang = 'pt'): Ar
 export const planById = (p: Pick<Project, 'areaPlans'>, id: Id): AreaPlan | undefined => areaPlanOf(p, id);
 
 /** Quadro geral de áreas de TODAS as plantas do projeto (usado na prancha geral). */
-export function areaTableAllRows(p: Project, lang: Lang = 'pt'): AreaTableRow[] {
+export function areaTableAllRows(p: Project, lang: Lang = 'en'): AreaTableRow[] {
   const out: AreaTableRow[] = [];
   let total = 0;
   for (const plan of p.areaPlans ?? []) {

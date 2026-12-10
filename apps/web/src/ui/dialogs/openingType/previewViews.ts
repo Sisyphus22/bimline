@@ -93,7 +93,7 @@ function planType(type: OpeningType, angle: number | undefined): OpeningType {
  * vista. O enquadramento é o vão com 0,5 m de margem.
  */
 export function previewPlanDrawList(type: OpeningType, options: PreviewViewOptions = {}): { drawList: PlanDrawList; box: DrawBox } {
-  const base = previewProject(type, options.flipHand ?? false, options.flipFacing ?? false, options.lang ?? 'pt');
+  const base = previewProject(type, options.flipHand ?? false, options.flipFacing ?? false, options.lang ?? 'en');
   const p = withType(withSettings(base, options), planType(type, options.angle));
   const levelId = p.levels[0]!.id;
   const wall = previewWall(p);
@@ -154,7 +154,7 @@ interface SectionPreviewScene {
 
 /** Cena da seção da prévia: o projeto mínimo, o resultado do motor e a lista de desenho do render. */
 function sectionScene(type: OpeningType, cut: boolean, options: PreviewViewOptions): SectionPreviewScene {
-  const project = withSettings(previewProject(type, options.flipHand ?? false, options.flipFacing ?? false, options.lang ?? 'pt'), options);
+  const project = withSettings(previewProject(type, options.flipHand ?? false, options.flipFacing ?? false, options.lang ?? 'en'), options);
   const section = computeSection(project, cut ? crossLine(project) : elevationLine(project));
   const dark = options.dark ?? false;
   const drawList = buildSectionDrawList({
@@ -226,7 +226,7 @@ function sillBox(section: SectionResult, kind: OpeningType['kind']): DrawBox | n
  * e dois detalhes ampliados, "Cabeça" e "Soleira". Cada quadro tem o seu enquadramento e o seu SVG.
  */
 export function previewSectionFrames(type: OpeningType, options: PreviewViewOptions = {}): PreviewSectionFrame[] {
-  const lang = options.lang ?? 'pt';
+  const lang = options.lang ?? 'en';
   const scene = sectionScene(type, true, options);
   const full = sectionViewBox(scene.section, true, MARGIN_SECTION);
   const head = headBox(scene.section) ?? full;
@@ -247,17 +247,17 @@ function svgOf(drawList: PlanDrawList, box: DrawBox, options: PreviewViewOptions
 
 export function previewPlanSvg(type: OpeningType, options: PreviewViewOptions = {}): string {
   const { drawList, box } = previewPlanDrawList(type, options);
-  return svgOf(drawList, box, options, t(options.lang ?? 'pt', 'dlo_prev_title_plan'));
+  return svgOf(drawList, box, options, t(options.lang ?? 'en', 'dlo_prev_title_plan'));
 }
 
 export function previewElevationSvg(type: OpeningType, options: PreviewViewOptions = {}): string {
   const { drawList, box } = previewElevationDrawList(type, options);
-  return svgOf(drawList, box, options, t(options.lang ?? 'pt', 'dlo_prev_title_elevation'));
+  return svgOf(drawList, box, options, t(options.lang ?? 'en', 'dlo_prev_title_elevation'));
 }
 
 export function previewSectionSvg(type: OpeningType, options: PreviewViewOptions = {}): string {
   const { drawList, box } = previewSectionDrawList(type, options);
-  return svgOf(drawList, box, options, t(options.lang ?? 'pt', 'dlo_prev_title_section'));
+  return svgOf(drawList, box, options, t(options.lang ?? 'en', 'dlo_prev_title_section'));
 }
 
 /**
@@ -279,7 +279,7 @@ const miniCache = new Map<string, string>();
 const MINI_CACHE_MAX = 96;
 
 /** Miniatura (elevação) gerada pelo mesmo caminho da prévia grande, com cache por assinatura visual do tipo. */
-export function previewMiniatureSvg(type: OpeningType, width = 96, height = 64, lang: Lang = 'pt'): string {
+export function previewMiniatureSvg(type: OpeningType, width = 96, height = 64, lang: Lang = 'en'): string {
   const key = `${previewTypeSignature(type)}|${width}x${height}|${lang}`;
   const hit = miniCache.get(key);
   if (hit !== undefined) return hit;

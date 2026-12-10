@@ -29,7 +29,7 @@ const rectPts = (x0: number, y0: number, x1: number, y1: number) => [
 ];
 
 /** Nome da vista na legenda: nível, corte ou o ponto de vista 3D. Vista sem origem válida fica "Vista inexistente". */
-export function captionOf(p: Project, view: SheetViewSource, vp: SheetViewport, lang: Lang = 'pt'): string {
+export function captionOf(p: Project, view: SheetViewSource, vp: SheetViewport, lang: Lang = 'en'): string {
   const base = vp.title?.trim() ? vp.title.trim() : sourceName(p, view, lang);
   // Vista 3D não tem escala de desenho (a câmera define o enquadramento): o Revit imprime "NTS".
   return view.kind === '3d' ? `${base} · ${translate(lang, 'rn_sheet_no_scale')}` : `${base} · 1:${vp.scale}`;
@@ -75,7 +75,7 @@ function scaleBarParts(out: ViewportParts, x0: number, yBase: number): void {
  * Moldura, legenda de cada vista e carimbo, em mm de papel. Fica por cima das vistas (o carimbo tem fundo branco e
  * cobre o que estiver sob ele).
  */
-export function furnitureParts(p: Project, s: Sheet, lang: Lang = 'pt'): ViewportParts {
+export function furnitureParts(p: Project, s: Sheet, lang: Lang = 'en'): ViewportParts {
   const out = emptyParts();
   const box = sheetInnerBox(s);
   out.paths.push({ pts: rectPts(box.x0, box.y0, box.x1, box.y1), closed: true, widthMm: FRAME_MM, color: paperInk });

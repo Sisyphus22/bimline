@@ -9,11 +9,11 @@ import { t as translate, type Lang } from './i18n.ts';
 export type ComponentHit = { id: Id; kind: 'stair' | 'ramp' };
 
 /** Aviso das ferramentas de aresta ao clicar numa linha de escada/rampa. */
-export const componentEdgeMsg = (lang: Lang = 'pt'): string => translate(lang, 'tl_msg_component_edge');
+export const componentEdgeMsg = (lang: Lang = 'en'): string => translate(lang, 'tl_msg_component_edge');
 export const COMPONENT_EDGE_MSG = componentEdgeMsg();
 
 /** Aviso do Mover sem seleção: a aresta do croqui não se move sozinha; a escada/rampa inteira se move. */
-export const componentMoveMsg = (lang: Lang = 'pt'): string => translate(lang, 'tl_msg_component_move');
+export const componentMoveMsg = (lang: Lang = 'en'): string => translate(lang, 'tl_msg_component_move');
 export const COMPONENT_MOVE_MSG = componentMoveMsg();
 
 /** Distância de `at` à polilinha `pl` (menor entre os segmentos). */

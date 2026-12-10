@@ -25,7 +25,7 @@ export type StructuralCommand =
   | { type: 'upsertFootingType'; footingType: FootingType }
   | { type: 'deleteFootingType'; id: Id };
 
-export function applyStructuralCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyStructuralCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addColumn': {
       if (!p.columnTypes) p.columnTypes = { ...columnTypeMap(p) };

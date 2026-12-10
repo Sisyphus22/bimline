@@ -49,7 +49,7 @@ export function insertPoint(pts: ProfilePoint[], length: number): ProfilePoint[]
 }
 
 /** Posições fora de [0, L] (o erro de ordem e de altura fica em `profileError`). */
-export function profileRangeError(pts: ProfilePoint[], length: number, lang: Lang = 'pt'): string | null {
+export function profileRangeError(pts: ProfilePoint[], length: number, lang: Lang = 'en'): string | null {
   const EPS = 1e-9;
   return pts.some((q) => q.t < -EPS || q.t > length + EPS) ? translate(lang, 'dlt_profile_range_error') : null;
 }

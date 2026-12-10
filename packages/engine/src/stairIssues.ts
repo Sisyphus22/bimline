@@ -342,7 +342,7 @@ function finishChecks(rs: ResolvedStair, norms: StairNorms, out: StairIssueItem[
 }
 
 /** Avisos de norma (decisão 0011 §3 e §1 item 10) de uma escada resolvida. Nunca bloqueiam. */
-export function stairNormIssues(rs: ResolvedStair, norms: StairNorms = DEFAULT_STAIR_NORMS, lang: Lang = 'pt'): StairIssueItem[] {
+export function stairNormIssues(rs: ResolvedStair, norms: StairNorms = DEFAULT_STAIR_NORMS, lang: Lang = 'en'): StairIssueItem[] {
   const out: StairIssueItem[] = [];
   riserChecks(rs, norms, out, lang);
   runChecks(rs, norms, out, lang);
@@ -352,7 +352,7 @@ export function stairNormIssues(rs: ResolvedStair, norms: StairNorms = DEFAULT_S
 }
 
 /** Aviso fixo de todo lance de caracol (decisão 0014 §1 item 6, e): não é saída de emergência (RT 11 e IT 11 SP). */
-export const SPIRAL_EXIT_MESSAGE = t('pt', 'egb_issue_stair_spiral_egress');
+export const SPIRAL_EXIT_MESSAGE = t('en', 'egb_issue_stair_spiral_egress');
 
 /** Parâmetros do caracol para os avisos: varredura (rad), raios e nº de espelhos (N) do lance. */
 export interface SpiralNormInput {
@@ -378,7 +378,7 @@ export function spiralNormIssues(
   componentIndex: number,
   sp: SpiralNormInput | undefined,
   norms: StairNorms = DEFAULT_STAIR_NORMS,
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): StairIssueItem[] {
   const num = numIn(lang);
   const out: StairIssueItem[] = [makeStairIssue(rs.id, 'stair-spiral-exit', 'warning', t(lang, 'egb_issue_stair_spiral_egress'), componentIndex)];

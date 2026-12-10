@@ -44,7 +44,7 @@ const SHAPE_LABEL_KEYS: Record<StairRunShape, DictKey> = {
 };
 
 /** Rótulo da forma no idioma pedido. */
-export function stairRunShapeLabel(shape: StairRunShape, lang: Lang = 'pt'): string {
+export function stairRunShapeLabel(shape: StairRunShape, lang: Lang = 'en'): string {
   return translate(lang, SHAPE_LABEL_KEYS[shape]);
 }
 /** Rótulo da escada livre (mantido para quem importava a constante antiga). */
@@ -108,7 +108,7 @@ export function fitRunToLength(
   minTread: number,
   length: number,
   rule: TreadRule = defaultTreadRule(minTread),
-  lang: Lang = 'pt',
+  lang: Lang = 'en',
 ): { risers: number; tread: number } | { error: string } {
   const N = Math.max(2, riserCountFor(H, maxRiser));
   const tread = Math.min(treadFor(H / N, rule), length / (N - 1));
@@ -163,7 +163,7 @@ export interface StairRunPlan {
 }
 
 /** Aviso de uma reta cujo comprimento clicado passa do que a altura pede: a escada termina antes do clique. */
-function lengthNote(length: number, N: number, tread: number, lang: Lang = 'pt'): string {
+function lengthNote(length: number, N: number, tread: number, lang: Lang = 'en'): string {
   const m = (v: number): string => fmtNumLang(v, 2, lang);
   if (lang === 'en') {
     return `(the height asks for ${N} risers: the stair ends at ${m((N - 1) * tread)} m, before the ${m(length)} m click).`;
@@ -180,7 +180,7 @@ export type StairRunPlanResult = StairRunPlan | { error: string };
  */
 export function planStairRun(i: StairRunPlanInput): StairRunPlanResult {
   const { shape, width, turn } = i.options;
-  const lang = i.lang ?? 'pt';
+  const lang = i.lang ?? 'en';
   if (shape === 'spiral') return { error: translate(lang, 'tl_msg_plan_spiral_only') };
   if (shape === 'free') return { error: translate(lang, 'tl_msg_plan_free_only') };
   const landingDepth = i.options.landingDepth ?? width;
@@ -275,7 +275,7 @@ function fromSketches(cs: StairComponentSketch[], generatedBy: StairGenerator): 
 function mergeWinder(cs: StairComponentSketch[], generatedBy: StairGenerator): StairPart[] {
   const runs = cs.flatMap((c): StairRunSketch[] => (c.kind === 'run' ? [c.run] : []));
   const [first, fan, last] = runs;
-  if (runs.length !== 3 || !first || !fan || !last) throw new RangeError(translate('pt', 'tl_msg_winder_three'));
+  if (runs.length !== 3 || !first || !fan || !last) throw new RangeError(translate('en', 'tl_msg_winder_three'));
   const run: StairRunSketch & { generatedBy: StairGenerator } = {
     boundaryLeft: [...first.boundaryLeft, ...fan.boundaryLeft, ...last.boundaryLeft],
     boundaryRight: [...first.boundaryRight, ...fan.boundaryRight, ...last.boundaryRight],

@@ -27,7 +27,7 @@ import { t as tr, useI18n, type Lang } from './i18n.ts';
  */
 
 /** Camada das linhas da prancha. */
-const LAYER = 'PRANCHA';
+const LAYER = 'SHEET';
 /** Camada dos textos da prancha (espessura 0, como anotação). */
 const LAYER_TEXTO = 'PRANCHA_TEXTO';
 

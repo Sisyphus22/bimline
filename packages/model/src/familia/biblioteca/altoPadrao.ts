@@ -180,11 +180,11 @@ export const FAMILIA_BANCADA_CUBA: Familia = criarAltoPadrao({
     { id: 'latD', nome: 'Right side', papel: 'lateral', eixo: 'x', origem: ['L - esp', '0', 'zFixacao + esp'], tamanho: ['P', 'hGab - esp'], espessura: 'esp', material: 'corpo', fita: { n: FITA } },
     { id: 'fundo', nome: 'Cabinet back', papel: 'fundo', eixo: 'y', origem: ['esp', 'P - 6', 'zFixacao + esp'], tamanho: ['L - 2 * esp', 'hGab - esp'], espessura: '6', material: 'mat_fundo' },
     { id: 'frenteGav', nome: 'Large drawer front', papel: 'frente_gaveta', eixo: 'y', origem: ['2', '-18', 'zFixacao + esp + 2 + (i - 1) * (hFrente + 2)'], tamanho: ['L - 4', 'hFrente'], espessura: '18', material: 'mat_porta', fita: { n: FITA, s: FITA, l: FITA, o: FITA }, repetir: '2' },
-    { id: 'puxadorGav', nome: 'Puxador bronze', papel: 'generica', eixo: 'y', origem: ['(L - min(L - 80, 280)) / 2', '-28', 'zFixacao + esp + 2 + (i - 1) * (hFrente + 2) + hFrente - 24'], tamanho: ['min(L - 80, 280)', '12'], espessura: '10', material: 'mat_cobre', repetir: '2' },
+    { id: 'puxadorGav', nome: 'Bronze handle', papel: 'generica', eixo: 'y', origem: ['(L - min(L - 80, 280)) / 2', '-28', 'zFixacao + esp + 2 + (i - 1) * (hFrente + 2) + hFrente - 24'], tamanho: ['min(L - 80, 280)', '12'], espessura: '10', material: 'mat_cobre', repetir: '2' },
   ],
   ferragens: [
     { id: 'corredica', nome: 'Telescopic runner', quantidade: '2' },
-    { id: 'puxador', nome: 'Puxador bronze', quantidade: '2' },
+    { id: 'puxador', nome: 'Bronze handle', quantidade: '2' },
     { id: 'minifix', nome: 'Parafuso minifix', quantidade: '8' },
   ],
   conectores: conectoresDe('base'),

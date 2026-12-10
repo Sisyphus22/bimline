@@ -85,7 +85,7 @@ export class IfcFile {
   constructor(
     readonly source: string,
     onParseProgress?: (done: number, total: number) => void,
-    lang: Lang = 'pt',
+    lang: Lang = 'en',
   ) {
     this.step = parseStep(source, onParseProgress, lang);
     this.units = readUnits(this);

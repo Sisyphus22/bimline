@@ -15,7 +15,7 @@ export const FACES: readonly FaceUsinagem[] = ['a', 'b', 'n', 's', 'l', 'o'];
 export const FACES_DE_BORDA: readonly FaceUsinagem[] = ['n', 's', 'l', 'o'];
 
 export const ROTULO_TIPO_USINAGEM: Readonly<Record<TipoUsinagem, string>> = {
-  furo: 'Furo',
+  furo: 'Hole',
   rasgo: 'Slot',
   recorte: 'Cut-out',
 };

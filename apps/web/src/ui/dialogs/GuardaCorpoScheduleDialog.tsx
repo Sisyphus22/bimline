@@ -9,7 +9,7 @@ import { Dialog } from './Dialog.tsx';
 import { Dica, Rodape, Vazio } from '../kit/index.ts';
 
 const TXT = {
-  pt: { title: 'Tabela de guarda-corpos', cols: ['Tipo', 'Nível', 'Hospedeiro', 'Eixo', 'Desenvolvido', 'Corrimão', 'Trilhos', 'Balaústres', 'Postes', 'Painéis', 'Volume'], total: 'Total', empty: 'Nenhum guarda-corpo no projeto.', wait: 'Calculando no kernel Rust…', close: 'Fechar', host: { escada: 'Escada', rampa: 'Rampa', manual: 'Manual' } },
+  pt: { title: 'Tabela de guarda-corpos', cols: ['Tipo', 'Nível', 'Host', 'Eixo', 'Desenvolvido', 'Corrimão', 'Trilhos', 'Balaústres', 'Postes', 'Painéis', 'Volume'], total: 'Total', empty: 'Nenhum guarda-corpo no projeto.', wait: 'Calculando no kernel Rust…', close: 'Fechar', host: { escada: 'Escada', rampa: 'Rampa', manual: 'Manual' } },
   en: { title: 'Railing schedule', cols: ['Type', 'Level', 'Host', 'Axis', 'Developed', 'Handrail', 'Rails', 'Balusters', 'Posts', 'Panels', 'Volume'], total: 'Total', empty: 'No railings in the project.', wait: 'Calculating in the Rust kernel…', close: 'Close', host: { escada: 'Stair', rampa: 'Ramp', manual: 'Manual' } },
 } as const;
 

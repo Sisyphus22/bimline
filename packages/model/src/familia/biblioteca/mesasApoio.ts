@@ -17,7 +17,7 @@ export const FAMILIA_MESA_CENTRO: Familia = gerarMesa({
   tipos: [
     { id: 'centro100', nome: 'Rectangular coffee table (1000 × 600)', valores: { L: 1000, P: 600, A: 400, formato: 'ret' } },
     { id: 'centro_redonda', nome: 'Round coffee table (800 × 800)', valores: { L: 800, P: 800, A: 380, formato: 'redonda' } },
-    { id: 'cubo', nome: 'Cubo (600 × 600)', valores: { L: 600, P: 600, A: 350, formato: 'ret' } },
+    { id: 'cubo', nome: 'Cube (600 × 600)', valores: { L: 600, P: 600, A: 350, formato: 'ret' } },
   ],
   tipoPadrao: 'centro100',
 });

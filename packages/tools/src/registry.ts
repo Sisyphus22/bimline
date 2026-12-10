@@ -59,7 +59,7 @@ import { FurnitureTool } from './furnitureTool.ts';
 export type ToolId = 'select' | 'wall' | 'component' | 'furniture' | 'floor' | 'slab' | 'ceiling' | 'slope' | 'door' | 'window' | 'curtainDoor' | 'curtainWindow' | 'curtainGridLine' | 'move' | 'copy' | 'rotate' | 'mirror' | 'array' | 'offset' | 'parallel' | 'trim' | 'align' | 'joins' | 'split' | 'measure' | 'level' | 'section' | 'rehost' | 'roof' | 'roofarrow' | 'roofextrusion' | 'attachroof' | 'detachroof' | 'stair' | 'stairrun' | 'ramp' | 'railing' | 'dimension' | 'angularDimension' | 'spotElevation' | 'spotCoordinate' | 'northArrow' | 'defineNorth' | 'revisionCloud' | 'grid' | 'text' | 'room' | 'roomsep' | 'detailLine' | 'filledRegion' | 'tag' | 'perimeter' | 'paste' | 'column' | 'beam' | 'footing' | 'mass' | 'plugin' | 'terrain' | 'terrainEdit' | 'terrainLabel' | 'terrainSpot' | 'terrainRegion' | 'lot';
 
 export const TOOL_GROUPS: Array<{ title: string; tools: ToolId[] }> = [
-  { title: 'Construir', tools: ['wall', 'component', 'column', 'beam', 'footing', 'door', 'window', 'curtainDoor', 'curtainWindow', 'curtainGridLine', 'floor', 'slab', 'ceiling', 'roof', 'stair', 'stairrun', 'ramp', 'railing', 'room'] },
+  { title: 'Build', tools: ['wall', 'component', 'column', 'beam', 'footing', 'door', 'window', 'curtainDoor', 'curtainWindow', 'curtainGridLine', 'floor', 'slab', 'ceiling', 'roof', 'stair', 'stairrun', 'ramp', 'railing', 'room'] },
   { title: 'Modify', tools: ['move', 'copy', 'rotate', 'mirror', 'array', 'offset', 'parallel', 'trim', 'align', 'joins', 'split', 'rehost', 'slope', 'attachroof', 'detachroof'] },
   { title: 'Annotate', tools: ['level', 'dimension', 'angularDimension', 'spotElevation', 'spotCoordinate', 'text', 'detailLine', 'filledRegion', 'revisionCloud', 'tag', 'northArrow'] },
   { title: 'Measure', tools: ['measure'] },
@@ -68,13 +68,17 @@ export const TOOL_GROUPS: Array<{ title: string; tools: ToolId[] }> = [
 /** Chave do título de cada grupo da faixa (PT é o fallback de `TOOL_GROUPS`). */
 const GROUP_KEYS: Record<string, DictKey> = {
   Construir: 'tl_grp_build',
+  Build: 'tl_grp_build',
+  Modify: 'tl_grp_modify',
+  Annotate: 'tl_grp_annotate',
+  Measure: 'tl_grp_measure',
   Modificar: 'tl_grp_modify',
   Anotar: 'tl_grp_annotate',
   Medir: 'tl_grp_measure',
 };
 
 /** Título do grupo no idioma pedido (o título PT desconhecido volta como veio). */
-export function toolGroupTitle(title: string, lang: Lang = 'pt'): string {
+export function toolGroupTitle(title: string, lang: Lang = 'en'): string {
   const key = GROUP_KEYS[title];
   return key ? translate(lang, key) : title;
 }
@@ -215,7 +219,7 @@ export function createTool(id: ToolId, env: ToolEnv, perimeterTarget: SketchTarg
 
 export const TOOL_LABEL: Record<ToolId, string> = {
   select: 'Select',
-  paste: 'Colar',
+  paste: 'Paste',
   plugin: 'Add-in',
   furniture: 'Furniture',
   wall: 'Wall',
@@ -268,7 +272,7 @@ export const TOOL_LABEL: Record<ToolId, string> = {
   filledRegion: 'Filled Region',
   tag: 'Tag',
   perimeter: 'Perimeter',
-  terrain: 'Topografia',
+  terrain: 'Topography',
   terrainEdit: 'Edit terrain',
   terrainLabel: 'Contour label',
   terrainSpot: 'Spot elevation',
@@ -281,7 +285,7 @@ export const TOOL_LABEL: Record<ToolId, string> = {
 };
 
 /** Rótulo da ferramenta no idioma pedido (PT de `TOOL_LABEL` é o fallback). */
-export function toolLabelLang(id: ToolId, lang: Lang = 'pt'): string {
+export function toolLabelLang(id: ToolId, lang: Lang = 'en'): string {
   return lang === 'en' ? (TOOL_LABEL_EN[id] ?? TOOL_LABEL[id]) : TOOL_LABEL[id];
 }
 

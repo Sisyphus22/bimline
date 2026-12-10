@@ -57,18 +57,18 @@ export function defaultAngle3dFor(family: OpeningFamily): number {
 }
 
 /** Famílias oferecidas ao tipo (portas ou janelas), na ordem da interface. */
-export function familyOptionsFor(kind: OpeningType['kind'], lang: Lang = 'pt'): OpeningFamily[] {
+export function familyOptionsFor(kind: OpeningType['kind'], lang: Lang = 'en'): OpeningFamily[] {
   return openingFamilies(kind, lang);
 }
 
 /** Rótulo da contagem de folhas ("Vão livre (sem folha)", "1 folha", "2 folhas", "3 folhas"). */
-export function leavesLabel(leaves: OpeningLeaves, lang: Lang = 'pt'): string {
+export function leavesLabel(leaves: OpeningLeaves, lang: Lang = 'en'): string {
   if (leaves === 0) return translate(lang, 'dlo_leaves_void');
   return translate(lang, leaves > 1 ? 'dlo_leaves_many' : 'dlo_leaves_one', { n: leaves });
 }
 
 /** Opções de contagem de folhas aceitas pela família, com o rótulo da interface. */
-export function leavesChoicesFor(family: OpeningFamily, lang: Lang = 'pt'): Array<{ value: OpeningLeaves; label: string }> {
+export function leavesChoicesFor(family: OpeningFamily, lang: Lang = 'en'): Array<{ value: OpeningLeaves; label: string }> {
   return family.leaves.map((value) => ({ value, label: leavesLabel(value, lang) }));
 }
 
@@ -91,7 +91,7 @@ export function applyFamily(t: OpeningType, family: OpeningFamily): OpeningType 
 }
 
 /** Tipo novo a partir da família escolhida, com nome, medidas e campos v2 padrão coerentes com a família. */
-export function newOpeningTypeFromFamily(family: OpeningFamily, lang: Lang = 'pt'): OpeningType {
+export function newOpeningTypeFromFamily(family: OpeningFamily, lang: Lang = 'en'): OpeningType {
   const door = family.kind === 'door';
   const base: OpeningType = {
     id: newId('ot'),
@@ -223,7 +223,7 @@ export function hasAuthoredComposition(t: OpeningType): boolean {
  * bandeira, medidas...) regenera a composição derivada; a composição editada nos módulos é preservada. Composição inválida não
  * bloqueia a edição do rascunho: o erro volta para o diálogo mostrar.
  */
-export function bridgeDraft(next: OpeningType, prev: OpeningType, presets?: Record<string, ProfilePreset>, lang: Lang = 'pt'): { type: OpeningType; error: string | null } {
+export function bridgeDraft(next: OpeningType, prev: OpeningType, presets?: Record<string, ProfilePreset>, lang: Lang = 'en'): { type: OpeningType; error: string | null } {
   try {
     return { type: withBridgedComposition(next, prev, presets), error: null };
   } catch (e) {

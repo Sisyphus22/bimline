@@ -225,7 +225,7 @@ function outerParts(n: CompositionNode, mainId: string, out: Array<[Side, string
  * Resumo legível de uma composição de 2+ células: porta com a folha como principal ("porta + 2 laterais + bandeira
  * superior"); janela, módulo a módulo ("janela 2 módulos (fixa + abrir)"). Vazio com uma célula só.
  */
-export function compositionSummary(c: OpeningComposition, lang: Lang = 'pt'): string {
+export function compositionSummary(c: OpeningComposition, lang: Lang = 'en'): string {
   const cells = compositionCells(c);
   if (cells.length < 2) return '';
   const nominal = nominalCellOf(c);
@@ -342,7 +342,7 @@ function rowOf(p: Project, g: MeasureGroup, u: ResolvedUnits, lang: Lang, ctxExe
  * quantidade de instâncias. A medida efetiva é a da instância: altura (`heightOverride`) e peitoril (`sillOverride`)
  * próprios viram linha à parte. Tipo de abertura inexistente não conta (a instância aponta para um tipo ausente).
  */
-export function buildOpeningSchedule(p: Project, lang: Lang = 'pt', opts: OpeningScheduleOptions = {}): OpeningSchedule {
+export function buildOpeningSchedule(p: Project, lang: Lang = 'en', opts: OpeningScheduleOptions = {}): OpeningSchedule {
   const u = unitsOf(p, lang);
   const executivo = opts.executivo === true;
   const groups = new Map<string, MeasureGroup>();
@@ -418,7 +418,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * outras tabelas). Uma linha por tipo, seguida de uma linha de total (quantidade de instâncias e área total). `extra` são as
  * colunas opcionais ligadas, na ordem em que saem depois da composição; sem elas, o CSV é o de sempre.
  */
-export function openingScheduleToCsv(rows: OpeningScheduleRow[], totals: OpeningScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt', extra: readonly OpeningExtraKey[] = [], executivo = false): string {
+export function openingScheduleToCsv(rows: OpeningScheduleRow[], totals: OpeningScheduleTotals, units: ResolvedUnits, lang: Lang = 'en', extra: readonly OpeningExtraKey[] = [], executivo = false): string {
   const n = (q: 'length' | 'area' | 'currency', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const withComposition = rows.some((r) => r.composition !== '');
   const body = rows.map((r) => [

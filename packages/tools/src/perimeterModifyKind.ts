@@ -29,7 +29,7 @@ export const PERIMETER_MODIFY_LABEL: Record<PerimeterModifyKind, string> = {
 };
 
 /** Rótulo do comando de Modificar no idioma pedido (PT de `PERIMETER_MODIFY_LABEL` é o fallback). */
-export function perimeterModifyLabel(kind: PerimeterModifyKind, lang: Lang = 'pt'): string {
+export function perimeterModifyLabel(kind: PerimeterModifyKind, lang: Lang = 'en'): string {
   return t(lang, PERIMETER_MODIFY_KEYS[kind]);
 }
 

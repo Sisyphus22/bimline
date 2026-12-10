@@ -78,7 +78,7 @@ export function elevacaoPelaCota(p: Project, dim: TempDim, distancia: number): n
 export type SectionLevelDimOutcome = { kind: 'done'; levelId: Id; elevation: number } | { kind: 'error'; message: string };
 
 /** Lê o texto digitado numa cota de nível e devolve o nível e a cota nova (sem gravar). */
-export function resolveSectionLevelDimEdit(p: Project, dim: TempDim, text: string, units: ResolvedUnits, lang: Lang = 'pt'): SectionLevelDimOutcome {
+export function resolveSectionLevelDimEdit(p: Project, dim: TempDim, text: string, units: ResolvedUnits, lang: Lang = 'en'): SectionLevelDimOutcome {
   const r = resolveDimEdit(dim, text, units, lang);
   if (r.kind === 'error') return r;
   const si = parseQuantityText(text, units, 'length');

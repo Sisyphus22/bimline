@@ -45,7 +45,7 @@ export function quantityLabels(lang: Lang): Record<Quantity, string> {
 }
 
 /** Rótulos em PT (compatibilidade com consumidores antigos). */
-export const QUANTITY_LABELS: Record<Quantity, string> = quantityLabels('pt');
+export const QUANTITY_LABELS: Record<Quantity, string> = quantityLabels('en');
 
 const UNIT_LABEL_KEYS: Record<QuantityUnit, keyof Dict> = {
   m: 'dlc_unit_name_m',
@@ -73,7 +73,7 @@ export function unitLabels(lang: Lang): Record<QuantityUnit, string> {
 }
 
 /** Rótulos em PT (compatibilidade com consumidores antigos). */
-export const UNIT_LABELS: Record<QuantityUnit, string> = unitLabels('pt');
+export const UNIT_LABELS: Record<QuantityUnit, string> = unitLabels('en');
 
 /** Valores SI dos exemplos ao vivo (um por grandeza). */
 export const EXAMPLES: Array<[Quantity, number]> = [
@@ -144,7 +144,7 @@ export function applyDraft(d: UnitsDraft): UnitsSettings | undefined {
 }
 
 /** Erro de validação do rascunho, ou `null` se estiver tudo certo. */
-export function validateDraft(d: UnitsDraft, lang: Lang = 'pt'): string | null {
+export function validateDraft(d: UnitsDraft, lang: Lang = 'en'): string | null {
   const labels = quantityLabels(lang);
   for (const key of QUANTITY_KEYS) {
     const casas = d[key].decimals;
@@ -161,7 +161,7 @@ export function validateDraft(d: UnitsDraft, lang: Lang = 'pt'): string | null {
 }
 
 /** Linhas do exemplo ao vivo: valor de referência (SI) → valor com as escolhas do rascunho. */
-export function exampleLines(d: UnitsDraft, lang: Lang = 'pt'): Array<{ q: Quantity; label: string; text: string }> {
+export function exampleLines(d: UnitsDraft, lang: Lang = 'en'): Array<{ q: Quantity; label: string; text: string }> {
   const padrao = defaultUnits();
   const unidades = resolveUnits(draftSettings(d));
   const labels = quantityLabels(lang);

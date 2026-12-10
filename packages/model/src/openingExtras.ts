@@ -75,7 +75,7 @@ export function openingRough(t: Pick<OpeningType, 'width' | 'height' | 'roughOve
 }
 
 /** Aviso (não erro) quando o transpasse da verga fica abaixo do mínimo de referência: o estrutural prevalece. */
-export function lintelOverWarning(t: Pick<OpeningType, 'lintel'>, lang: Lang = 'pt'): string | null {
+export function lintelOverWarning(t: Pick<OpeningType, 'lintel'>, lang: Lang = 'en'): string | null {
   const lin = openingLintel(t);
   if (!lin || lin.over >= LINTEL_OVER_MIN) return null;
   return translate(lang, 'md_lintel_over_short', { over: Math.round(lin.over * 100), min: Math.round(LINTEL_OVER_MIN * 100) });

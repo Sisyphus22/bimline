@@ -73,7 +73,7 @@ const DETAIL_KEY: Record<DetailLevel | 'byScale', keyof Dict> = {
 
 /** Converte um mapa de chaves no mapa de textos PT (compatibilidade: PT é o fallback do app). */
 function ptLabels<K extends string>(keys: Record<K, keyof Dict>): Record<K, string> {
-  return Object.fromEntries(Object.entries(keys).map(([key, texto]) => [key, t('pt', texto as keyof Dict)])) as Record<K, string>;
+  return Object.fromEntries(Object.entries(keys).map(([key, texto]) => [key, t('en', texto as keyof Dict)])) as Record<K, string>;
 }
 
 /**

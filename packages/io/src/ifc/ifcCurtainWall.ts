@@ -113,7 +113,7 @@ function tipoDe(mapa: Map<Id, TypeEntry>, typeId: Id, criar: () => number): Type
 
 /** Nome da peça no idioma da exportação (PT e ES em português; os demais em inglês, como no guarda-corpo). */
 const nomeDaPeca = (lang: string, chave: 'montante' | 'canto' | 'vidro' | 'solido'): string => {
-  const nomes = { montante: ['montante', 'mullion'], canto: ['canto', 'corner'], vidro: ['painel de vidro', 'glass panel'], solido: ['solid panel', 'solid panel'] } as const;
+  const nomes = { montante: ['montante', 'mullion'], canto: ['canto', 'corner'], vidro: ['glass panel', 'glass panel'], solido: ['solid panel', 'solid panel'] } as const;
   return nomes[chave][lang === 'pt' || lang === 'es' ? 0 : 1];
 };
 

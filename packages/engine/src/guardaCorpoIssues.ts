@@ -225,7 +225,7 @@ const REPETICOES: Record<Lang, string> = {
  * Junta os avisos iguais (mesmo guarda-corpo, mesmo código e mesmo texto) num só, com a contagem no fim da mensagem. Um problema distinto continua
  * sendo um aviso distinto; a ordem da primeira aparição é mantida.
  */
-export function agruparAvisosGuardaCorpo(avisos: readonly ValidationIssue[], lang: Lang = 'pt'): ValidationIssue[] {
+export function agruparAvisosGuardaCorpo(avisos: readonly ValidationIssue[], lang: Lang = 'en'): ValidationIssue[] {
   const grupos = new Map<string, { aviso: ValidationIssue; n: number }>();
   for (const a of avisos) {
     const chave = `${a.elementId ?? ''}|${a.code}|${a.message}`;
@@ -240,7 +240,7 @@ export function agruparAvisosGuardaCorpo(avisos: readonly ValidationIssue[], lan
  * Avisos que o kernel mede (geometria degenerada e norma: vão, altura, corrimão), no formato da lista de avisos do projeto, que é onde o painel de
  * avisos e a barra de status os mostram. Cada problema distinto sai uma vez, com a contagem quando se repete. Vazio sem kernel pronto (`medidas` nulo).
  */
-export function guardaCorpoAvisosDeGeometria(p: Project, medidas: readonly MedidaAvisoGC[] | null, lang: Lang = 'pt'): ValidationIssue[] {
+export function guardaCorpoAvisosDeGeometria(p: Project, medidas: readonly MedidaAvisoGC[] | null, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   for (const m of medidas ?? []) {
     const g = p.elements[m.guardaId];
@@ -266,7 +266,7 @@ function item(g: Id, code: string, message: string, trecho?: number): GuardaCorp
 }
 
 /** Regras que dependem só da configuração (tipo, instância e norma); não esperam o Rust. */
-export function guardaCorpoRegrasDoTipo(g: GuardaCorpo, tipo: TipoGuardaCorpo, norma: PerfilNorma, lang: Lang = 'pt'): GuardaCorpoIssueItem[] {
+export function guardaCorpoRegrasDoTipo(g: GuardaCorpo, tipo: TipoGuardaCorpo, norma: PerfilNorma, lang: Lang = 'en'): GuardaCorpoIssueItem[] {
   const out: GuardaCorpoIssueItem[] = [];
   const l = norma.limites;
   const altura = g.altura ?? tipo.altura;
@@ -307,7 +307,7 @@ const CAMPO_DO_CODIGO: Record<string, keyof LimitesNormaGC> = {
 };
 
 /** Traduz as medidas do Rust em avisos (texto e sufixo "a conferir"). Código desconhecido é ignorado. */
-export function guardaCorpoMedidasParaAvisos(medidas: readonly MedidaAvisoGC[], norma: PerfilNorma, lang: Lang = 'pt'): GuardaCorpoIssueItem[] {
+export function guardaCorpoMedidasParaAvisos(medidas: readonly MedidaAvisoGC[], norma: PerfilNorma, lang: Lang = 'en'): GuardaCorpoIssueItem[] {
   const out: GuardaCorpoIssueItem[] = [];
   for (const m of medidas) {
     const code = CODIGO_AVISO_GC[m.codigo];
@@ -323,7 +323,7 @@ export function guardaCorpoMedidasParaAvisos(medidas: readonly MedidaAvisoGC[], 
 }
 
 /** Avisos de configuração do projeto (cada guarda-corpo contra a norma do seu tipo ou da sua instância). Ordem estável. */
-export function guardaCorpoIssues(p: Project, lang: Lang = 'pt'): GuardaCorpoIssueItem[] {
+export function guardaCorpoIssues(p: Project, lang: Lang = 'en'): GuardaCorpoIssueItem[] {
   const out: GuardaCorpoIssueItem[] = [];
   const gs = Object.values(p.elements).filter(isGuardaCorpo).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   for (const g of gs) {

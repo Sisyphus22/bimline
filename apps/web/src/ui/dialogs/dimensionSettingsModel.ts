@@ -34,7 +34,7 @@ export const WALL_OPTIONS: ReadonlyArray<{ value: WallDimRef; label: string }> =
 export const OPENING_OPTIONS: ReadonlyArray<{ value: OpeningDimRef; label: string }> = OPENING_DIM_REFS.map((value) => ({ value, label: OPENING_DIM_REF_LABELS[value] }));
 
 /** Opções do seletor no idioma ativo (o modelo só tem os nomes em PT). */
-export function wallOptions(lang: Lang = 'pt'): ReadonlyArray<{ value: WallDimRef; label: string }> {
+export function wallOptions(lang: Lang = 'en'): ReadonlyArray<{ value: WallDimRef; label: string }> {
   const key = {
     axis: 'dlt_dim_wall_axis',
     finish: 'dlt_dim_wall_finish',
@@ -45,7 +45,7 @@ export function wallOptions(lang: Lang = 'pt'): ReadonlyArray<{ value: WallDimRe
 }
 
 /** Opções do seletor de portas e janelas no idioma ativo. */
-export function openingOptions(lang: Lang = 'pt'): ReadonlyArray<{ value: OpeningDimRef; label: string }> {
+export function openingOptions(lang: Lang = 'en'): ReadonlyArray<{ value: OpeningDimRef; label: string }> {
   const key = {
     center: 'dlt_dim_open_center',
     clear: 'dlt_dim_open_clear',

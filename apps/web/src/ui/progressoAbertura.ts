@@ -18,12 +18,12 @@ const CHAVE_FASE: Record<FaseAbertura, 'cvv_prog_phase_reading' | 'cvv_prog_phas
 };
 
 /** Rótulo da fase no idioma ativo. */
-export function rotuloFase(fase: FaseAbertura, lang: Lang = 'pt'): string {
+export function rotuloFase(fase: FaseAbertura, lang: Lang = 'en'): string {
   return t(lang, CHAVE_FASE[fase]);
 }
 
 /** Texto da barra: o rótulo da fase e, na fase 2, "n de N". */
-export function textoDoProgresso(p: ProgressoAbertura, lang: Lang = 'pt'): string {
+export function textoDoProgresso(p: ProgressoAbertura, lang: Lang = 'en'): string {
   if (p.fase === 'projeto') return `${rotuloFase('projeto', lang)}: ${t(lang, 'cvv_prog_phase_of', { n: fmtNum(Math.min(p.feitas + 1, p.total), 0, lang), total: fmtNum(p.total, 0, lang) })}`;
   return `${rotuloFase(p.fase, lang)}…`;
 }

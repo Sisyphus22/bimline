@@ -93,7 +93,7 @@ export function resolucaoVazia(levelId: Id): ResolvedLevel {
  */
 export function planFrameUpdateOf(s: PlanViewState): PlanFrameUpdate {
   const { project: p, levelId, v, theme, dark } = s;
-  const lang = s.lang ?? 'pt';
+  const lang = s.lang ?? 'en';
   const rp = s.roofPlanMode === true;
   const planId = s.areaPlan ? undefined : s.planId;
   const geoSel = planGeometrySelection(p, levelId, s.selection, s.areaPlan, planId);

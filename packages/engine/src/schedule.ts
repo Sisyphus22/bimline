@@ -94,7 +94,7 @@ export function sumWallRows(rows: WallScheduleRow[]): WallScheduleTotals {
 }
 
 /** Tabela de paredes do projeto inteiro, nível a nível (ordem de criação dentro de cada nível). */
-export function buildWallSchedule(p: Project, lang: Lang = 'pt'): WallSchedule {
+export function buildWallSchedule(p: Project, lang: Lang = 'en'): WallSchedule {
   const rows: WallScheduleRow[] = [];
   const volumes = new Map<Id, number>();
   for (const level of p.levels) {
@@ -135,7 +135,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * CSV com separador ';', decimal do idioma (ou o do projeto), cabeçalho no idioma ativo e BOM UTF-8.
  * Uma linha por parede, seguida de uma linha de total.
  */
-export function scheduleToCsv(rows: WallScheduleRow[], totals: WallScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function scheduleToCsv(rows: WallScheduleRow[], totals: WallScheduleTotals, units: ResolvedUnits, lang: Lang = 'en'): string {
   const n = (q: 'length' | 'smallLength' | 'area' | 'volume', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const grossCut = rows.some((r) => Math.abs(r.grossVolume - r.volume) > 1e-9);
   const body = rows.map((r) => [

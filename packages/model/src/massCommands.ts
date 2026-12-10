@@ -20,7 +20,7 @@ function aceitar(m: Mass, lang: Lang): Mass {
  * Aplica um comando de massa (A.3 item 4). Devolve false quando o comando não é de massa. Massa inválida é recusada
  * (lança) e o projeto não muda. Apagar usa o comando genérico `deleteElements`.
  */
-export function applyMassCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyMassCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'addMass': {
       if (!p.levels.some((l) => l.id === c.mass.levelId)) throw new Error(t(lang, 'md_cmd_level_missing_id', { id: c.mass.levelId }));

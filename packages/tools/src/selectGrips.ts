@@ -94,7 +94,7 @@ const ROOF_OWNER: RingOwner = {
   },
   commit: (env, id, ring, insertEdge) => {
     const r = env.project().elements[id];
-    if (isRoof(r)) commitRoofPatch(env, [id], roofRingPatch(r, ring, insertEdge === null ? null : { kind: 'insert', edge: insertEdge }), env.lang?.() ?? 'pt');
+    if (isRoof(r)) commitRoofPatch(env, [id], roofRingPatch(r, ring, insertEdge === null ? null : { kind: 'insert', edge: insertEdge }), env.lang?.() ?? 'en');
   },
 };
 

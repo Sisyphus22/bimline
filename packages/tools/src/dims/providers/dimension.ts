@@ -48,7 +48,7 @@ export function vistaDaCota(p: Project, levelId: Id, dimId: Id): CotaVista | nul
  * de `at` (dentro de `tol`, em metros) passa a ser a ponta `slot`. Recusa se não houver feição ali ou se a outra
  * ponta já usa a mesma feição. Pura: devolve os comandos (um único `updateDimension`).
  */
-export function pickRefCommands(project: Project, levelId: Id, dimId: Id, slot: 'a' | 'b', at: { x: number; y: number }, tol: number, lang: Lang = 'pt'): { commands: Command[] } | { error: string } {
+export function pickRefCommands(project: Project, levelId: Id, dimId: Id, slot: 'a' | 'b', at: { x: number; y: number }, tol: number, lang: Lang = 'en'): { commands: Command[] } | { error: string } {
   const vista = vistaDaCota(project, levelId, dimId);
   const d = vista ? dimsDaVista(project, vista).find((x) => x.id === dimId) : undefined;
   if (!vista || !d) return { error: translate(lang, 'tl_msg_dim_not_found') };
@@ -62,7 +62,7 @@ export function pickRefCommands(project: Project, levelId: Id, dimId: Id, slot: 
 }
 
 /** Nome da feição para a alça de troca de referência (lido pelo usuário, em português). */
-export function dimElementRefLabel(r: DimensionElementRef, lang: Lang = 'pt'): string {
+export function dimElementRefLabel(r: DimensionElementRef, lang: Lang = 'en'): string {
   const n = (r.index ?? 0) + 1;
   const end = translate(lang, r.index === 1 ? 'tl_dimref_face_end' : 'tl_dimref_face_start');
   switch (r.feature) {

@@ -6,12 +6,12 @@ import { quantifyRoofs, type RoofQuantity } from './roofQuantities.ts';
 
 /** Rótulo da forma na tabela (PT, compatível com o consumidor que ainda não passa `lang`). */
 export const ROOF_SHAPE_LABEL: Record<RoofShape, string> = {
-  shed: t('pt', 'egs_roof_shape_shed'),
-  gable: t('pt', 'egs_roof_shape_gable'),
-  hip: t('pt', 'egs_roof_shape_hip'),
-  free: t('pt', 'egs_roof_shape_free'),
-  edges: t('pt', 'egs_roof_shape_edges'),
-  extrusion: t('pt', 'egs_roof_shape_extrusion'),
+  shed: t('en', 'egs_roof_shape_shed'),
+  gable: t('en', 'egs_roof_shape_gable'),
+  hip: t('en', 'egs_roof_shape_hip'),
+  free: t('en', 'egs_roof_shape_free'),
+  edges: t('en', 'egs_roof_shape_edges'),
+  extrusion: t('en', 'egs_roof_shape_extrusion'),
 };
 
 const ROOF_SHAPE_KEY: Record<RoofShape, EngineScheduleKey> = {
@@ -24,7 +24,7 @@ const ROOF_SHAPE_KEY: Record<RoofShape, EngineScheduleKey> = {
 };
 
 /** Rótulo da forma de telhado no idioma pedido. */
-export function roofShapeLabel(shape: RoofShape, lang: Lang = 'pt'): string {
+export function roofShapeLabel(shape: RoofShape, lang: Lang = 'en'): string {
   return t(lang, ROOF_SHAPE_KEY[shape]);
 }
 
@@ -105,7 +105,7 @@ function rowOf(p: Project, q: RoofQuantity, lang: Lang): RoofScheduleRow {
 }
 
 /** Tabela de telhados do projeto inteiro, nível a nível (ordem de criação dentro de cada nível). */
-export function buildRoofSchedule(p: Project, lang: Lang = 'pt'): RoofSchedule {
+export function buildRoofSchedule(p: Project, lang: Lang = 'en'): RoofSchedule {
   const rows = p.levels.flatMap((level) => quantifyRoofs(p, level.id).roofs.map((q) => rowOf(p, q, lang)));
   return { rows, totals: sumRoofRows(rows) };
 }
@@ -152,7 +152,7 @@ const csvHeader = (u: ResolvedUnits, lang: Lang): string[] => [
  * CSV com separador ';', decimal do idioma (ou o do projeto), cabeçalho no idioma ativo e BOM UTF-8 (o mesmo formato das
  * tabelas de pisos e lajes). Uma linha por telhado, seguida de uma linha de total. Inclinação vazia nas águas livres.
  */
-export function roofScheduleToCsv(rows: RoofScheduleRow[], totals: RoofScheduleTotals, units: ResolvedUnits, lang: Lang = 'pt'): string {
+export function roofScheduleToCsv(rows: RoofScheduleRow[], totals: RoofScheduleTotals, units: ResolvedUnits, lang: Lang = 'en'): string {
   const n = (q: 'length' | 'area' | 'volume' | 'slope', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
   const body = rows.map((r) => [
     csvText(r.mark),

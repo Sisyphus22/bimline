@@ -13,7 +13,7 @@ export function sectionLevelExtentOf(v: Pick<SectionView, 'levelExtents'> | unde
 }
 
 /** Motivo de recusa de uma extensão, ou null. */
-export function sectionLevelExtentIssue(extent: SectionLevelExtent, lang: Lang = 'pt'): string | null {
+export function sectionLevelExtentIssue(extent: SectionLevelExtent, lang: Lang = 'en'): string | null {
   if (!extent || typeof extent !== 'object') return t(lang, 'md_cmd_extent_invalid');
   if (!Number.isFinite(extent.a) || !Number.isFinite(extent.b)) return t(lang, 'md_cmd_extent_finite');
   if (Math.abs(extent.b - extent.a) < 1e-6) return t(lang, 'md_cmd_extent_distinct');
@@ -24,7 +24,7 @@ export function sectionLevelExtentIssue(extent: SectionLevelExtent, lang: Lang =
  * Aplica ou limpa a extensão da linha de nível numa vista de corte/elevação.
  * `undefined` devolve a linha ao comprimento inteiro da vista (remove a entrada).
  */
-export function applySectionLevelExtent(p: Project, sectionId: Id, levelId: Id, extent: SectionLevelExtent | undefined, lang: Lang = 'pt'): void {
+export function applySectionLevelExtent(p: Project, sectionId: Id, levelId: Id, extent: SectionLevelExtent | undefined, lang: Lang = 'en'): void {
   const view = p.views.find((v) => v.id === sectionId);
   if (!view) throw new Error(t(lang, 'md_cmd_section_view_missing'));
   if (extent === undefined) {

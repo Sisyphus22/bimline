@@ -22,7 +22,7 @@ const ROTULOS_CATEGORIA: Readonly<Record<string, { pt: string; en: string }>> = 
   Concrete: { pt: 'Concreto', en: 'Concrete' },
   Ground: { pt: 'Solo', en: 'Ground' },
   Rock: { pt: 'Rocha', en: 'Rock' },
-  Fabric: { pt: 'Tecido', en: 'Fabric' },
+  Fabric: { pt: 'Fabric', en: 'Fabric' },
   Marble: { pt: 'Mármore', en: 'Marble' },
   Leather: { pt: 'Couro', en: 'Leather' },
   Asphalt: { pt: 'Asfalto', en: 'Asphalt' },

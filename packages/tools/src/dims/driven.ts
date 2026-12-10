@@ -102,7 +102,7 @@ const projectOnLine = (p: Vec2, origin: Vec2, u: Vec2): Vec2 => add(origin, mul(
  * Resolve só o que a cota dirigida precisa: qual elemento e o ponto atual da ponta. Pontos de faces/bordas/arestas
  * usam o ponto guardado da cota reprojetado na feição (não precisa de coordenada fina de face).
  */
-function featureInfo(p: Project, ref: LooseRef, fallback: Vec2, lang: Lang = 'pt'): EndInfo | { error: string } {
+function featureInfo(p: Project, ref: LooseRef, fallback: Vec2, lang: Lang = 'en'): EndInfo | { error: string } {
   if (ref.elementId === undefined) {
     // Referência antiga: parede + ponta (+ eixo opcional).
     const w = ref.wallId ? p.elements[ref.wallId] : undefined;
@@ -169,7 +169,7 @@ function featureInfo(p: Project, ref: LooseRef, fallback: Vec2, lang: Lang = 'pt
   return { point: { ...fallback }, mover: { t: 'other', el }, elementId: el.id };
 }
 
-function endOf(p: Project, dim: Dimension, which: 'a' | 'b', lang: Lang = 'pt'): EndInfo | { error: string } {
+function endOf(p: Project, dim: Dimension, which: 'a' | 'b', lang: Lang = 'en'): EndInfo | { error: string } {
   const ref = (dim.refs as { a?: LooseRef; b?: LooseRef } | undefined)?.[which];
   const fallback = dim[which];
   if (!ref) return { point: { ...fallback }, mover: null };
@@ -177,7 +177,7 @@ function endOf(p: Project, dim: Dimension, which: 'a' | 'b', lang: Lang = 'pt'):
 }
 
 /** Pontas medidas (modo horizontal/vertical aplicado) e a direção unitária a→b. */
-function measure(p: Project, dim: Dimension, lang: Lang = 'pt'): { a: EndInfo; b: EndInfo; value: number; dir: Vec2 } | { error: string } {
+function measure(p: Project, dim: Dimension, lang: Lang = 'en'): { a: EndInfo; b: EndInfo; value: number; dir: Vec2 } | { error: string } {
   const a = endOf(p, dim, 'a', lang);
   if ('error' in a) return a;
   const b = endOf(p, dim, 'b', lang);
@@ -199,7 +199,7 @@ function openingLabel(p: Project, o: Opening): string {
 }
 
 /** Mesma validação da cota temporária de esquadria (providers/opening.ts). */
-function openingConflict(p: Project, o: Opening, frame: WallFrame, offset: number, lang: Lang = 'pt'): string | null {
+function openingConflict(p: Project, o: Opening, frame: WallFrame, offset: number, lang: Lang = 'en'): string | null {
   const ext = openingExtents(p, o, frame, o.flipFacing ? -1 : 1);
   const half = ext.frame;
   if (offset - half < END_GAP - EPS || offset + half > frame.length - END_GAP + EPS) return `${capital(openingLabel(p, o))} would leave the wall.`;
@@ -222,7 +222,7 @@ function openingConflict(p: Project, o: Opening, frame: WallFrame, offset: numbe
 
 type Moved = { commands: Command[] } | { error: string };
 
-function moveOpening(p: Project, o: Opening, m: Vec2, dir: Vec2, lang: Lang = 'pt'): Moved {
+function moveOpening(p: Project, o: Opening, m: Vec2, dir: Vec2, lang: Lang = 'en'): Moved {
   const fr = frameOfWall(p, o.hostId);
   if (!fr) return { error: 'The opening\'s host wall does not exist.' };
   if (fr.arc) return { error: 'Driving dimensions for openings in curved walls are not supported yet.' };
@@ -232,7 +232,7 @@ function moveOpening(p: Project, o: Opening, m: Vec2, dir: Vec2, lang: Lang = 'p
   return why ? { error: why } : { commands: [{ type: 'updateElements', ids: [o.id], patch: { offset } }] };
 }
 
-function stretchWallEnd(p: Project, w: Wall, end: 'a' | 'b', m: Vec2, lang: Lang = 'pt'): Moved {
+function stretchWallEnd(p: Project, w: Wall, end: 'a' | 'b', m: Vec2, lang: Lang = 'en'): Moved {
   if (w.sag !== 0) return { error: translate(lang, 'tl_msg_dim_arc_wall') };
   const far = end === 'a' ? w.b : w.a;
   const pt = w[end];
@@ -246,7 +246,7 @@ function stretchWallEnd(p: Project, w: Wall, end: 'a' | 'b', m: Vec2, lang: Lang
   return { commands };
 }
 
-function moveWall(p: Project, mv: Extract<Mover, { t: 'wallEnd' | 'wallFace' }>, m: Vec2, dir: Vec2, lang: Lang = 'pt'): Moved {
+function moveWall(p: Project, mv: Extract<Mover, { t: 'wallEnd' | 'wallFace' }>, m: Vec2, dir: Vec2, lang: Lang = 'en'): Moved {
   const w = mv.w;
   if (len(sub(w.b, w.a)) < 1e-9) return { error: 'The wall has no defined direction.' };
   const axis = norm(sub(w.b, w.a));
@@ -256,7 +256,7 @@ function moveWall(p: Project, mv: Extract<Mover, { t: 'wallEnd' | 'wallFace' }>,
   return { commands: translateWallsJoined(p, w.levelId, [w.id], m).commands };
 }
 
-function moveBoundary(mv: Extract<Mover, { t: 'vertex' | 'edge' }>, m: Vec2, lang: Lang = 'pt'): Moved {
+function moveBoundary(mv: Extract<Mover, { t: 'vertex' | 'edge' }>, m: Vec2, lang: Lang = 'en'): Moved {
   const el = mv.el;
   if (el.outlineSource?.linked) return { error: translate(lang, 'tl_msg_dim_linked_outline') };
   const n = el.boundary.length;
@@ -272,7 +272,7 @@ function moveBoundary(mv: Extract<Mover, { t: 'vertex' | 'edge' }>, m: Vec2, lan
   return { commands: [{ type: 'updateElements', ids: [el.id], patch: { boundary } as never }] };
 }
 
-function moveMover(p: Project, mv: Mover, m: Vec2, dir: Vec2, lang: Lang = 'pt'): Moved {
+function moveMover(p: Project, mv: Mover, m: Vec2, dir: Vec2, lang: Lang = 'en'): Moved {
   switch (mv.t) {
     case 'opening': return moveOpening(p, mv.o, m, dir, lang);
     case 'wallEnd':
@@ -298,7 +298,7 @@ function moveMover(p: Project, mv: Mover, m: Vec2, dir: Vec2, lang: Lang = 'pt')
  * Comandos que dão à cota permanente `dim` o valor `novoValor` (m) movendo os elementos associados.
  * `fixed` indica a ponta que não se move; ver regras no topo do arquivo.
  */
-export function drivenEditCommands(project: Project, dim: Dimension, novoValor: number, fixed?: 'a' | 'b', lang: Lang = 'pt'): DrivenEdit {
+export function drivenEditCommands(project: Project, dim: Dimension, novoValor: number, fixed?: 'a' | 'b', lang: Lang = 'en'): DrivenEdit {
   if (dim.angular) return fail(translate(lang, 'tl_msg_dim_angular_edit'));
   if (dim.locked) return fail('Dimension locked: unlock it to change the value and move the elements.');
   if (!Number.isFinite(novoValor) || !(novoValor > 0)) return fail('Invalid size: type a distance greater than zero.');

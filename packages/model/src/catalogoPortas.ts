@@ -163,9 +163,9 @@ const CATALOGO_PORTAS_BR_PT: OpeningType[] = [
 ];
 
 /** Catálogo de portas no idioma pedido (nomes são gerados na criação). */
-export function catalogoPortas(lang: Lang = 'pt'): OpeningType[] {
+export function catalogoPortas(lang: Lang = 'en'): OpeningType[] {
   return CATALOGO_PORTAS_BR_PT.map((x) => ({ ...x, name: openingName(x.name, lang) }));
 }
 
 /** Catálogo de portas em PT (compatibilidade); use `catalogoPortas(lang)` para o idioma ativo. */
-export const CATALOGO_PORTAS_BR: OpeningType[] = catalogoPortas('pt');
+export const CATALOGO_PORTAS_BR: OpeningType[] = catalogoPortas('en');

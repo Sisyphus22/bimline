@@ -61,7 +61,7 @@ export class ModifyFlow {
   constructor(private readonly h: ModHost) {}
 
   private lang() {
-    return this.h.lang?.() ?? 'pt';
+    return this.h.lang?.() ?? 'en';
   }
 
   private say(key: DictKey, args?: Record<string, string | number>): void {

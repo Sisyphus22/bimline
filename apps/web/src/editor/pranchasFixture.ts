@@ -106,8 +106,8 @@ export function buildBigProject(spec: BigProjectSpec): ProjectStore {
     store.exec({ type: 'addTerrain', terrain: makeTerrain({ id: 'tr_1', levelId: 'lv_0', pontos: pts }) });
   }
   // Cortes e elevações (retas atravessando o prédio) e uma planta de área do térreo.
-  store.exec({ type: 'addView', view: { id: 'sec_a', name: 'Corte AA', kind: 'section', a: v2(-2, side / 2), b: v2(side + 2, side / 2), depth: side } });
-  store.exec({ type: 'addView', view: { id: 'sec_b', name: 'Corte BB', kind: 'section', a: v2(side / 2, -2), b: v2(side / 2, side + 2), depth: side } });
+  store.exec({ type: 'addView', view: { id: 'sec_a', name: 'Section AA', kind: 'section', a: v2(-2, side / 2), b: v2(side + 2, side / 2), depth: side } });
+  store.exec({ type: 'addView', view: { id: 'sec_b', name: 'Section BB', kind: 'section', a: v2(side / 2, -2), b: v2(side / 2, side + 2), depth: side } });
   store.exec({ type: 'addView', view: { id: 'el_s', name: 'South Elevation', kind: 'elevation', a: v2(-1, -2), b: v2(side + 1, -2), depth: side + 4 } });
   store.exec({ type: 'addView', view: { id: 'el_n', name: 'North Elevation', kind: 'elevation', a: v2(side + 1, side + 2), b: v2(-1, side + 2), depth: side + 4 } });
   store.exec({ type: 'addAreaPlan', plan: { id: 'ap_0', name: 'Areas · Level 1', levelId: 'lv_0', scale: 100, graphics: { ...DEFAULT_AREA_GRAPHICS }, tags: [] } });

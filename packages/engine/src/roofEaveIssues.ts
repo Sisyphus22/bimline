@@ -109,7 +109,7 @@ function eaveEdges(boundary: Vec2[]): Array<{ p: Vec2; q: Vec2 }> {
  *   `EAVE_OPENING_DISTANCE` de uma abertura hospedada numa parede do mesmo nível.
  * Paredes curvas não são checadas. A cota do beiral não entra no cálculo (só a planta).
  */
-export function roofEaveIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function roofEaveIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const units = unitsOf(p);
   const roofs = Object.values(p.elements).filter(isRoof);
   if (roofs.length === 0) return [];

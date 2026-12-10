@@ -28,7 +28,7 @@ export function viewportPartsCached(p: Project, v: SheetViewport, lang: Lang, ex
 }
 
 /** Prepara o cache de uma vista que ainda não está na prancha (ao arrastá-la do Navegador): o soltar vira acerto de cache. */
-export function prefetchViewportParts(p: Project, v: SheetViewport, lang: Lang = 'pt'): ViewportParts {
+export function prefetchViewportParts(p: Project, v: SheetViewport, lang: Lang = 'en'): ViewportParts {
   return viewportPartsCached(p, v, lang).parts;
 }
 
@@ -53,7 +53,7 @@ export interface SheetLayers {
 }
 
 /** Camadas da prancha para a tela (usa e alimenta o cache; mover uma vista não recalcula nenhum desenho). */
-export function buildSheetLayers(p: Project, sheetId: Id, lang: Lang = 'pt'): SheetLayers | null {
+export function buildSheetLayers(p: Project, sheetId: Id, lang: Lang = 'en'): SheetLayers | null {
   const s = sheetOf(p, sheetId);
   if (!s) return null;
   const d = sheetDimsMm(s);
@@ -70,7 +70,7 @@ export function buildSheetLayers(p: Project, sheetId: Id, lang: Lang = 'pt'): Sh
  * último, a moldura, as legendas e o carimbo. Prancha inexistente: null. Usa o cache só com acerto na mesma posição
  * (o PDF e o DXF saem idênticos ao cálculo direto).
  */
-export function buildSheetDrawList(p: Project, sheetId: Id, lang: Lang = 'pt'): SheetDrawList | null {
+export function buildSheetDrawList(p: Project, sheetId: Id, lang: Lang = 'en'): SheetDrawList | null {
   const s = sheetOf(p, sheetId);
   if (!s) return null;
   const d = sheetDimsMm(s);

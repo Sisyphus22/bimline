@@ -183,7 +183,7 @@ export function tiltExtrudeSolid(w: StepWriter, polygon: IfcPolygon, map: TiltPl
 }
 
 /** Parede em arco inclinada: IFCFACETEDBREP com a base (z=0) e o topo (z=height) mapeados vértice a vértice e laterais em triângulos (partidas nas cotas `zsMid` da junção exata, J4). */
-export function tiltBrepSolid(w: StepWriter, polygon: IfcPolygon, map: TiltPlanMap, zBase: number, height: number, lang: Lang = 'pt', zsMid: readonly number[] = []): number {
+export function tiltBrepSolid(w: StepWriter, polygon: IfcPolygon, map: TiltPlanMap, zBase: number, height: number, lang: Lang = 'en', zsMid: readonly number[] = []): number {
   const poly = normalizePolygon(polygon);
   if (poly.length === 0) throw new Error(t(lang, 'io_err_ifc_solid_area'));
   const at = (p: IfcPoint, z: number): P3 => { const [x, y] = map(p.x, p.y, z); return { x, y, z: zBase + z }; };
@@ -228,7 +228,7 @@ const lift = (ring: IfcRing, pl: IfcPlane): P3[] => ring.map((p) => ({ x: p.x, y
  * anti-horário e furos horários, pela regra da mão direita: as normais saem do sólido. Topo e fundo são as faces
  * com furos; cada aresta de anel vira um quadrilátero vertical (ou inclinado, se o topo é inclinado).
  */
-export function brepSolid(w: StepWriter, polygon: IfcPolygon, top: IfcPlane, bottom: IfcPlane, lang: Lang = 'pt'): number {
+export function brepSolid(w: StepWriter, polygon: IfcPolygon, top: IfcPlane, bottom: IfcPlane, lang: Lang = 'en'): number {
   const poly = normalizePolygon(polygon);
   if (poly.length === 0) throw new Error(t(lang, 'io_err_ifc_solid_area'));
   const rings = poly;
@@ -261,7 +261,7 @@ const isFlatPrism = (pr: IfcPrism): boolean => [pr.top, pr.bottom].every((pl) =>
  * IFCPRODUCTDEFINITIONSHAPE). Todos de cota constante: extrusões (`SweptSolid`); senão, malhas de faces planas
  * (`Brep`) para todos. Prismas sem área ou sem espessura saem. `elev` é a cota do nível do dono (geometria em cota local).
  */
-export function prismsShape(w: StepWriter, ctx: number, prisms: readonly IfcPrism[], elev: number, lang: Lang = 'pt'): number {
+export function prismsShape(w: StepWriter, ctx: number, prisms: readonly IfcPrism[], elev: number, lang: Lang = 'en'): number {
   // Sem área, ou extrusão de altura não positiva, o prisma não entra.
   const valid = prisms.filter((pr) => normalizePolygon(pr.polygon).length > 0 && (!isFlatPrism(pr) || pr.top.c > pr.bottom.c));
   const flat = valid.every(isFlatPrism);

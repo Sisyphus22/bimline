@@ -291,7 +291,7 @@ function landingsLength(n: number, turns: number, D: number, P: number): number 
 
 function build(i: OptimizeInput, s: number, n: number, lf: number, drawn: number, turns: number, D: number): OptimizeCandidate {
   const { H, type } = i;
-  const lang = i.lang ?? 'pt';
+  const lang = i.lang ?? 'en';
   const fmt = fmtIn(lang);
   const P = type.landingMinLength;
   const pathLength = lf + landingsLength(n, turns, D, P);
@@ -388,7 +388,7 @@ export function optimizeRamp(i: OptimizeInput): OptimizeResult {
   const segments = adjustSegments(i.segments, best.delta);
   const mudou = Math.abs(best.delta) > 1e-9;
   const sinal = best.delta >= 0 ? '+' : '-';
-  const lang = i.lang ?? 'pt';
+  const lang = i.lang ?? 'en';
   const fmt = fmtIn(lang);
   const flight = t(lang, best.flights === 1 ? 'egb_live_flight_one' : 'egb_live_flight_many');
   const note =

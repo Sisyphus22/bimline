@@ -7,7 +7,7 @@ import type { Lang } from './i18n.ts';
 import { furnitureLabel, isFurnitureCommand } from './furniture/commands.ts';
 import { isSobreposicaoCommand, sobreposicaoLabel } from './sobreposicaoCommands.ts';
 
-export function labelOf(c: Command, lang: Lang = 'pt'): string {
+export function labelOf(c: Command, lang: Lang = 'en'): string {
   if (isFurnitureCommand(c)) return furnitureLabel(c, lang);
   if (isSobreposicaoCommand(c)) return sobreposicaoLabel(c, lang);
   switch (c.type) {
@@ -24,7 +24,7 @@ export function labelOf(c: Command, lang: Lang = 'pt'): string {
     case 'addCopyLink':
       return 'Keep linked copies';
     case 'deleteCopyLink':
-      return 'Desvincular';
+      return 'Unlink';
     case 'addFloor':
       return 'Create floor';
     case 'upsertFloorType':
@@ -220,7 +220,7 @@ export function labelOf(c: Command, lang: Lang = 'pt'): string {
     case 'setDefaultTagFamily':
       return 'Default tag family';
     case 'setMarks':
-      return 'Numerar marcas';
+      return 'Number marks';
     case 'setDxfLayerStyle':
       return 'Edit DXF layer';
     case 'resetDxfLayers':
@@ -499,7 +499,7 @@ export function labelOf(c: Command, lang: Lang = 'pt'): string {
     case 'rotateComponentGroup':
       return componentCommandLabel(c);
     case 'setFacePaint':
-      return 'Pintar face';
+      return 'Paint face';
     case 'removeFacePaint':
       return 'Remove face paint';
     default: {

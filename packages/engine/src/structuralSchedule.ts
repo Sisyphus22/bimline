@@ -111,13 +111,13 @@ export function columnScheduleToCsv(
   if ('rows' in schedOrRows) {
     rows = schedOrRows.rows;
     totals = schedOrRows.totals;
-    units = (totalsOrUnits as ResolvedUnits | undefined) ?? defaultUnits('pt');
-    lang = (unitsOrLang as Lang | undefined) ?? 'pt';
+    units = (totalsOrUnits as ResolvedUnits | undefined) ?? defaultUnits('en');
+    lang = (unitsOrLang as Lang | undefined) ?? 'en';
   } else {
     rows = schedOrRows;
     totals = (totalsOrUnits as ColumnScheduleTotals) ?? sumColumnRows(rows);
-    units = (unitsOrLang as ResolvedUnits | undefined) ?? defaultUnits('pt');
-    lang = langMaybe ?? 'pt';
+    units = (unitsOrLang as ResolvedUnits | undefined) ?? defaultUnits('en');
+    lang = langMaybe ?? 'en';
   }
 
   const n = (q: 'length' | 'area' | 'volume' | 'currency', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
@@ -243,13 +243,13 @@ export function beamScheduleToCsv(
   if ('rows' in schedOrRows) {
     rows = schedOrRows.rows;
     totals = schedOrRows.totals;
-    units = (totalsOrUnits as ResolvedUnits | undefined) ?? defaultUnits('pt');
-    lang = (unitsOrLang as Lang | undefined) ?? 'pt';
+    units = (totalsOrUnits as ResolvedUnits | undefined) ?? defaultUnits('en');
+    lang = (unitsOrLang as Lang | undefined) ?? 'en';
   } else {
     rows = schedOrRows;
     totals = (totalsOrUnits as BeamScheduleTotals) ?? sumBeamRows(rows);
-    units = (unitsOrLang as ResolvedUnits | undefined) ?? defaultUnits('pt');
-    lang = langMaybe ?? 'pt';
+    units = (unitsOrLang as ResolvedUnits | undefined) ?? defaultUnits('en');
+    lang = langMaybe ?? 'en';
   }
 
   const n = (q: 'length' | 'area' | 'volume' | 'currency', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);
@@ -373,13 +373,13 @@ export function footingScheduleToCsv(
   if ('rows' in schedOrRows) {
     rows = schedOrRows.rows;
     totals = schedOrRows.totals;
-    units = (totalsOrUnits as ResolvedUnits | undefined) ?? defaultUnits('pt');
-    lang = (unitsOrLang as Lang | undefined) ?? 'pt';
+    units = (totalsOrUnits as ResolvedUnits | undefined) ?? defaultUnits('en');
+    lang = (unitsOrLang as Lang | undefined) ?? 'en';
   } else {
     rows = schedOrRows;
     totals = (totalsOrUnits as FootingScheduleTotals) ?? sumFootingRows(rows);
-    units = (unitsOrLang as ResolvedUnits | undefined) ?? defaultUnits('pt');
-    lang = langMaybe ?? 'pt';
+    units = (unitsOrLang as ResolvedUnits | undefined) ?? defaultUnits('en');
+    lang = langMaybe ?? 'en';
   }
 
   const n = (q: 'length' | 'area' | 'volume' | 'currency', v: number, d: number): string => scheduleCsvCell(units, q, v, d, lang);

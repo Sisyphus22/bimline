@@ -156,7 +156,7 @@ function hospedeiroValido(p: Project, wallId: Id, host: CurtainHost, lang: Lang)
 }
 
 /** Aplica os comandos de cortina embutida (setCurtainHost, clearCurtainHost). Devolve false se não é desta família. */
-export function applyCurtainHostCommand(p: Project, c: Command, lang: Lang = 'pt'): boolean {
+export function applyCurtainHostCommand(p: Project, c: Command, lang: Lang = 'en'): boolean {
   switch (c.type) {
     case 'setCurtainHost': {
       const w = p.elements[c.wallId];
@@ -183,7 +183,7 @@ export function applyCurtainHostCommand(p: Project, c: Command, lang: Lang = 'pt
  * Problemas de projeto da cortina embutida: hospedeiro ausente (aviso; a cortina vira independente no próximo comando),
  * espelho divergente do hospedeiro, vão que passa das pontas, e abertura do hospedeiro cortada em parte (§8.2).
  */
-export function curtainHostIssues(p: Project, lang: Lang = 'pt'): ValidationIssue[] {
+export function curtainHostIssues(p: Project, lang: Lang = 'en'): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   for (const w of Object.values(p.elements)) {
     if (!isWall(w) || !w.curtain?.host) continue;
