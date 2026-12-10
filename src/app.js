@@ -6,6 +6,11 @@ import { addStarterTypes } from './model/types.js';
 import { planPrimitives } from './views/plan-primitives.js';
 import { PlanView } from './views/plan-view.js';
 import { buildDemoHouse } from './demo.js';
+import { createWallTool } from './tools/wall-tool.js';
+import { createOpeningTool } from './tools/opening-tool.js';
+import { createSelectTool } from './tools/select-tool.js';
+
+const KEYS = { v: 'tool-select', w: 'tool-wall', d: 'tool-door', n: 'tool-window' };
 
 const TABS = [
   {
@@ -50,7 +55,13 @@ export class App {
     this.plan = new PlanView(canvas);
 
     this.ribbon = createRibbon(document.getElementById('ribbon'), TABS, (id) => this.command(id));
-    this.ribbon.setActive('tool-select');
+    this.ctx = {
+      levelId: this.levelId, lastType: { ...this.defaults }, selection: this.selection, pixelSize: this.plan.pixelSize(),
+      status: (s) => { this.status.textContent = s || 'Ready'; },
+      onSelection: () => this.refresh(),
+    };
+    this.setTool('tool-select');
+    this._wirePointer(canvas);
 
     let pending = false;
     this.model.on('change', () => {
@@ -62,8 +73,53 @@ export class App {
     this.refresh();
   }
 
+  setTool(id) {
+    this.tool?.cancel();
+    const make = {
+      'tool-select': () => createSelectTool(this.model, this.ctx),
+      'tool-wall': () => createWallTool(this.model, this.ctx),
+      'tool-door': () => createOpeningTool(this.model, this.ctx, 'door'),
+      'tool-window': () => createOpeningTool(this.model, this.ctx, 'window'),
+    }[id];
+    if (!make) return;
+    this.tool = make();
+    this.toolId = id;
+    this.ribbon.setActive(id);
+    this.plan.canvas.style.cursor = this.tool.cursor;
+    const hints = {
+      'tool-select': 'Click or drag a box to select · Delete removes · M moves',
+      'tool-wall': 'Wall: click the start point',
+      'tool-door': 'Door: click a wall · Space flips',
+      'tool-window': 'Window: click a wall · Space flips',
+    };
+    this.ctx.status(hints[id]);
+    this.refresh();
+  }
+
+  _wirePointer(canvas) {
+    const at = (e) => { this.ctx.pixelSize = this.plan.pixelSize(); return this.plan.eventToWorld(e); };
+    const mods = (e) => ({ ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+    canvas.addEventListener('pointermove', (e) => { this.tool.move(at(e), mods(e)); this.drawPreview(); });
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      this.tool.down(at(e), mods(e));
+      this.drawPreview();
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.button !== 0) return;
+      this.tool.up(at(e), mods(e));
+      this.refresh();
+    });
+  }
+
+  drawPreview() {
+    this.plan.render(this.plan.prims, this.tool?.preview() ?? []);
+  }
+
   refresh() {
-    this.plan.render(planPrimitives(this.model, this.levelId, { selection: this.selection }), this.preview ?? []);
+    for (const id of [...this.selection]) if (!this.model.get(id)) this.selection.delete(id);
+    this.plan.render(planPrimitives(this.model, this.levelId, { selection: this.selection }), this.tool?.preview() ?? []);
     document.getElementById('plan-tab').textContent = `Floor Plan: ${this.model.get(this.levelId).name}`;
   }
 
@@ -71,15 +127,25 @@ export class App {
     if (id === 'view-plan') this.main.className = 'single-plan';
     else if (id === 'view-3d') this.main.className = 'single-3d';
     else if (id === 'view-tile') this.main.className = '';
-    else if (id.startsWith('tool-')) this.ribbon.setActive(id);
-    this.status.textContent = id;
+    else if (id === 'tool-move') { if (this.toolId !== 'tool-select') this.setTool('tool-select'); this.tool.key('m'); }
+    else if (id.startsWith('tool-')) this.setTool(id);
   }
 
   key(e) {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    if (e.key === 'f' || e.key === 'F') this.plan.zoomExtents();
-    if (e.ctrlKey && e.key.toLowerCase() === 'z') { this.model.undo(); e.preventDefault(); }
-    if (e.ctrlKey && e.key.toLowerCase() === 'y') { this.model.redo(); e.preventDefault(); }
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+    const k = e.key;
+    if (e.ctrlKey || e.metaKey) {
+      if (k.toLowerCase() === 'z') { this.tool.cancel(); this.model.undo(); e.preventDefault(); }
+      if (k.toLowerCase() === 'y') { this.tool.cancel(); this.model.redo(); e.preventDefault(); }
+      return;
+    }
+    const r = this.tool.key(k);
+    if (r === 'exit') { this.setTool('tool-select'); e.preventDefault(); return; }
+    if (r === 'handled') { e.preventDefault(); this.refresh(); return; }
+    if (KEYS[k.toLowerCase()]) { this.setTool(KEYS[k.toLowerCase()]); return; }
+    if (k === 'm' || k === 'M') { this.command('tool-move'); this.refresh(); return; }
+    if (k === 'f' || k === 'F') this.plan.zoomExtents();
+    this.refresh();
   }
 
   demo() {
