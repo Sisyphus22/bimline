@@ -240,7 +240,26 @@ export function framesToGeometry(frames, extraGaps) {
   return out;
 }
 
-/** Wall geometry for a level: Map<wallId, {layers:[{name, fn, material, quads}], outline, axis, …}>. */
+/** The doors and windows hosted in each wall, as {hostId → [element…]}. */
+export function openingsByHost(model) {
+  const map = new Map();
+  for (const e of model.elements.values()) {
+    if ((e.category === 'door' || e.category === 'window') && e.hostId) {
+      if (!map.has(e.hostId)) map.set(e.hostId, []);
+      map.get(e.hostId).push(e);
+    }
+  }
+  return map;
+}
+
+/**
+ * Wall geometry for a level: Map<wallId, {layers:[{name, fn, material, quads}], outline, axis,
+ * width, offsets, start, end}>. Doors and windows cut every layer of their host wall.
+ */
 export function wallGeometry(model, levelId) {
-  return framesToGeometry(wallFrames(model, levelId));
+  const hosted = openingsByHost(model);
+  return framesToGeometry(wallFrames(model, levelId), (f) => (hosted.get(f.id) ?? []).map((o) => {
+    const w = model.get(o.typeId)?.width ?? 0;
+    return [o.offset - w / 2, o.offset + w / 2];
+  }));
 }
