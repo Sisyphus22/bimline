@@ -58,3 +58,28 @@ test('a failed open leaves the project untouched', async () => {
   assert.equal(m.byCategory('wall').length, 2);
   assert.match(messages.at(-1), /^Could not open broken\.bimline: /);
 });
+
+import { FileMenu } from '../src/ui/file-menu.js';
+
+function fakeApp(dirty) {
+  const app = { model: house(), dirty, projectName: 'House', projectPath: null, calls: 0, ctx: { status: () => {} } };
+  app.setModel = () => { app.calls++; };
+  return app;
+}
+
+test('New asks before throwing away unsaved changes', async () => {
+  const cancel = fakeApp(true);
+  await new FileMenu(cancel, { ask: async () => 'cancel' }).newProject();
+  assert.equal(cancel.calls, 0);
+  const discard = fakeApp(true);
+  await new FileMenu(discard, { ask: async () => 'discard' }).newProject();
+  assert.equal(discard.calls, 1);
+});
+
+test('New does not ask when nothing changed', async () => {
+  let asked = false;
+  const app = fakeApp(false);
+  await new FileMenu(app, { ask: async () => { asked = true; return 'cancel'; } }).newProject();
+  assert.equal(asked, false);
+  assert.equal(app.calls, 1);
+});

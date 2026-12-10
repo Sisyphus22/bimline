@@ -149,3 +149,4 @@ input[type=text]:focus, select:focus { outline: none; border-color: var(--blue);
 .recover-banner button { border-color: #FFF; }
 .recover-banner button.primary { background: #FFF; color: var(--blue); }
 #main { position: relative; }
+.dialog.small { min-width: 360px; }

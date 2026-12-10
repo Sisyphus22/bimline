@@ -15,6 +15,7 @@ import { openTypeEditor } from './ui/type-editor.js';
 import { View3D } from './views/view3d.js';
 import { FileMenu } from './ui/file-menu.js';
 import { host } from './ui/host.js';
+import { addLevelAbove } from './model/levels.js';
 
 const KEYS = { v: 'tool-select', w: 'tool-wall', d: 'tool-door', n: 'tool-window' };
 
@@ -232,6 +233,12 @@ export class App {
 
   command(id) {
     if (id === 'file-menu') { this.files.toggle(document.querySelector('.ribbon-tab.file') ?? document.getElementById('ribbon')); return; }
+    if (id === 'add-level') {
+      const lvl = addLevelAbove(this.model);
+      this.openPlan(lvl);
+      this.ctx.status(`Added ${this.model.get(lvl).name} — its floor plan is open`);
+      return;
+    }
     if (id === 'view-plan') this.main.className = 'single-plan';
     else if (id === 'view-3d') this.main.className = 'single-3d';
     else if (id === 'view-tile') this.main.className = '';
