@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { ICONES_MASSA_TERRENO } from './iconesMassaTerreno.ts';
 import { ICONES_ROTEIRO } from './iconesRoteiro.ts';
+import { ICONES_ISO } from './iconesIso.ts';
 
 /**
  * Bimline tool icons: warm sand solids shaded from the top-left, teal for surfaces (floor, ceiling, room)
@@ -189,6 +190,8 @@ const R: Record<string, string> = {
   qredo: p('ac', 'M20 10L27 16L20 22M27 16H12A6 6 0 0 0 12 28H18'),
   qhelp: p('bl', 'M16 3A13 13 0 1 0 16 29A13 13 0 1 0 16 3Z') + '<text class="ic-tx" x="16" y="22" text-anchor="middle" style="font-size:17px;fill:#fff">?</text>',
   qclose: p('ac', 'M7 7L25 25M25 7L7 25'),
+  // Bimline: isometric versions of the main building tools win over the flat ones above.
+  ...ICONES_ISO,
 };
 
 /** Glifos simples de interface (arquivo, setas, editar…), no traço contínuo de antes. */
@@ -249,11 +252,11 @@ export function IconDefs(): ReactElement {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
       <defs>
-        {g('g1', '#fffdf8', '#efe4d2')}
-        {g('g2', '#eadcc4', '#c8b291')}
-        {g('g3', '#bfa682', '#8c7556')}
-        {g('gb', '#c9f0e8', '#2a9d8f')}
-        {g('gg', '#e2eeee', '#97b9b6')}
+        {g('g1', '#ffffff', '#e2e8ee')}
+        {g('g2', '#dfe6ec', '#aebbc7')}
+        {g('g3', '#a9b6c2', '#75879a')}
+        {g('gb', '#d6ebff', '#2d84d4')}
+        {g('gg', '#eef8ff', '#8cc6ef')}
         <radialGradient id="ic-esfera-volume" cx="0.38" cy="0.32" r="0.85">
           <stop offset="0" stopColor="#ffffff" stopOpacity={0.32} />
           <stop offset="0.35" stopColor="#ffffff" stopOpacity={0} />

@@ -41,14 +41,16 @@ export const SUPLEMENTOS_TAB: RibbonTab = tab('suplementos', t('Suplementos', 'A
 
 export const TABS_SOON: RibbonTab[] = [
   tab('aco', t('Aço', 'Steel'),
-    panel('aco-conexao', t('Conexão', 'Connection'), soon(t('Conexão', 'Connection'), 'connection'), soon(t('Automação de conexões', 'Connection Automation'), 'connection')),
+    panel('aco-estrutura', t('Estrutura de aço', 'Steel Framing'), act('steelColumn', 'large'), act('steelBeam', 'large')),
+    panel('aco-conexao', t('Conexão', 'Connection'), act('steelConnection', 'large'), act('steelConnectionAll', 'large')),
     p('aco-fabricacao', t('Elementos de fabricação', 'Fabrication Elements'), [t('Chapa', 'Plate')], [t('Parafusos', 'Bolts')], [t('Soldas', 'Welds')]),
     p('aco-modificadores', t('Modificadores', 'Modifiers'), [t('Corte de canto', 'Corner Cut')], [t('Entalhe oblíquo', 'Notch Skewed')], [t('Encurtar', 'Shorten')], [t('Corte por contorno', 'Contour Cut')]),
     p('aco-cortes', t('Cortes paramétricos', 'Parametric Cuts'), [t('Entalhe', 'Notch')], [t('Meia-esquadria', 'Miter')], [t('Cortar através', 'Cut Through')], [t('Cortar por', 'Cut By')]),
     panel('aco-plano', t('Plano de trabalho', 'Work Plane'), soon(t('Definir', 'Set'), 'soon'), stack(soonS(t('Exibir', 'Show'), 'eye'), soonS(t('Plano de referência', 'Ref Plane'), 'soon'), soonS(t('Visualizador', 'Viewer'), 'soon'))),
   ),
   tab('premoldado', t('Concreto', 'Concrete'),
-    panel('con-armadura', t('Armadura', 'Reinforcement'), soon(t('Vergalhão', 'Rebar'), 'rebar'), stack(soonS(t('Caminho', 'Path'), 'soon'), soonS(t('Deformado', 'Morphed'), 'soon'), soonS(t('Área', 'Area'), 'soon')), stack(soonS(t('Área de tela', 'Fabric Area'), 'soon'), soonS(t('Folha de tela', 'Fabric Sheet'), 'soon'), soonS(t('Cobrimento', 'Cover'), 'soon'))),
+    panel('con-estrutura', t('Concreto', 'Concrete'), act('concColumn', 'large'), act('concBeam', 'large'), act('concFooting', 'large'), act('concSlab', 'large')),
+    panel('con-armadura', t('Armadura', 'Reinforcement'), act('rebar', 'large'), stack(soonS(t('Caminho', 'Path'), 'soon'), soonS(t('Deformado', 'Morphed'), 'soon'), soonS(t('Área', 'Area'), 'soon')), stack(soonS(t('Área de tela', 'Fabric Area'), 'soon'), soonS(t('Folha de tela', 'Fabric Sheet'), 'soon'), soonS(t('Cobrimento', 'Cover'), 'soon'))),
     p('con-config', t('Configurações', 'Settings'), [t('Configurações de cobrimento', 'Cover Settings')], [t('Configurações de armadura', 'Reinforcement Settings')]),
     p('con-detalhe', t('Detalhamento de pré-moldado', 'Precast Detailing'), [t('Dividir', 'Split')], [t('Peças de montagem', 'Mounting Parts')], [t('Armadura', 'Reinforcement')], [t('Tela personalizada', 'Custom Fabric Sheet')], [t('Desenhos de fábrica', 'Shop Drawings')], [t('Exportar CAM', 'CAM Export')]),
     p('con-pre-config', t('Configurações de pré-moldado', 'Precast Settings'), [t('Configuração', 'Configuration')], [t('Configuração CFS', 'CFS Config')]),

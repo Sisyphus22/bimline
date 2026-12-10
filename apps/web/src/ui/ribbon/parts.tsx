@@ -128,7 +128,7 @@ function Btn({ f, size, arrow = false }: { f: Face; size: Size; arrow?: boolean 
   const large = size === 'large';
   return (
     <button className={cls('rb-btn', large ? 'rb-large' : 'rb-small rb-iconly', f.on && 'on', f.soon && 'soon')} title={f.title} aria-label={f.label} aria-pressed={f.on || undefined} disabled={f.disabled} onClick={f.onClick}>
-      <Icon name={f.icon} size={large ? 28 : 16} />
+      <Icon name={f.icon} size={large ? 32 : 16} />
       {large && <span className="rb-lbl">{f.label}{arrow ? ' ▾' : ''}</span>}
     </button>
   );
@@ -195,7 +195,7 @@ function Split({ item, ctx, lang }: { item: Extract<RibbonItem, { kind: 'split' 
   return (
     <div ref={box} className={cls('rb-split large', f.on && 'on')}>
       <button className="rb-btn rb-large rb-top" title={f.title} aria-label={label} disabled={f.disabled} onClick={f.onClick}>
-        <Icon name={f.icon} size={28} />
+        <Icon name={f.icon} size={32} />
       </button>
       <button className="rb-btn rb-bottom" aria-haspopup="menu" title={f.title} onClick={open}>
         <span className="rb-lbl">{label} ▾</span>

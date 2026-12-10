@@ -28,7 +28,7 @@
   /* Célula somente leitura da tabela de propriedades (parâmetro que vem do tipo ou é calculado). */
   --ro: #efebe5;
   --r: 5px;
-  --ic-ink: #4a5a5e;
+  --ic-ink: #34424f;
   /* Altura da barra de título; o menu Arquivo começa abaixo dela. */
   --titlebar-h: 32px;
 }
@@ -860,7 +860,7 @@ select option, select optgroup { line-height: 1.4; }
 /* ---- Ícones de ferramenta no estilo Revit (geometria em Icon.tsx; degradês em IconDefs) ----
    Traço de espessura fixa em pixels de tela, para ficar nítido de 14 a 28 px. */
 .ic path, .ic circle { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
-.ic .ic-s1, .ic .ic-s2, .ic .ic-s3, .ic .ic-bl, .ic .ic-gl { stroke: #34494d; stroke-width: 1.15px; stroke-linejoin: round; }
+.ic .ic-s1, .ic .ic-s2, .ic .ic-s3, .ic .ic-bl, .ic .ic-gl { stroke: #2b3946; stroke-width: 1.1px; stroke-linejoin: round; }
 .ic .ic-s1 { fill: url(#ic-g1); }
 .ic .ic-s2 { fill: url(#ic-g2); }
 .ic .ic-s3 { fill: url(#ic-g3); }
@@ -868,8 +868,8 @@ select option, select optgroup { line-height: 1.4; }
 .ic .ic-gl { fill: url(#ic-gg); }
 .ic .ic-ln { fill: none; stroke: var(--ic-ink); stroke-width: 1.2px; stroke-linecap: round; }
 .ic .ic-ln2 { fill: none; stroke: var(--ic-ink); stroke-width: 1.9px; stroke-linecap: round; stroke-linejoin: round; }
-.ic .ic-ac { fill: none; stroke: #d6456b; stroke-width: 1.7px; stroke-linecap: round; stroke-linejoin: round; }
-.ic .ic-fa { fill: #d6456b; stroke: none; }
+.ic .ic-ac { fill: none; stroke: #ee7d12; stroke-width: 1.7px; stroke-linecap: round; stroke-linejoin: round; }
+.ic .ic-fa { fill: #ee7d12; stroke: none; }
 .ic .ic-ds { stroke-dasharray: 3 2; }
 .ic .ic-tx { fill: var(--ic-ink); stroke: none; font: 700 8px var(--font-ui); }
 /* ---- publicar pranchas ---- */

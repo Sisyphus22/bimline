@@ -10,7 +10,7 @@ export const TAB_ESTRUTURA: RibbonTab = {
       tool('beam', 'large', { label: t('Viga', 'Beam'), icon: 'beam' }),
       soon(t('Parede estrutural', 'Structural Wall'), 'wall'),
       tool('column', 'large', { label: t('Pilar', 'Column'), icon: 'column' }),
-      soon(t('Piso estrutural', 'Structural Floor'), 'slab'),
+      act('concSlab', 'large', t('Piso estrutural', 'Structural Floor')),
       soon(t('Treliça', 'Truss'), 'truss'),
       soon(t('Contraventamento', 'Brace'), 'brace'),
       soon(t('Sistema de vigas', 'Beam System'), 'beamsystem'),
@@ -25,12 +25,12 @@ export const TAB_ESTRUTURA: RibbonTab = {
     panel(
       'est-conexao',
       t('Conexão', 'Connection'),
-      soon(t('Ligação', 'Connection'), 'connection'),
+      act('steelConnection', 'large'),
     ),
     panel(
       'est-armadura',
       t('Armadura', 'Reinforcement'),
-      soon(t('Vergalhão', 'Rebar'), 'rebar'),
+      act('rebar', 'large'),
       stack(
         soonS(t('Área', 'Area'), 'soon'),
         soonS(t('Caminho', 'Path'), 'soon'),

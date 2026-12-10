@@ -1,7 +1,8 @@
 /* eslint-disable max-lines -- a faixa concentra as ações pontuais (cada uma com rótulo bilíngue, dica e guarda); dividir depois. */
 import { definirMapaCorteAterro } from '@hestia/engine';
-import { copyLinkOf, isBeam, isCeiling, isColumn, isComponent, isFloor, isFooting, isOpening, isRamp, isRoof, isRoom, isSlab, isStair, isTerrain, isWall, type Element, type Id, type Project, type Ramp, type Wall } from '@hestia/model';
+import { beamTypeMap, columnTypeMap, copyLinkOf, isBeam, isCeiling, isColumn, isComponent, isFloor, isFooting, isOpening, isRamp, isRoof, isRoom, isSlab, isStair, isTerrain, isWall, type Element, type Id, type Project, type Ramp, type Wall } from '@hestia/model';
 import { agruparSelecao, desagruparSelecao, criarGuardaCorpoDeEscada, criarGuardaCorpoDeRampa, mensagensDeGuardaCorpo, placeFootingsAtColumns, TerrainRegionTool, type PerimeterModifyKind, type PredefinicaoRegiao, type ShortcutCommand, type ToolEnv, type ToolOptions } from '@hestia/tools';
+import { isConcrete, isSteel } from '../../structure/detailing.ts';
 import { t as translate, useI18n } from '../../editor/i18n.ts';
 import { numberOpeningMarks } from '../../editor/tagActions.ts';
 import { addMissingTagsAction } from '../../editor/areaPlanActions.ts';
@@ -190,6 +191,24 @@ const envDeConjunto = (): ToolEnv => ({
   metersPerPixel: () => 1, gridStep: () => useUi.getState().gridStep, say: (m) => useUi.setState({ status: m }),
   done: () => editor.setTool('select'), options: () => useUi.getState().options,
 });
+
+/** Bimline: starts the column or beam tool with the first concrete (or steel) type of the project. */
+function framing(label: Txt, icon: string, tool: 'column' | 'beam', steel: boolean): ActionDef {
+  const pick = (): string | undefined => {
+    const p = editor.store.project;
+    const list = tool === 'column' ? Object.values(columnTypeMap(p)) : Object.values(beamTypeMap(p));
+    return list.find((ty) => (steel ? isSteel(ty.materialId, ty.shape, ty.name) : isConcrete(ty.materialId, ty.name) && ty.shape !== 'i-section'))?.id;
+  };
+  return {
+    label, icon,
+    hint: steel ? t('Perfil de aço (tipo pode ser trocado em Propriedades).', 'Steel section (change the type in Properties).') : t('Concreto armado (tipo pode ser trocado em Propriedades).', 'Reinforced concrete (change the type in Properties).'),
+    run: () => {
+      const id = pick();
+      if (id) useUi.setState((s) => ({ options: { ...s.options, ...(tool === 'column' ? { columnTypeId: id } : { beamTypeId: id }) } }));
+      editor.setTool(tool);
+    },
+  };
+}
 
 export const ACTIONS: Record<ActionId, ActionDef> = {
   cotasAuto: {
@@ -543,6 +562,17 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     run: () => { iniciarInsercaoDeLuminaria(); },
     disabled: (c) => (c.view === 'plan' || c.view === '3d' ? false : t('Só em planta ou 3D.', 'Plan or 3D views only.')),
   },
+  // Bimline: Concrete and Steel tabs. Framing buttons start the Structure tools already set to a concrete or steel type;
+  // Rebar and Connection work on selected elements, like in Revit.
+  concColumn: framing(t('Pilar de concreto', 'Concrete Column'), 'column', 'column', false),
+  concBeam: framing(t('Viga de concreto', 'Concrete Beam'), 'beamConcrete', 'beam', false),
+  concFooting: { label: t('Sapata', 'Footing'), icon: 'footing', hint: t('Sapata isolada de concreto sob um pilar.', 'Concrete isolated footing under a column.'), run: () => editor.setTool('footing') },
+  concSlab: { label: t('Laje estrutural', 'Structural Slab'), icon: 'slab', hint: t('Laje de concreto: desenhe o contorno.', 'Concrete slab: sketch its boundary.'), run: () => editor.setTool('slab') },
+  rebar: { label: t('Armadura', 'Rebar'), icon: 'rebar', hint: t('Selecione pilares, vigas ou sapatas de concreto e adicione barras e estribos.', 'Select concrete columns, beams or footings and add bars and ties/stirrups.'), run: openDialog('rebar') },
+  steelColumn: framing(t('Pilar de aço', 'Steel Column'), 'steelColumn', 'column', true),
+  steelBeam: framing(t('Viga de aço', 'Steel Beam'), 'beam', 'beam', true),
+  steelConnection: { label: t('Conexão', 'Connection'), icon: 'connection', hint: t('Placa de base com chumbadores sob os pilares de aço selecionados.', 'Base plate with anchor bolts under the selected steel columns.'), run: openDialog('basePlate') },
+  steelConnectionAll: { label: t('Automação de conexões', 'Connection Automation'), icon: 'connection', hint: t('Placa de base em todos os pilares de aço deste nível.', 'Base plate under every steel column on this level.'), run: openDialog('basePlate', 'all') },
   // Bimline AI Assistant (aba AI): the AI proposes, the user previews and applies.
   aiAsk: { label: t('Perguntar à IA', 'Ask AI'), icon: 'aiAsk', hint: t('Descreva uma mudança ou faça uma pergunta. A IA propõe; você vê a prévia e decide.', 'Describe a change or ask a question. The AI proposes; you see a preview and decide.'), run: openDialog('aiAssistant') },
   aiExplain: { label: t('Explicar modelo', 'Explain Model'), icon: 'aiExplain', hint: t('A IA descreve o que há neste nível.', 'The AI describes what is on this level.'), run: openDialog('aiAssistant', 'explain') },

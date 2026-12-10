@@ -40,6 +40,13 @@ Model the building once and get plans, 3D, sections, elevations, schedules and s
 - **Furniture and components:** a library of parametric furniture plus a component creator.
 - **Open formats:** IFC, DXF, PDF and CSV export; IFC, DXF, glTF, OBJ, FBX, COLLADA and SketchUp import.
 
+## Concrete and Steel
+
+Like in Revit, these tools work on structural elements you have placed. **Concrete** has Concrete Column, Concrete
+Beam, Footing and Structural Slab, plus **Rebar** (bars and ties/stirrups in columns and beams, a mesh in footings).
+**Steel** has Steel Column and Steel Beam, plus **Connection** and **Connection Automation**, which add a base plate
+with anchor bolts under steel columns. Rebar, plates and bolts are real 3D elements and export to IFC.
+
 ## AI Assistant (the AI tab)
 
 Bimline can work with the AI you already use. Open **AI → AI Settings**, choose **Claude, ChatGPT, Gemini,

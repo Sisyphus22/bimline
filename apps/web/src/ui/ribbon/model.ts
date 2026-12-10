@@ -33,6 +33,7 @@ export type ActionId =
   | 'groupComponents' | 'ungroupComponents' | 'familyEditor' | 'componentBudget' | 'componentLibrary' | 'componentRun' | 'importFurniture' | 'myBlocks'
   | 'lightFixture'
   | 'aiAsk' | 'aiExplain' | 'aiSettings'
+  | 'concColumn' | 'concBeam' | 'concFooting' | 'concSlab' | 'rebar' | 'steelColumn' | 'steelBeam' | 'steelConnection' | 'steelConnectionAll'
   | 'paintFace3d' | 'openFaceStudio'
   | 'collabSession' | 'collabShare' | 'collabJoin' | 'collabPeers' | 'collabSync' | 'collabActivity' | 'collabWorksets';
 
