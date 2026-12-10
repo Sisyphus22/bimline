@@ -1,0 +1,14 @@
+{
+  "name": "bimline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bimline: a fast BIM app. Draw the building, and plans, sections, 3D and sheets follow.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

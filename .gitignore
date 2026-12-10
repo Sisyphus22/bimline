@@ -2,3 +2,5 @@ node_modules/
 build/
 *.exe
 .superpowers/
+App/
+.claude/
