@@ -7,6 +7,12 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - main
+    # Bimline: a new version is built when package.json (the version number) or this file changes.
+    paths:
+      - package.json
+      - .github/workflows/release-desktop.yml
   workflow_dispatch:
 
 permissions:
@@ -37,6 +43,12 @@ jobs:
     steps:
       - name: Baixar o código
         uses: actions/checkout@v4
+
+      # Bimline: the release tag comes from the version in package.json (v0.3.0, ...),
+      # so the build also works when started from the main branch or by hand.
+      - name: Work out the release tag
+        shell: bash
+        run: echo "RELEASE_TAG=v$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
       - name: Instalar Node 22
         uses: actions/setup-node@v4
@@ -183,7 +195,7 @@ jobs:
 
       - name: Conferir que a tag e as versões batem
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.RELEASE_TAG }}
         shell: bash
         run: |
           set -euo pipefail
@@ -204,7 +216,7 @@ jobs:
         id: notas
         shell: bash
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
           arquivo="docs/releases/${REF_NAME}.md"
@@ -227,8 +239,8 @@ jobs:
         with:
           projectPath: desktop
           args: ${{ matrix.args }}
-          tagName: ${{ github.ref_name }}
-          releaseName: Bimline ${{ github.ref_name }}
+          tagName: ${{ env.RELEASE_TAG }}
+          releaseName: Bimline ${{ env.RELEASE_TAG }}
           releaseBody: ${{ steps.notas.outputs.body }}
           releaseDraft: false
           prerelease: false
@@ -244,7 +256,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
           for padrao in resolveWorker avisosWorker ifcWorker; do
