@@ -1,0 +1,97 @@
+{
+  "name": "bimline",
+  "productName": "Bimline",
+  "version": "0.1.0",
+  "description": "Draw a building fast: plans, 3D and types that update together.",
+  "author": {
+    "name": "Valeria",
+    "email": "29075642+Sisyphus22@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/Sisyphus22/bimline",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "page": "cd .. && npm run build && node -e \"const fs=require('fs');fs.mkdirSync('desktop/app',{recursive:true});fs.copyFileSync('App/Bimline.html','desktop/app/index.html')\"",
+    "start": "npm run page && electron .",
+    "dist": "npm run page && electron-builder --win",
+    "dist:mac": "npm run page && electron-builder --mac",
+    "dist:linux": "npm run page && electron-builder --linux"
+  },
+  "build": {
+    "appId": "com.bimline.app",
+    "productName": "Bimline",
+    "copyright": "Copyright © 2026 Valeria",
+    "artifactName": "Bimline-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "fileAssociations": [
+      {
+        "ext": "bimline",
+        "name": "Bimline project",
+        "description": "Bimline project",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Bimline"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.graphics-design",
+      "icon": "build/icon.png",
+      "identity": "-"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics",
+      "icon": "build/icon.png",
+      "synopsis": "Draw a building fast",
+      "maintainer": "Valeria <29075642+Sisyphus22@users.noreply.github.com>"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  }
+}

@@ -4,3 +4,7 @@ build/
 .superpowers/
 App/
 .claude/
+
+# desktop app build output
+desktop/dist/
+desktop/app/

@@ -13,6 +13,8 @@ import { renderProperties } from './ui/properties.js';
 import { renderBrowser } from './ui/browser.js';
 import { openTypeEditor } from './ui/type-editor.js';
 import { View3D } from './views/view3d.js';
+import { FileMenu } from './ui/file-menu.js';
+import { host } from './ui/host.js';
 
 const KEYS = { v: 'tool-select', w: 'tool-wall', d: 'tool-door', n: 'tool-window' };
 
@@ -46,11 +48,12 @@ const TABS = [
 
 export class App {
   constructor() {
-    this.model = new Model();
-    this.defaults = addStarterTypes(this.model);
-    this.model._undo = []; // the starter library is not an undo step
-    this.levelId = this.model.sortedLevels()[0].id;
     this.selection = new Set();
+    this.projectName = 'Untitled Project';
+    this.projectPath = null;
+    this.dirty = false;
+    this.model = App.blankModel();
+    this.levelId = this.model.sortedLevels()[0].id;
     this.status = document.getElementById('status');
     this.main = document.getElementById('main');
 
@@ -68,22 +71,83 @@ export class App {
 
     this.ribbon = createRibbon(document.getElementById('ribbon'), TABS, (id) => this.command(id));
     this.ctx = {
-      levelId: this.levelId, lastType: { ...this.defaults }, selection: this.selection, pixelSize: this.plan.pixelSize(),
+      levelId: this.levelId, lastType: App.firstTypes(this.model), selection: this.selection, pixelSize: this.plan.pixelSize(),
       status: (s) => { this.status.textContent = s || 'Ready'; },
       onSelection: () => this.refresh(),
     };
     this.setTool('tool-select');
     this._wirePointer(canvas);
 
+    this.files = new FileMenu(this);
+    this._listen();
+    window.addEventListener('keydown', (e) => this.key(e));
+    this.updateTitle();
+    this.refresh();
+    this.files.offerRecovery();
+    host.initialFile?.().then((f) => { if (f) import('./ui/file-menu.js').then((m) => m.openInto(this, f.bytes, f.name, f.path)); });
+  }
+
+  /** A new project: two levels and the starter library, with nothing to undo. */
+  static blankModel() {
+    const m = new Model();
+    addStarterTypes(m);
+    m._undo = [];
+    return m;
+  }
+
+  /** The first type of each category (the default for each tool). */
+  static firstTypes(model) {
+    const first = (cat) => model.typesOf(cat)[0]?.id;
+    return { wall: first('wall'), door: first('door'), window: first('window') };
+  }
+
+  _listen() {
     let pending = false;
-    this.model.on('change', () => {
+    const model = this.model;
+    model.on('change', () => {
+      if (model !== this.model) return; // an old project
       this.version++;
+      if (!this.dirty) { this.dirty = true; this.updateTitle(); }
+      this.files.changed();
       if (pending) return;
       pending = true;
       requestAnimationFrame(() => { pending = false; this.refresh(); });
     });
-    window.addEventListener('keydown', (e) => this.key(e));
+  }
+
+  /** Swaps in another project (null for a new one). */
+  setModel(model, { name = 'Untitled Project', path = null, dirty = false } = {}) {
+    this.tool?.cancel();
+    this.model = model ?? App.blankModel();
+    this.projectName = name;
+    this.projectPath = path;
+    this.dirty = dirty;
+    this.selection.clear();
+    this.levelId = this.model.sortedLevels()[0].id;
+    this.ctx.levelId = this.levelId;
+    this.ctx.lastType = App.firstTypes(this.model);
+    if (this.view3d) { this.view3d.model = this.model; this.view3d.firstFit = true; }
+    this.version++;
+    this._listen();
+    this.setTool('tool-select');
+    this.updateTitle();
     this.refresh();
+    this.plan.zoomExtents();
+    this.view3d?.zoomExtents();
+  }
+
+  markSaved(path) {
+    this.projectPath = path;
+    const base = String(path).split(/[\\/]/).pop().replace(/\.bimline$/i, '');
+    if (base) this.projectName = base;
+    this.dirty = false;
+    this.updateTitle();
+  }
+
+  updateTitle() {
+    document.getElementById('project-name').textContent = `${this.projectName}${this.dirty ? ' *' : ''}`;
+    const title = `${this.projectName}${this.dirty ? ' *' : ''} — Bimline`;
+    if (host.setTitle) host.setTitle(title); else document.title = title;
   }
 
   setTool(id) {
@@ -167,6 +231,7 @@ export class App {
   }
 
   command(id) {
+    if (id === 'file-menu') { this.files.toggle(document.querySelector('.ribbon-tab.file') ?? document.getElementById('ribbon')); return; }
     if (id === 'view-plan') this.main.className = 'single-plan';
     else if (id === 'view-3d') this.main.className = 'single-3d';
     else if (id === 'view-tile') this.main.className = '';
@@ -178,6 +243,10 @@ export class App {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.key;
     if (e.ctrlKey || e.metaKey) {
+      const lk = k.toLowerCase();
+      if (lk === 's') { e.preventDefault(); this.files.save(e.shiftKey); return; }
+      if (lk === 'o') { e.preventDefault(); this.files.open(); return; }
+      if (lk === 'n') { e.preventDefault(); this.files.newProject(); return; }
       if (k.toLowerCase() === 'z') { this.tool.cancel(); this.model.undo(); e.preventDefault(); }
       if (k.toLowerCase() === 'y') { this.tool.cancel(); this.model.redo(); e.preventDefault(); }
       return;
@@ -192,7 +261,7 @@ export class App {
   }
 
   demo() {
-    buildDemoHouse(this.model, this.defaults);
+    buildDemoHouse(this.model, App.firstTypes(this.model));
     this.refresh();
     this.plan.zoomExtents();
     this.view3d?.zoomExtents();
