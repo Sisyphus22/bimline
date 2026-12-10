@@ -9,6 +9,9 @@ import { buildDemoHouse } from './demo.js';
 import { createWallTool } from './tools/wall-tool.js';
 import { createOpeningTool } from './tools/opening-tool.js';
 import { createSelectTool } from './tools/select-tool.js';
+import { renderProperties } from './ui/properties.js';
+import { renderBrowser } from './ui/browser.js';
+import { openTypeEditor } from './ui/type-editor.js';
 
 const KEYS = { v: 'tool-select', w: 'tool-wall', d: 'tool-door', n: 'tool-window' };
 
@@ -117,8 +120,36 @@ export class App {
     this.plan.render(this.plan.prims, this.tool?.preview() ?? []);
   }
 
+  get toolCategory() {
+    return { 'tool-wall': 'wall', 'tool-door': 'door', 'tool-window': 'window' }[this.toolId] ?? null;
+  }
+
+  get levelName() { return this.model.get(this.levelId).name; }
+
+  editType(typeId) { openTypeEditor(this, typeId); }
+
+  openPlan(levelId) {
+    this.tool.cancel();
+    this.levelId = levelId;
+    this.ctx.levelId = levelId;
+    this.selection.clear();
+    if (this.main.className === 'single-3d') this.main.className = 'single-plan';
+    this.refresh();
+  }
+
+  refreshPanels() {
+    renderProperties(document.getElementById('properties'), this);
+    renderBrowser(document.getElementById('browser'), this.model, {
+      activeId: this.levelId,
+      onPlan: (id) => this.openPlan(id),
+      on3d: () => { this.main.className = 'single-3d'; },
+      onType: (id) => this.editType(id),
+    });
+  }
+
   refresh() {
     for (const id of [...this.selection]) if (!this.model.get(id)) this.selection.delete(id);
+    this.refreshPanels();
     this.plan.render(planPrimitives(this.model, this.levelId, { selection: this.selection }), this.tool?.preview() ?? []);
     document.getElementById('plan-tab').textContent = `Floor Plan: ${this.model.get(this.levelId).name}`;
   }
