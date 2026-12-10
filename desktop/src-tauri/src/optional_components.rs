@@ -946,7 +946,7 @@ async fn run_install_pipeline(
         .map_err(|e| format!("erro ao criar pasta de extração: {e}"))?;
 
     let client = reqwest::Client::builder()
-        .user_agent("Bimline/0.3.0")
+        .user_agent("Bimline/0.4.0")
         .build()
         .map_err(|e| format!("erro ao iniciar cliente HTTP: {e}"))?;
     let mut resp = client

@@ -1,0 +1,17 @@
+/* AI Assistant and AI Settings windows. Theme tokens only. */
+.ai-chat { display: flex; flex-direction: column; gap: 10px; min-height: 380px; }
+.ai-settings { display: flex; flex-direction: column; gap: 8px; }
+.ai-empty p { margin: 0 0 6px; }
+.ai-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-log { flex: 1; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 420px; }
+.ai-msg { border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; background: var(--panel); }
+.ai-msg.ai-user { background: var(--accent-soft); border-color: transparent; align-self: flex-end; max-width: 85%; }
+.ai-msg.ai-error { border-color: var(--danger); }
+.ai-who { font-size: 11px; font-weight: 600; color: var(--fg-faint); margin-bottom: 2px; }
+.ai-text { white-space: pre-wrap; }
+.ai-list { margin: 6px 0 0; padding-left: 18px; }
+.ai-faint { color: var(--fg-faint); }
+.ai-proposal { border: 1px solid var(--accent); border-radius: var(--r); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ai-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ai-input { display: flex; flex-direction: column; gap: 6px; }
+.ai-textarea { width: 100%; resize: vertical; min-height: 60px; font: inherit; box-sizing: border-box; }

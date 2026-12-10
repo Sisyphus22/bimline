@@ -104,6 +104,8 @@ import { OptionalComponentsDialog } from './ui/dialogs/OptionalComponentsDialog.
 import { SobreDialog } from './ui/dialogs/SobreDialog.tsx';
 import { pluginHost } from './plugins/appPorts.ts';
 import { PluginBatchPreviewDialog } from './ui/dialogs/PluginBatchPreviewDialog.tsx';
+import { AiAssistantDialog } from './ui/dialogs/AiAssistantDialog.tsx';
+import { AiSettingsDialog } from './ui/dialogs/AiSettingsDialog.tsx';
 import { ExternalToolsDialog } from './ui/dialogs/ExternalToolsDialog.tsx';
 import { PluginDialog } from './plugins/pluginUi.tsx';
 import { PluginPanels } from './ui/PluginPanel.tsx'; // SUPLEMENTOS (fase H)
@@ -280,6 +282,10 @@ function Dialogs(): ReactElement | null {
       return <PluginResultDialog />;
     case 'pluginBatchPreview': // SUPLEMENTOS (fase I)
       return <PluginBatchPreviewDialog />;
+    case 'aiAssistant':
+      return <AiAssistantDialog />;
+    case 'aiSettings':
+      return <AiSettingsDialog />;
     case 'pluginSchedule': // SUPLEMENTOS
       return <PluginSchedule />;
     case 'updatePrompt':

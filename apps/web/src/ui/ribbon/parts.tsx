@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { ICONE_ROTEIRO_POR_ROTULO } from '../iconesRoteiro.ts';
 import { createPortal } from 'react-dom';
 import { areaPlanToolAllowed, editor } from '../../editor/controller.ts';
 import { useAtalhos } from '../../editor/shortcutConfig.ts';
@@ -109,7 +110,7 @@ function faceBase(item: RibbonItem, ctx: RibbonCtx, lang: Lang, view: ViewKind, 
     }
     case 'soon': {
       const label = txt(item.label, lang);
-      return { icon: item.icon ?? 'soon', label, title: `${label}\n— ${t(lang, 'shr_soon_unavailable')}`, on: false, soon: true, disabled: true, onClick: () => undefined };
+      return { icon: item.icon && item.icon !== 'soon' ? item.icon : (ICONE_ROTEIRO_POR_ROTULO[typeof item.label === 'string' ? item.label : item.label.en] ?? 'soon'), label, title: `${label}\n— ${t(lang, 'shr_soon_unavailable')}`, on: false, soon: true, disabled: true, onClick: () => undefined };
     }
     case 'split':
     case 'stack':

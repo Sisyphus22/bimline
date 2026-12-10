@@ -40,10 +40,22 @@ Model the building once and get plans, 3D, sections, elevations, schedules and s
 - **Furniture and components:** a library of parametric furniture plus a component creator.
 - **Open formats:** IFC, DXF, PDF and CSV export; IFC, DXF, glTF, OBJ, FBX, COLLADA and SketchUp import.
 
+## AI Assistant (the AI tab)
+
+Bimline can work with the AI you already use. Open **AI → AI Settings**, choose **Claude, ChatGPT, Gemini,
+Ollama** (free, runs on your own computer) or any OpenAI-compatible service, and paste your own key.
+Then **Ask AI** for a change, for example *"add a 4 x 5 m bedroom with a door and a window"*, or click
+**Explain Model**.
+
+The AI only **proposes**. Bimline tries the change on a copy of the project, shows what would be created,
+changed or deleted, and nothing happens until you click **Apply**. One Undo takes it back. Your key stays on
+your computer and is sent only to the service it belongs to. What the AI can do today: walls, rooms,
+doors, windows, room labels, moving, rotating, deleting, wall heights and renaming rooms.
+
 ## The ribbons
 
 The tabs follow the Revit layout: **Architecture, Structure, Concrete, Steel, Systems, Insert, Annotate,
-Analyze, Massing & Site, Collaborate, View, Manage, Add-Ins and Modify**.
+Analyze, Massing & Site, Collaborate, View, Manage, Add-Ins, AI and Modify**.
 
 Tools with coloured icons work. Tools that are **greyed out** are placeholders for things that are not
 built yet (for example most of Systems/MEP, Steel and Concrete detailing). Hover over a greyed-out tool

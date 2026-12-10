@@ -14,7 +14,7 @@ export type Size = 'large' | 'small';
 
 export type RibbonTabId =
   | 'arquitetura' | 'estrutura' | 'aco' | 'premoldado' | 'sistemas' | 'inserir' | 'anotar' | 'analisar'
-  | 'massa' | 'colaborar' | 'vista' | 'gerenciar' | 'suplementos' | 'modificar' | 'ctx';
+  | 'massa' | 'colaborar' | 'vista' | 'gerenciar' | 'suplementos' | 'ia' | 'modificar' | 'ctx';
 
 /** Ações pontuais da faixa (não são ferramenta). A implementação está em `actions.ts`. */
 export type ActionId =
@@ -32,6 +32,7 @@ export type ActionId =
   | 'loteDesenhar' | 'lotePorTabela' | 'indicesLote'
   | 'groupComponents' | 'ungroupComponents' | 'familyEditor' | 'componentBudget' | 'componentLibrary' | 'componentRun' | 'importFurniture' | 'myBlocks'
   | 'lightFixture'
+  | 'aiAsk' | 'aiExplain' | 'aiSettings'
   | 'paintFace3d' | 'openFaceStudio'
   | 'collabSession' | 'collabShare' | 'collabJoin' | 'collabPeers' | 'collabSync' | 'collabActivity' | 'collabWorksets';
 

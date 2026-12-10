@@ -543,6 +543,10 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     run: () => { iniciarInsercaoDeLuminaria(); },
     disabled: (c) => (c.view === 'plan' || c.view === '3d' ? false : t('Só em planta ou 3D.', 'Plan or 3D views only.')),
   },
+  // Bimline AI Assistant (aba AI): the AI proposes, the user previews and applies.
+  aiAsk: { label: t('Perguntar à IA', 'Ask AI'), icon: 'aiAsk', hint: t('Descreva uma mudança ou faça uma pergunta. A IA propõe; você vê a prévia e decide.', 'Describe a change or ask a question. The AI proposes; you see a preview and decide.'), run: openDialog('aiAssistant') },
+  aiExplain: { label: t('Explicar modelo', 'Explain Model'), icon: 'aiExplain', hint: t('A IA descreve o que há neste nível.', 'The AI describes what is on this level.'), run: openDialog('aiAssistant', 'explain') },
+  aiSettings: { label: t('Configurações de IA', 'AI Settings'), icon: 'aiSettings', hint: t('Escolha o serviço de IA (Claude, ChatGPT, Gemini, Ollama...) e cole a sua chave.', 'Choose the AI service (Claude, ChatGPT, Gemini, Ollama...) and paste your key.'), run: openDialog('aiSettings') },
   schedWalls: sched(t('Tabela de paredes', 'Wall Schedule'), 'schedule'),
   schedFloors: sched(t('Tabela de pisos', 'Floor Schedule'), 'floorSchedule'),
   schedSlabs: sched(t('Tabela de lajes', 'Slab Schedule'), 'slabSchedule'),
