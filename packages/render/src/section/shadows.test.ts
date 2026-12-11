@@ -12,6 +12,19 @@ describe('cast shadows in sections and elevations', () => {
     // The eave moved by (0.6, -0.6) covers z 2.4..2.6 over the wall, from x 0.1 to 6.
     expect(areaOf(shade!)).toBeCloseTo(0.2 * 5.9, 1);
   });
+  it('a sloped roof face only shades with its eave: a band, not a wedge', () => {
+    const wall = { polygons: box(0, 0, 6, 3), depth: 1 };
+    // Hip end seen from the front: eave at z 3 is 0.5 m in front of the wall, and it slopes back 1 m per metre up.
+    const roof = { polygons: [[[{ x: -0.5, y: 3 }, { x: 6.5, y: 3 }, { x: 3, y: 5 }]]], depth: 0.5, plane: { c: -2.5, a: 0, b: 1 } };
+    const [shade] = castShadows([roof], [wall], 'left');
+    expect(shade).toBeDefined();
+    const ys = shade!.flat(2).map((p) => p.y);
+    expect(Math.min(...ys)).toBeCloseTo(2.5);
+    expect(Math.max(...ys)).toBeCloseTo(3);
+  });
+  it('things far in front cast nothing (only local relief)', () => {
+    expect(castShadows([{ polygons: box(0, 0, 1, 1), depth: 0 }], [{ polygons: box(0, 0, 6, 3), depth: 5 }])).toHaveLength(0);
+  });
   it('nothing behind casts on something in front', () => {
     expect(castShadows([{ polygons: box(0, 0, 1, 1), depth: 3 }], [{ polygons: box(0, 0, 1, 1), depth: 1 }])).toHaveLength(0);
   });
