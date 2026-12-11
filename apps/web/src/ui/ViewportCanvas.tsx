@@ -1,4 +1,6 @@
 /* eslint-disable max-lines -- a vista reúne planta, 3D, corte e o editor da cota; extrair depois. */
+import { ImageUnderlays } from './ImageUnderlays.tsx';
+import { setLastPlanViewport } from '../editor/planViewportRef.ts';
 import * as THREE from 'three';
 import { vperf } from '../editor/vperf.ts';
 import { alvoDoPickDaMalha, corposDoNivel, idDoProjetoDoPick, pegadaDoComponente, lerIdEsquadriaCortina, servicoCortina, servicoGuardaCorpo, servicoTerreno, subelementoDaCortinaEm, subelementoDaEsquadriaCortina } from '@hestia/engine';
@@ -393,6 +395,7 @@ export function ViewportCanvas({ projetoDePrevia, paneId, onActivate, visible = 
   const publish = (next: LabelOp[], vw: Viewport | null): void => {
     if (next !== shownLabels.current) setLabels((shownLabels.current = next));
     if (!sameView(shownView.current, vw)) setLabelView((shownView.current = vw && { ...vw }));
+    setLastPlanViewport(vw);
   };
 
   /**
@@ -2162,6 +2165,7 @@ export function ViewportCanvas({ projetoDePrevia, paneId, onActivate, visible = 
       onDrop={onDrop}
       onContextMenu={(e) => e.preventDefault()}
     >
+      <ImageUnderlays v={ui.view === 'plan' ? labelView : null} />
       <PlanLabels ref={labelLayer} labels={ui.view !== '3d' && labelView ? labels : NO_LABELS} v={labelView} />
       <ViewportOverlays host={host} model={model.current} selection={selection} ui={ui} paneId={pane.paneId} />
       <NivelCotaEditor ref={cotaRef} />

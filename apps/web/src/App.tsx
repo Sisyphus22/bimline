@@ -1,4 +1,6 @@
 /* eslint-disable max-lines -- a raiz do app junta as camadas (integração com as paletas de móveis); extrair os atalhos depois. */
+import { ManageImagesDialog, UnderlayPlaceDialog } from './ui/dialogs/UnderlayDialogs.tsx';
+import { FindReplaceDialog, ProjectInfoDialog, PurgeDialog, SavedSelectionsDialog, SelectByIdDialog, SelectionIdsDialog } from './ui/dialogs/ToolkitDialogs.tsx';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { editor } from './editor/controller.ts';
 import { transfer } from './editor/transfer.ts';
@@ -287,6 +289,22 @@ function Dialogs(): ReactElement | null {
       return <AiAssistantDialog />;
     case 'aiSettings':
       return <AiSettingsDialog />;
+    case 'findReplace':
+      return <FindReplaceDialog />;
+    case 'projectInfo':
+      return <ProjectInfoDialog />;
+    case 'selectionIds':
+      return <SelectionIdsDialog />;
+    case 'selectById':
+      return <SelectByIdDialog />;
+    case 'savedSelections':
+      return <SavedSelectionsDialog />;
+    case 'purge':
+      return <PurgeDialog />;
+    case 'underlayPlace':
+      return <UnderlayPlaceDialog />;
+    case 'manageImages':
+      return <ManageImagesDialog />;
     case 'rebar':
       return <RebarDialog />;
     case 'basePlate':

@@ -21,8 +21,8 @@ describe('botão "Mostrar massa" da faixa', () => {
     const itens = TABS.find((tb) => tb.id === 'massa')!.panels.flatMap((p) => p.items);
     expect(itens.some((it) => it.kind === 'action' && it.action === 'showMass')).toBe(MASSA_NA_FAIXA);
     expect(itens.some((it) => it.kind === 'soon' && typeof it.label !== 'string' && it.label.pt === 'Mostrar massa')).toBe(!MASSA_NA_FAIXA);
-    // "Massa no local" e "Colocar massa" continuam soon
-    for (const pt of ['Massa no local', 'Colocar massa']) expect(itens.some((it) => it.kind === 'soon' && typeof it.label !== 'string' && it.label.pt === pt), pt).toBe(true);
+    // Bimline: "Massa no local" e "Colocar massa" agora funcionam (abrem a ferramenta Massa)
+    for (const pt of ['Massa no local', 'Colocar massa']) expect(itens.some((it) => it.kind === 'soon' && typeof it.label !== 'string' && it.label.pt === pt), pt).toBe(false);
   });
 
   it('alterna a categoria "mass" na planta ativa e o botão acompanha (pressionado = visível)', () => {

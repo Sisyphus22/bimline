@@ -24,7 +24,7 @@ export const P_CLIPBOARD: RibbonPanel = panel(
   t('Área de transferência', 'Clipboard'),
   // Colar com a seta ▾: "Paste" segue o cursor; a seta abre o Colar alinhado aos níveis selecionados.
   split(act('pasteAligned'), [act('pasteAlignedLevels')], t('Paste', 'Paste')),
-  stack(act('cutSelection', 'small'), act('copySelection', 'small'), soonS(t('Corresp. tipo', 'Match Type'), 'sametype')),
+  stack(act('cutSelection', 'small'), act('copySelection', 'small'), act('matchType', 'small')),
 );
 
 export const P_GEOMETRY: RibbonPanel = panel(
@@ -35,7 +35,7 @@ export const P_GEOMETRY: RibbonPanel = panel(
   stack(act('paintFace3d', 'small'), act('openFaceStudio', 'small')),
 );
 
-export const P_VIEW_MOD: RibbonPanel = panel('vista-mod', t('Vista', 'View'), soon(t('Ocultar em vista', 'Hide in View'), 'hide'), soon(t('Substituir gráficos', 'Override Graphics'), 'layers'));
+export const P_VIEW_MOD: RibbonPanel = panel('vista-mod', t('Vista', 'View'), act('hideInView'), act('overrideGraphics'));
 
 /** Extra do Bimline: o Revit resolve isto pelo menu de botão direito. Fica visível para não perder o acesso. */
 export const P_SELECTION_EXTRA: RibbonPanel = panel(

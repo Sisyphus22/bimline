@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useUi } from '../editor/state.ts';
 import type { ValidationIssue } from '@hestia/model';
 import { goToIssue } from '../editor/goToIssue.ts';
 import { useT } from '../editor/i18n.ts';
@@ -21,6 +22,13 @@ export function IssuesButton(): ReactElement {
   const summary = summarize(issues);
   const groups = groupIssues(issues);
   const showPop = open && groups.length > 0;
+  const nGroups = useRef(0);
+  nGroups.current = groups.length;
+  useEffect(() => {
+    const h = (): void => { if (nGroups.current) setOpen(true); else useUi.setState({ status: 'The model has no warnings.' }); };
+    window.addEventListener('bimline:open-warnings', h);
+    return () => window.removeEventListener('bimline:open-warnings', h);
+  }, []);
 
   // Fecha com clique fora e com Esc. Esc é capturado antes do atalho global de cancelar ferramenta (listener da janela).
   useEffect(() => {

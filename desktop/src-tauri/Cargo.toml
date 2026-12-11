@@ -1,6 +1,6 @@
 [package]
 name = "hestia-desktop"
-version = "0.6.0"
+version = "0.7.0"
 description = "Bimline desktop app (Tauri v2)"
 authors = ["Valeria"]
 license = "MIT"

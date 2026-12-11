@@ -36,7 +36,7 @@ describe('faixa: Subdivisão, Plataforma e Região nivelada ativos (ficha T3)', 
 
   it('o painel Terreno não tem mais Subdivisão, Plataforma nem Região nivelada como "em breve"; só o Componente de terreno', () => {
     const pn = painel('massa', 'mas-terreno');
-    expect(soon(pn.items)).toEqual(['Componente de terreno']);
+    expect(soon(pn.items)).toEqual([]);
     expect(acoes(pn.items)).toEqual(expect.arrayContaining(['regiaoSubdivisao', 'regiaoPlataforma', 'regiaoPlataformaElemento', 'regiaoNivelada']));
     expect(folhas(pn.items).some((it) => it.kind === 'tool' && it.tool === 'terrainRegion')).toBe(true);
   });

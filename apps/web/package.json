@@ -8,13 +8,14 @@
     "build": "vite build && node ../../scripts/copiar-wasm-dist.mjs"
   },
   "dependencies": {
-    "@hestia/geom": "*",
-    "@hestia/model": "*",
     "@hestia/engine": "*",
-    "@hestia/tools": "*",
-    "@hestia/render": "*",
+    "@hestia/geom": "*",
     "@hestia/io": "*",
+    "@hestia/model": "*",
     "@hestia/plugin-api": "*",
+    "@hestia/render": "*",
+    "@hestia/tools": "*",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zustand": "^5.0.0"
