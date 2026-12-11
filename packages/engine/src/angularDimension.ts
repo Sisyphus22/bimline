@@ -1,7 +1,8 @@
 import { add, dot, mul, norm, sub, type Vec2 } from '@hestia/geom';
-import { angularDimensionData, coreSpan, levelRoomSeparators, projectGrids, type Dimension, type Id, type Project } from '@hestia/model';
+import { angularDimensionData, coreSpan, curveMeasureOf, levelRoomSeparators, projectGrids, type Dimension, type Id, type Project } from '@hestia/model';
 import { frameOfWall } from './resolve.ts';
 import { pointAt, tangentAt } from './frame.ts';
+import { resolveCurveDimension } from './radialDimension.ts';
 
 interface WallRefLine {
   p: Vec2;
@@ -95,6 +96,8 @@ export function angularReachLinks(center: Vec2, dirA: Vec2, dirB: Vec2, radius: 
 export function resolveAngularDimension(p: Project, levelId: Id, d: Dimension): Dimension {
   const a = d.angular;
   if (!a) return d;
+  // Radius, diameter and arc length dimensions follow their curve.
+  if (curveMeasureOf(a)) return resolveCurveDimension(p, levelId, d);
   const ra = refLine(p, levelId, a.refA);
   const rb = refLine(p, levelId, a.refB);
   if (!ra || !rb) return d;

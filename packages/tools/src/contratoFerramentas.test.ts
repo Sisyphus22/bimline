@@ -68,6 +68,8 @@ const SEM_TRACADO = new Set([
   'spotElevation', 'spotCoordinate', 'northArrow', 'terrainSpot',
   // Definir norte (N3): dois cliques só medem o ângulo; não criam elemento no modelo.
   'defineNorth',
+  // Radial, Diameter and Arc Length dimensions: pick a curve, then one click places the dimension (nothing is traced).
+  'radialDimension', 'diameterDimension', 'arcLengthDimension',
 ]);
 
 function idsDoRegistro(): string[] {

@@ -1,5 +1,5 @@
 import { add, len, mul, sub, type Vec2 } from '@hestia/geom';
-import type { AngularDimension, AngularDimensionSide, Dimension, Project } from './types.ts';
+import type { AngularDimension, AngularDimensionSide, CurveDimensionMeasure, Dimension, Project } from './types.ts';
 import type { DimensionStyle } from './dimensionContract.ts';
 import { resolveDimEnd } from './dimensionRefs.ts';
 import { leaderStyleOf } from './dimensionStyle.ts';
@@ -103,8 +103,22 @@ export function effectiveDimStyle(style: DimensionStyle, d: Pick<Dimension, 'tic
   };
 }
 
+/** Which curve measure an angular record carries (radius, diameter, arc length), or null for a plain angle. */
+export function curveMeasureOf(a: Pick<AngularDimension, 'measure'>): CurveDimensionMeasure | null {
+  return a.measure === 'radius' || a.measure === 'diameter' || a.measure === 'arcLength' ? a.measure : null;
+}
+
+/** Length a curve dimension shows, in metres: the radius, twice the radius, or radius × swept angle. */
+export function curveDimensionLength(a: Pick<AngularDimension, 'measure' | 'curveRadius' | 'radius' | 'value'>): number {
+  const r = a.curveRadius ?? a.radius;
+  if (a.measure === 'diameter') return roundMm(2 * r);
+  if (a.measure === 'arcLength') return roundMm(r * a.value);
+  return roundMm(r);
+}
+
 /** Valor da cota em metros, arredondado a 1 mm; em cota angular, o ângulo em radianos. */
 export function dimensionValue(p: Pick<Project, 'elements'>, d: Dimension): number {
+  if (d.angular && curveMeasureOf(d.angular)) return curveDimensionLength(d.angular);
   if (d.angular) return d.angular.value;
   const { a, b } = dimensionPoints(p, d);
   return roundMm(len(sub(b, a)));
@@ -121,6 +135,15 @@ export function formatDimension(d: Dimension, meters: number, units = defaultUni
   // Os campos da própria cota sobrepõem o estilo global (quando dado).
   const prefix = d.prefix ?? style?.prefix ?? '';
   const suffix = d.suffix ?? style?.suffix ?? '';
+  const curve = d.angular ? curveMeasureOf(d.angular) : null;
+  if (d.angular && curve) {
+    // Radius "R 1.50", diameter "Ø 3.00", arc length "4.71": lengths in the project units (or the dimension's own unit).
+    const dUnit = d.unit ?? style?.unit;
+    const unit = dUnit && dUnit !== 'project' ? dUnit : undefined;
+    const text = formatQuantity(units, 'length', curveDimensionLength(d.angular), { unit, decimals: d.precision ?? style?.precision ?? d.angular.precision, withUnit: !suffix });
+    const symbol = curve === 'radius' ? 'R ' : curve === 'diameter' ? 'Ø ' : '';
+    return `${prefix}${symbol}${text}${suffix}`;
+  }
   if (d.angular) {
     const text = formatQuantity(units, 'angle', d.angular.value, { decimals: d.precision ?? style?.precision ?? d.angular.precision, withUnit: !suffix });
     return `${prefix}${text}${suffix}`;
@@ -163,12 +186,66 @@ export interface AngularDimensionGeometry {
   textAt: Vec2;
   textRotation: number;
   value: number;
+  /** Set for curve dimensions. Radius/diameter: `arc` is the straight leader and `ticks` are the arrowhead at the curve. */
+  kind?: CurveDimensionMeasure;
+}
+
+/** Readable text angle (degrees, −90 < θ ≤ 90) for a direction. */
+function readableDeg(u: Vec2): number {
+  let r = (Math.atan2(u.y, u.x) * 180) / Math.PI;
+  while (r > 90) r -= 180;
+  while (r <= -90) r += 180;
+  return r;
+}
+
+/**
+ * Radius or diameter dimension: a straight leader from the centre (radius) or across the whole circle (diameter) with an
+ * open arrowhead where it meets the curve, a small centre mark (radius) and the value along the leader.
+ */
+function radialDimensionGeometry(d: Dimension, a: AngularDimension, kind: 'radius' | 'diameter'): AngularDimensionGeometry | null {
+  const r = a.curveRadius ?? a.radius;
+  const l = Math.hypot(a.to.x, a.to.y);
+  if (!(r > 0) || !(l > 0)) return null;
+  const u: Vec2 = { x: a.to.x / l, y: a.to.y / l };
+  const n: Vec2 = { x: -u.y, y: u.x };
+  const tip = add(a.center, mul(u, r));
+  const tail = kind === 'diameter' ? sub(a.center, mul(u, r)) : a.center;
+  const head = Math.min(0.15, r * 0.25);
+  const barbs = (at: Vec2, back: Vec2): [[Vec2, Vec2], [Vec2, Vec2]] => [
+    [at, add(add(at, mul(back, head)), mul(n, head * 0.35))],
+    [at, sub(add(at, mul(back, head)), mul(n, head * 0.35))],
+  ];
+  const ticks = barbs(tip, mul(u, -1));
+  const extensions: Array<[Vec2, Vec2]> = [];
+  if (kind === 'diameter') extensions.push(...barbs(tail, u));
+  else {
+    const m = Math.min(0.1, r * 0.15);
+    extensions.push([add(a.center, { x: -m, y: 0 }), add(a.center, { x: m, y: 0 })], [add(a.center, { x: 0, y: -m }), add(a.center, { x: 0, y: m })]);
+  }
+  const textRotation = readableDeg(u);
+  const rad = (textRotation * Math.PI) / 180;
+  const up: Vec2 = { x: -Math.sin(rad), y: Math.cos(rad) };
+  const along = kind === 'diameter' ? add(a.center, mul(u, r * 0.5)) : add(a.center, mul(u, r * 0.6));
+  return {
+    center: a.center,
+    start: tail,
+    end: tip,
+    arc: [tail, tip],
+    extensions,
+    ticks,
+    textAt: d.textAt ?? add(along, mul(up, 0.18)),
+    textRotation,
+    value: kind === 'diameter' ? 2 * r : r,
+    kind,
+  };
 }
 
 /** Geometria da cota angular a partir do centro, das direções unitárias e do raio. */
 export function angularDimensionGeometry(d: Dimension, segments = 24): AngularDimensionGeometry | null {
   const a = d.angular;
   if (!a || !(a.radius > 0)) return null;
+  const curve = curveMeasureOf(a);
+  if (curve === 'radius' || curve === 'diameter') return radialDimensionGeometry(d, a, curve);
   const angleA = Math.atan2(a.from.y, a.from.x);
   const angleB = Math.atan2(a.to.y, a.to.x);
   let delta = angleB - angleA;
@@ -176,6 +253,8 @@ export function angularDimensionGeometry(d: Dimension, segments = 24): AngularDi
   while (delta <= -Math.PI) delta += Math.PI * 2;
   // A volta percorre o arco longo (> π), no sentido contrário ao arco curto: o desenho dos modos menor/maior não muda.
   if (a.side === 'reflex') delta = delta > 0 ? delta - Math.PI * 2 : delta + Math.PI * 2;
+  // Arc length dimensions always run counter-clockwise from `from` to `to`; only a half circle can wrap to −π here.
+  if (curve === 'arcLength' && delta < 0) delta += Math.PI * 2;
   const pointAt = (angle: number, radius: number): Vec2 => ({ x: a.center.x + Math.cos(angle) * radius, y: a.center.y + Math.sin(angle) * radius });
   const arc: Vec2[] = [];
   // Mais segmentos no arco longo para a curvatura não ficar angulosa.
@@ -194,8 +273,9 @@ export function angularDimensionGeometry(d: Dimension, segments = 24): AngularDi
     return [{ x: point.x - u.x * tick, y: point.y - u.y * tick }, { x: point.x + u.x * tick, y: point.y + u.y * tick }];
   };
   const mid = angleA + delta / 2;
-  const textAt = d.textAt ?? pointAt(mid, a.radius + Math.max(0.12, a.radius * 0.12));
-  const rotationRaw = (mid * 180) / Math.PI;
+  // Arc length: the value runs along the arc (tangent), just outside it, like Revit.
+  const textAt = d.textAt ?? pointAt(mid, a.radius + (curve === 'arcLength' ? 0.18 : Math.max(0.12, a.radius * 0.12)));
+  const rotationRaw = curve === 'arcLength' ? (mid * 180) / Math.PI + 90 : (mid * 180) / Math.PI;
   let textRotation = rotationRaw;
   while (textRotation > 90) textRotation -= 180;
   while (textRotation <= -90) textRotation += 180;
@@ -211,6 +291,7 @@ export function angularDimensionGeometry(d: Dimension, segments = 24): AngularDi
     textAt,
     textRotation,
     value: Math.abs(delta),
+    ...(curve ? { kind: curve } : {}),
   };
 }
 

@@ -487,7 +487,8 @@ export function drawDimension(l: DimLayout, scale: number, look: DimLook): DimOp
     }
     for (const pts of partes) out.strokes.push(st(pts));
     for (const seg of g.extensions) out.strokes.push(st([...seg]));
-    if (style.tick === 'slash') for (const t of g.ticks) out.strokes.push(st([...t], mk));
+    // Radius/diameter: the ticks are already the arrowhead where the leader meets the curve.
+    if (style.tick === 'slash' || g.kind === 'radius' || g.kind === 'diameter') for (const t of g.ticks) out.strokes.push(st([...t], mk));
     else if (g.arc.length >= 2) {
       const n = g.arc.length;
       markerOps(style.tick, g.arc[0]!, norm(sub(g.arc[1]!, g.arc[0]!)), style.tickSize, mPerMm, look, mk, out);

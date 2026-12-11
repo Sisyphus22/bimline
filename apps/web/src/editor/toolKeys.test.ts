@@ -35,7 +35,9 @@ describe('perfis de atalho', () => {
     // Colar é um modo transitório (Ctrl+V ou o botão Colar), não uma ferramenta da faixa: fica sem sequência de letras.
     const ferramentas = Object.keys(TOOL_LABEL).filter((id) => id !== 'select' && id !== 'perimeter' && id !== 'paste' && id !== 'plugin' && id !== 'defineNorth'); // 'defineNorth': uso raro (uma vez por projeto), aberta pela faixa e pelo diálogo Localização; decisão do dono: sem atalho // 'plugin' (SUPLEMENTOS): aberta pelo botão do suplemento, sem tecla
     for (const perfil of perfis) {
-      for (const id of ferramentas) expect(SHORTCUT_PROFILES[perfil][id as keyof typeof TOOL_LABEL], `${perfil}:${id}`).toBeTruthy();
+      // Simple profile: no free key is left for the curve dimensions (Radial, Diameter, Arc Length); the Revit profile has them.
+      const semTeclaLivre = perfil === 'simples' ? new Set(['radialDimension', 'diameterDimension', 'arcLengthDimension']) : new Set<string>();
+      for (const id of ferramentas) if (!semTeclaLivre.has(id)) expect(SHORTCUT_PROFILES[perfil][id as keyof typeof TOOL_LABEL], `${perfil}:${id}`).toBeTruthy();
     }
     expect(COMANDOS_COM_ATALHO).toEqual(expect.arrayContaining([...ferramentas, 'atalhos']));
   });

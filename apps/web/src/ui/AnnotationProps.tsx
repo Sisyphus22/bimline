@@ -14,6 +14,7 @@ import {
   dimensionValue,
   comandoRotacaoDaSetaNorte,
   formatDimension,
+  curveMeasureOf,
   indicaDaSetaNorte,
   levelDimensions,
   levelTexts,
@@ -208,7 +209,7 @@ export function angularSidePatch(a: AngularDimension, side: AngularDimensionSide
 export function AnnotationProps({ dim, text, line, region, tag, spot, revisionCloud, symbol, section, planId, sectionId }: NotaSelecionada & { planId?: Id | null; sectionId?: Id | null }): ReactElement {
   const p = useProject();
   const units = useUnits();
-  const { t } = useT();
+  const { t, lang } = useT();
   const levelId = useUi((s) => s.levelId);
   const nota = (c: AnnotationCommand): void => editor.store.exec(comVista(c, planId, sectionId));
   const famíliasSalvas = dimensionFamiliesOf(p.settings);
@@ -241,6 +242,34 @@ export function AnnotationProps({ dim, text, line, region, tag, spot, revisionCl
   };
   if (dim) {
     const medida = cota(dim);
+    const curve = dim.angular ? curveMeasureOf(dim.angular) : null;
+    if (dim.angular && curve) {
+      // Radius, diameter and arc length dimensions: the value comes from the curve; arc length also has its offset.
+      const L = (pt: string, en: string): string => (lang === 'pt' ? pt : en);
+      const shown = section ? dim : resolveAngularDimension(p, levelId, dim);
+      const a = shown.angular!;
+      const valor = formatDimension(shown, 0, units, dimensionFormatStyle(dimensionStyleFor(p.settings, dim)));
+      const titulo = curve === 'radius' ? L('Cota radial', 'Radial Dimension') : curve === 'diameter' ? L('Cota de diâmetro', 'Diameter Dimension') : L('Cota de comprimento de arco', 'Arc Length Dimension');
+      const curveR = a.curveRadius ?? a.radius;
+      const setOffset = (v: number): void => edit(() => nota({ type: 'updateDimension', levelId, id: dim.id, patch: { angular: { ...a, radius: Math.max(0.05, curveR + v) } } }));
+      return (
+        <>
+          {familiaHeader(dim)}
+          <Group title={titulo}>
+            <Row label={t('pra_fld_value')}><span className="val">{valor}</span></Row>
+            <Row label={t('pra_fld_text')} htmlFor="p-dtext">
+              <TextField id="p-dtext" value={dim.text ?? ''} placeholder={valor} onCommit={(v) => edit(() => nota({ type: 'updateDimension', levelId, id: dim.id, patch: { text: v.trim() === '' ? undefined : v } }))} />
+            </Row>
+            {curve === 'arcLength' && (
+              <Row label={L('Distância do arco', 'Offset from arc')} htmlFor="p-doffset"><NumField id="p-doffset" value={a.radius - curveR} decimals={2} quantity="length" onCommit={setOffset} /></Row>
+            )}
+            <Row label={t('pra_fld_decimals')}><select className="select" value={dim.precision ?? 2} onChange={(e) => edit(() => nota({ type: 'updateDimension', levelId, id: dim.id, patch: { precision: Number(e.target.value) as 0 | 1 | 2 | 3 } }))}><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></Row>
+            <Row label={t('pra_fld_text_height')} htmlFor="p-dheight">{/* units-ok: altura em mm, como no campo da cota linear */}<NumField id="p-dheight" value={dim.textHeight ?? 2.5} decimals={1} unit="mm" min={0.5} onCommit={(v) => edit(() => nota({ type: 'updateDimension', levelId, id: dim.id, patch: { textHeight: v } }))} /></Row>
+            <div className="prow"><span className="soft">{L('A cota acompanha a curva: mude a parede ou a linha e o valor se atualiza. Arraste o texto para movê-lo.', 'The dimension follows its curve: change the wall or line and the value updates. Drag the text to move it.')}</span></div>
+          </Group>
+        </>
+      );
+    }
     if (dim.angular) {
       // No corte a cota angular não resolve referências de planta: usa a geometria gravada (mesma regra do desenho).
       const shown = section ? dim : resolveAngularDimension(p, levelId, dim);

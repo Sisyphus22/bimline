@@ -317,7 +317,19 @@ export interface AngularDimension {
   textHeight?: number;
   precision?: 0 | 1 | 2 | 3;
   tickStyle?: 'slash' | 'arrow' | 'dot';
+  /**
+   * What the dimension measures. Absent = the angle (the original angular dimension). `radius`, `diameter` and
+   * `arcLength` measure a curve (a curved wall face/centre or an arc detail line) named by `refA`; `refB` repeats it.
+   * - radius/diameter: `to` is the direction of the leader from `center`; `radius` equals `curveRadius`.
+   * - arcLength: `from`/`to` point at the two ends of the curve; `radius` is the radius of the dimension arc.
+   */
+  measure?: CurveDimensionMeasure | 'angle';
+  /** Radius of the measured curve (radius, diameter and arc length dimensions). */
+  curveRadius?: number;
 }
+
+/** Dimensions that measure a curve (Revit: Radial, Diameter and Arc Length dimensions). */
+export type CurveDimensionMeasure = 'radius' | 'diameter' | 'arcLength';
 
 /** Cota alinhada entre `a` e `b` (decisão 0019). O valor é a distância entre os pontos resolvidos. */
 export interface Dimension {
