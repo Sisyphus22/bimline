@@ -4,13 +4,14 @@
  * shadow moved sideways and down by (D − d): eaves shade the wall under them, a deep window reveal shades the glass, a
  * column shades the wall behind it.
  *
- * Sloped faces (roof planes) have a depth that changes across them, so each corner moves by its OWN distance, and only
- * the part in front of the receiving surface casts: a hip end throws the shadow of its eave, not of the whole roof.
+ * Roofs cast from their real 3D undersides (t, d, z): each point moves by its OWN distance to the surface, and only the
+ * part in front of it casts. That is exact for any roof shape, hips with unequal slopes and faces seen end-on included:
+ * an eave throws an even band under it, with the corners filled by the hip ends.
  * Shadows are local relief: only things close in front of a surface shade it (deep space would need real lighting). In
  * sections nothing is cut-plane lit: the cut does not cast into the rooms.
  */
 import { intersection, union, type MultiPolygon, type Vec2 } from '@hestia/geom';
-import type { SectionOpening, SectionOrigin, SectionResult } from '@hestia/engine';
+import type { RoofShadowFace, SectionOpening, SectionOrigin, SectionResult } from '@hestia/engine';
 
 export interface ShadowPiece {
   /** Visible region of a surface (t, z). */
@@ -21,6 +22,8 @@ export interface ShadowPiece {
   plane?: { c: number; a: number; b: number };
   /** Same id on a caster and a receiver = the same thing: it never shades itself. */
   id?: string;
+  /** A receiving wall face at a slant to the view: depth at t is c + a·t. */
+  face?: { c: number; a: number };
 }
 
 /** Nothing further in front than this throws a shadow onto a surface (m). */
@@ -49,63 +52,94 @@ export function areaOf(m: MultiPolygon): number {
 
 const depthAt = (c: ShadowPiece, p: Vec2): number => (c.plane ? c.plane.c + c.plane.a * p.x + c.plane.b * p.y : c.depth);
 
-/** Keeps the part of a ring whose depth is at most `limit` (half-plane clip, since depth is linear in t and z). */
-function clipRing(ring: readonly Vec2[], c: ShadowPiece, limit: number): Vec2[] {
-  const out: Vec2[] = [];
+/** Receiver depth at t: its own face line for a slanted wall, else constant. */
+const faceOf = (r: ShadowPiece): { c: number; a: number } => r.face ?? { c: r.depth, a: 0 };
+
+/** Keeps the part of a ring where `k` ≥ 0 (k linear over the ring: a half-plane clip). */
+function clipBy<P>(ring: readonly P[], k: (p: P) => number, mix: (p: P, q: P, u: number) => P): P[] {
+  const out: P[] = [];
   for (let i = 0; i < ring.length; i++) {
     const p = ring[i]!;
     const q = ring[(i + 1) % ring.length]!;
-    const dp = depthAt(c, p) - limit;
-    const dq = depthAt(c, q) - limit;
-    if (dp <= 0) out.push(p);
-    if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) {
-      const t = dp / (dp - dq);
-      out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
-    }
+    const kp = k(p);
+    const kq = k(q);
+    if (kp >= 0) out.push(p);
+    if ((kp > 0 && kq < 0) || (kp < 0 && kq > 0)) out.push(mix(p, q, kp / (kp - kq)));
   }
   return out;
 }
 
-/** The shadow of a caster on a surface at depth D: each point moves by its own distance to that surface. */
-function shadowOf(c: ShadowPiece, D: number, sx: number, reach: number): MultiPolygon {
+/**
+ * The sun ray from a point at (t, z, depth d) goes +sx·k along t, −k in z and +k in depth until it meets the receiving face
+ * (depth c + a·t): k = (c + a·t − d) / (1 − a·sx). Only points between EPS and `reach` in front cast; each moves by its own k.
+ */
+function project<P>(ring: readonly P[], tz: (p: P) => Vec2, d: (p: P) => number, mix: (p: P, q: P, u: number) => P, face: { c: number; a: number }, sx: number, reach: number): Vec2[] | null {
+  const den = 1 - face.a * sx;
+  if (den < 0.1) return null; // sun grazing the face: no sensible shadow
+  const k = (p: P): number => { const v = tz(p); return (face.c + face.a * v.x - d(p)) / den; };
+  let kept = clipBy(ring, (p) => k(p) - EPS, mix);
+  if (kept.length < 3) return null;
+  kept = clipBy(kept, (p) => reach - k(p), mix);
+  if (kept.length < 3) return null;
+  const pts = kept.map((p) => { const v = tz(p); const kk = k(p); return { x: v.x + sx * kk, y: v.y - kk }; });
+  return Math.abs(areaOf([[pts]])) > 1e-6 ? pts : null;
+}
+
+const mix2 = (p: Vec2, q: Vec2, u: number): Vec2 => ({ x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u });
+type P3 = { t: number; d: number; z: number };
+const mix3 = (p: P3, q: P3, u: number): P3 => ({ t: p.t + (q.t - p.t) * u, d: p.d + (q.d - p.d) * u, z: p.z + (q.z - p.z) * u });
+
+/** The shadow of a caster (flat or sloped, in (t, z)) on a receiving face. */
+function shadowOf(c: ShadowPiece, face: { c: number; a: number }, sx: number, reach: number): MultiPolygon {
   const out: MultiPolygon = [];
   for (const poly of c.polygons) {
     const rings: Vec2[][] = [];
     for (const [i, ring] of poly.entries()) {
-      // Holes of a sloped face are dropped (rare, and a hole only lets light through).
-      if (i > 0 && c.plane) continue;
-      const kept = c.plane ? clipRing(ring, c, D - EPS) : ring;
-      if (kept.length < 3) { if (i === 0) break; continue; }
-      rings.push(kept.map((p) => {
-        const d = Math.min(reach, D - depthAt(c, p));
-        return { x: p.x + sx * d, y: p.y - d };
-      }));
+      const r = project(ring, (p) => p, (p) => depthAt(c, p), mix2, face, sx, reach);
+      if (!r) { if (i === 0) break; continue; }
+      rings.push(r);
     }
     if (rings.length) out.push(rings);
   }
   return out;
 }
 
+/** Shadow of a roof underside (3D, in (t, d, z)) on a receiving face. */
+const shadowOfFace = (f: RoofShadowFace, face: { c: number; a: number }, sx: number, reach: number): Vec2[] | null =>
+  project(f.ring, (p) => ({ x: p.t, y: p.z }), (p) => p.d, mix3, face, sx, reach);
+
 /**
  * Shadow regions on each receiving surface. `casters` are everything that can throw shadow; `receivers` the visible
- * surfaces. `sun` = 'left' moves shadows to +t (right) and down.
+ * surfaces; `roofFaces` roof undersides in 3D. `sun` = 'left' moves shadows to +t (right) and down.
  */
-export function castShadows(casters: readonly ShadowPiece[], receivers: readonly ShadowPiece[], sun: 'left' | 'right' = 'left', reach = REACH_ELEVATION): MultiPolygon[] {
+export function castShadows(casters: readonly ShadowPiece[], receivers: readonly ShadowPiece[], sun: 'left' | 'right' = 'left', reach = REACH_ELEVATION, roofFaces: readonly RoofShadowFace[] = []): MultiPolygon[] {
   const sx = sun === 'left' ? 1 : -1;
   const cs = casters.map((c) => ({ ...c, box: boxOf(c.polygons) })).filter((c) => c.box);
   const out: MultiPolygon[] = [];
   for (const r of receivers) {
     const rb = boxOf(r.polygons);
     if (!rb) continue;
+    const face = faceOf(r);
+    // Depth range of the receiver over its width.
+    const dA = face.c + face.a * rb.x0;
+    const dB = face.c + face.a * rb.x1;
+    const rNear = Math.min(dA, dB);
+    const rFar = Math.max(dA, dB);
     const moved: MultiPolygon[] = [];
     for (const c of cs) {
       if (r.id !== undefined && c.id === r.id) continue;
-      const near = r.depth - c.depth;
-      if (near <= EPS || near > reach + 1e-9) continue;
+      if (rFar - c.depth <= EPS || rNear - c.depth > reach + 1e-9) continue;
       const b = c.box!;
-      if (!overlaps({ x0: Math.min(b.x0, b.x0 + sx * near), x1: Math.max(b.x1, b.x1 + sx * near), y0: b.y0 - near, y1: b.y1 }, rb)) continue;
-      const sh = shadowOf(c, r.depth, sx, reach);
+      const far = rFar - c.depth;
+      if (!overlaps({ x0: Math.min(b.x0, b.x0 + sx * far), x1: Math.max(b.x1, b.x1 + sx * far), y0: b.y0 - far, y1: b.y1 }, rb)) continue;
+      const sh = shadowOf(c, face, sx, reach);
       if (sh.length) moved.push(sh);
+    }
+    for (const f of roofFaces) {
+      const sh = shadowOfFace(f, face, sx, reach);
+      if (!sh) continue;
+      const fb = boxOf([[sh]]);
+      if (fb && overlaps(fb, rb)) moved.push([[sh]]);
     }
     if (!moved.length) continue;
     try {
@@ -141,17 +175,37 @@ export function sectionShadows(s: SectionResult, sun: 'left' | 'right', skip: (o
   const beyond = s.beyond.filter((b) => !b.passive && !skip(b));
   const openings = s.openings.filter((o) => !skip(o));
   // The cut plane is not a light source's obstacle (the front of the building is cut away), so the cut never casts.
+  // Roofs cast from their 3D undersides (elevations only: in a section the cut-away building is lit from the cut, and a
+  // roof over the room would shade every back wall); their visible faces don't cast a second time.
+  const roofFaces = !isSection ? (s.roofShadowFaces ?? []).filter((f) => !skip({ roofId: f.roofId })) : [];
   const casters: ShadowPiece[] = [
-    ...beyond.map((b): ShadowPiece => ({ polygons: b.polygons, depth: b.depth, ...(b.depthPlane ? { plane: b.depthPlane } : {}) })),
+    ...beyond.filter((b) => b.roofId === undefined).map((b): ShadowPiece => ({ polygons: b.polygons, depth: b.depth, ...(b.depthPlane ? { plane: b.depthPlane } : b.faceDepth ? { plane: { ...b.faceDepth, b: 0 } } : {}) })),
     ...openings.map((o) => ({ polygons: o.polygons, depth: o.depth, id: `o:${o.openingId}` })),
   ];
   // Roof planes seen at a slant don't receive (their depth changes across them); walls, floors and openings do.
+  // A window in a slanted wall takes the slant of that wall (the wall face whose depth over the window is the window's).
+  const slanted = beyond.filter((b) => b.faceDepth && b.wallId !== undefined).map((b) => ({ f: b.faceDepth!, box: boxOf(b.polygons) }));
+  const slantOf = (o: SectionOpening): { c: number; a: number; near: number } | undefined => {
+    const ob = boxOf(o.polygons);
+    if (!ob) return undefined;
+    const tm = (ob.x0 + ob.x1) / 2;
+    for (const w of slanted) {
+      if (!w.box || tm < w.box.x0 || tm > w.box.x1) continue;
+      const near = Math.min(w.f.c + w.f.a * ob.x0, w.f.c + w.f.a * ob.x1);
+      if (Math.abs(near - o.depth) < 0.3) return { ...w.f, near };
+    }
+    return undefined;
+  };
   const receivers: ShadowPiece[] = [
-    ...beyond.filter((b) => b.roofId === undefined && !b.depthPlane).map((b) => ({ polygons: b.polygons, depth: b.depth })),
+    ...beyond.filter((b) => b.roofId === undefined && !b.depthPlane).map((b) => ({ polygons: b.polygons, depth: b.depth, ...(b.faceDepth ? { face: b.faceDepth } : {}) })),
     // The glass and sashes of a window sit back from the wall face: the reveal (head and jamb) shades them.
-    ...openings.map((o) => ({ polygons: o.polygons, depth: o.depth + recessOf(o), id: `o:${o.openingId}` })),
+    ...openings.map((o): ShadowPiece => {
+      const depth = o.depth + recessOf(o);
+      const face = slantOf(o);
+      return { polygons: o.polygons, depth, id: `o:${o.openingId}`, ...(face ? { face: { c: face.c + depth - face.near, a: face.a } } : {}) };
+    }),
   ];
-  const shadows = castShadows(casters, receivers, sun, isSection ? REACH_SECTION : REACH_ELEVATION);
+  const shadows = castShadows(casters, receivers, sun, isSection ? REACH_SECTION : REACH_ELEVATION, roofFaces);
   cache.set(s, { key: k, shadows });
   return shadows;
 }

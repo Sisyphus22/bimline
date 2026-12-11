@@ -5,12 +5,20 @@ import { EPS_T, lineIntervals, sectionFrame, type SectionLine } from './sectionG
 import type { SectionBeyond } from './section.ts';
 
 /** Telhado no corte (D3): quadriláteros da linha de corte por material e, além do plano, as faixas por camada. */
+/** A roof plane's underside as a 3D ring in view coordinates: t along the line, d depth from it, z height. */
+export interface RoofShadowFace {
+  roofId: Id;
+  ring: Array<{ t: number; d: number; z: number }>;
+}
+
 export interface RoofSection {
   /** Corte por água e camada, com o telhado de origem (`roofId`). */
   cut: Array<{ materialId: Id; polygon: Polygon; roofId: Id }>;
   beyond: SectionBeyond[];
   /** Arestas 3D do telhado (cumeeira, espigão, rincão, beiral, empena) projetadas, com os trechos visíveis entre as águas do próprio telhado. */
   edges: RoofEdgeCandidate[];
+  /** Underside of each roof plane in front of the line, in (t, d, z): what casts the eave shadows (Bimline). */
+  shadowFaces: RoofShadowFace[];
   /** Cotas extremas (Infinity/-Infinity sem telhado na linha). */
   zMin: number;
   zMax: number;
@@ -70,7 +78,7 @@ export function squareCutRun(percent: number, thickness: number): number {
  * águas convexas, que é o caso das formas predefinidas).
  */
 export function sectionOfRoofs(roofs: ResolvedRoof[], line: SectionLine): RoofSection {
-  const out: RoofSection = { cut: [], beyond: [], edges: [], zMin: Infinity, zMax: -Infinity };
+  const out: RoofSection = { cut: [], beyond: [], edges: [], shadowFaces: [], zMin: Infinity, zMax: -Infinity };
   const { length, d, n, slab } = sectionFrame(line);
   if (length < 1e-6) return out;
   const along = (v: Vec2): number => (v.x - line.a.x) * d.x + (v.y - line.a.y) * d.y;
@@ -88,6 +96,14 @@ export function sectionOfRoofs(roofs: ResolvedRoof[], line: SectionLine): RoofSe
         .map(([t0, t1]): [number, number] => [Math.max(0, t0), Math.min(length, t1)])
         .filter(([lo, hi]) => hi - lo >= EPS_T);
       const view = intersection(pl.polygon, slab);
+      // Cast shadows: the underside of the lowest layer, whatever part of it is hidden (a hidden face still blocks the sun).
+      const lowest = layers[layers.length - 1];
+      if (lowest) {
+        for (const piece of view) {
+          const outer = piece[0];
+          if (outer && outer.length >= 3) out.shadowFaces.push({ roofId: r.roofId, ring: outer.map((v) => ({ t: along(v), d: dist(v), z: planeZ(pl, v) - lowest.below - lowest.thickness })) });
+        }
+      }
       for (const l of layers) {
         const top = (v: Vec2): number => planeZ(pl, v) - l.below;
         const G = pl.percent / 100;

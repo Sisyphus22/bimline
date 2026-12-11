@@ -7,9 +7,9 @@ import { junctionLevel, layerPartsOf, wallLayerBandsAfterJunction } from './junc
 import { resolveSlabs, slabRiseAt } from './slabs.ts';
 import { sectionOfCeilings } from './sectionCeilings.ts';
 import { resolveRoofs } from './roofs.ts';
-import { sectionOfRoofs, type RoofEdgeCandidate } from './sectionRoofs.ts';
+import { sectionOfRoofs, type RoofEdgeCandidate, type RoofShadowFace } from './sectionRoofs.ts';
 
-export { sectionOfRoofs, squareCutRun, type RoofSection, type RoofEdgeCandidate } from './sectionRoofs.ts';
+export { sectionOfRoofs, squareCutRun, type RoofSection, type RoofEdgeCandidate, type RoofShadowFace } from './sectionRoofs.ts';
 import { frameOfWall, openingGeometry, resolveLevel } from './resolve.ts';
 import { buildOpeningModel } from './openingModel.ts';
 import type { OpeningModel } from './openingModelTypes.ts';
@@ -97,6 +97,8 @@ export interface SectionBeyond extends SectionOrigin {
   depthPlane?: { c: number; a: number; b: number };
   /** Água vista de perfil (de ponta): não esconde nada; só sobram as arestas dela onde nada a cobre. */
   passive?: boolean;
+  /** Bimline: a wall face not square to the view: its depth at t is c + a·t (for cast shadows only, not occlusion). */
+  faceDepth?: { c: number; a: number };
   polygons: MultiPolygon;
 }
 
@@ -176,6 +178,30 @@ export interface SectionResult {
    * do objeto (chave do WeakMap) se perde no caminho. O guarda-corpo precisa do plano para pedir o corte ao kernel.
    */
   plano?: SectionLine;
+  /** Roof undersides in (t, d, z), for cast shadows (Bimline). Absent without roofs in front of the line. */
+  roofShadowFaces?: RoofShadowFace[];
+}
+
+/**
+ * Bimline: the depth line of the face of a wall piece that looks at the view (the longest edge on the near side of the
+ * plan ring), or nothing when the wall is square to the view. Cast shadows use it on walls drawn at a slant.
+ */
+function nearFaceDepth(ring: readonly Vec2[], along: (v: Vec2) => number, dist: (v: Vec2) => number): { c: number; a: number } | undefined {
+  let ct = 0; let cd = 0;
+  for (const v of ring) { ct += along(v); cd += dist(v); }
+  ct /= ring.length; cd /= ring.length;
+  let best: { c: number; a: number; span: number } | undefined;
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i]!; const q = ring[(i + 1) % ring.length]!;
+    const tp = along(p); const tq = along(q);
+    const span = Math.abs(tq - tp);
+    if (span < 1e-6) continue;
+    const a = (dist(q) - dist(p)) / (tq - tp);
+    const c = dist(p) - a * tp;
+    if (c + a * ct >= cd) continue; // far side of the piece
+    if (!best || span > best.span) best = { c, a, span };
+  }
+  return best && Math.abs(best.a) > 1e-4 ? { c: best.c, a: best.a } : undefined;
 }
 
 /**
@@ -207,6 +233,7 @@ export interface SectionLevelPart {
   snapRings: SectionSnapRing[];
   /** Arestas 3D dos telhados do pavimento, ainda sem a oclusão por paredes e pisos (feita na montagem). */
   roofEdges?: RoofEdgeCandidate[];
+  roofShadowFaces?: RoofShadowFace[];
   zMin: number;
   zMax: number;
 }
@@ -319,6 +346,7 @@ export function sectionLevelPart(p: Project, levelId: Id, line: SectionLine): Se
   // Telhados (D3): como as lajes, por água e por camada (cada faixa segue a cota da água menos `below`).
   const rf = sectionOfRoofs(resolveRoofs(p, levelId), line);
   roofEdges.push(...rf.edges);
+  const roofShadowFaces = rf.shadowFaces;
   for (const c of rf.cut) addCut(c.materialId, c.polygon, { roofId: c.roofId });
   beyond.push(...rf.beyond);
   grow(rf.zMin, rf.zMax);
@@ -387,11 +415,13 @@ export function sectionLevelPart(p: Project, levelId: Id, line: SectionLine): Se
           const tMin = Math.max(0, Math.min(...ts));
           const tMax = Math.min(length, Math.max(...ts));
           if (tMax - tMin < EPS_T) continue;
+          const faceDepth = nearFaceDepth(outer, along, dist);
           beyond.push({
             wallId: w.id,
             materialId: layer.materialId,
             layerIndex: layer.layerIndex,
             depth: Math.max(0, Math.min(...outer.map(dist))),
+            ...(faceDepth ? { faceDepth } : {}),
             // Topo plano: retângulo; topo inclinado: projeção exata do prisma (como as lajes inclinadas).
             polygons: band.slope ? prismProjection(outer, along, () => z0, (v) => rw.baseZ + bandTopAt(band, v)) : vaosCont.length > 0 ? difference([[rect(tMin, tMax, z0, z1)]], vazioDoVaoNaVista(vaosCont, { a: line.a, d }, tMin, tMax)) : [[rect(tMin, tMax, z0, z1)]],
           });
@@ -438,7 +468,7 @@ export function sectionLevelPart(p: Project, levelId: Id, line: SectionLine): Se
       });
     }
   }
-  return { cuts, beyond, openings, membranes, snapRings, roofEdges, zMin, zMax };
+  return { cuts, beyond, openings, membranes, snapRings, roofEdges, ...(roofShadowFaces.length ? { roofShadowFaces } : {}), zMin, zMax };
 }
 
 export function computeSection(p: Project, line: SectionLine, levelIds: Id[] = p.levels.map((l) => l.id)): SectionResult {
@@ -468,10 +498,12 @@ function assembleSectionBase(p: Project, line: SectionLine, parts: readonly Sect
   const membranes: SectionMembrane[] = [];
   const openings: SectionOpening[] = [];
   const edgeCands: RoofEdgeCandidate[] = [];
+  const shadowFaces: RoofShadowFace[] = [];
   let zMin = Infinity;
   let zMax = -Infinity;
   for (const part of parts) {
     if (part.roofEdges) edgeCands.push(...part.roofEdges);
+    if (part.roofShadowFaces) shadowFaces.push(...part.roofShadowFaces);
     for (const c of part.cuts) {
       const key = `${c.materialId}|${c.hatch ?? ''}`;
       const entry = cutBy.get(key) ?? { materialId: c.materialId, hatch: c.hatch, items: [] };
@@ -527,5 +559,5 @@ function assembleSectionBase(p: Project, line: SectionLine, parts: readonly Sect
   const levels = p.levels.map((l) => ({ levelId: l.id, name: l.name, z: l.elevation }));
   if (!isFinite(zMin)) return { ...empty, levels };
   const roofEdges = visibleRoofEdges(edgeCands, cut, beyondVisible, openingsVisible);
-  return { length, zMin, zMax, cut, silhouette, beyond: beyondVisible, openings: openingsVisible, membranes, levels, ...(roofEdges.length > 0 ? { roofEdges } : {}), ...(snapRings.length > 0 ? { snapRings } : {}) };
+  return { length, zMin, zMax, cut, silhouette, beyond: beyondVisible, openings: openingsVisible, membranes, levels, ...(roofEdges.length > 0 ? { roofEdges } : {}), ...(snapRings.length > 0 ? { snapRings } : {}), ...(shadowFaces.length > 0 ? { roofShadowFaces: shadowFaces } : {}) };
 }

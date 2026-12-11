@@ -64,3 +64,33 @@ describe('shadows on an elevation', () => {
     expect(shadowFills(elevation(false))).toHaveLength(0);
   });
 });
+
+// ---- a hip roof on a house seen at a slant: the eave band stays even along the whole wall ----
+import { makeRoof } from '@hestia/model';
+import { sectionShadows } from './shadows.ts';
+
+function hipHouse(turnDeg: number) {
+  const store = new ProjectStore(createEmptyProject());
+  const W = 8; const D = 7;
+  const walls: Array<[number, number, number, number]> = [[0, 0, W, 0], [W, 0, W, D], [W, D, 0, D], [0, D, 0, 0]];
+  walls.forEach(([ax, ay, bx, by], i) => store.exec({ type: 'addWall', wall: makeWall({ id: `w${i}`, a: { x: ax, y: ay }, b: { x: bx, y: by }, typeId: 'wt_alv14', levelId: 'lv_0', height: 2.8 }) }));
+  const o = 0.6;
+  store.exec({ type: 'addRoof', roof: makeRoof({ id: 'r1', typeId: Object.keys(store.project.roofTypes)[0]!, levelId: 'lv_0', boundary: [{ x: -o, y: -o }, { x: W + o, y: -o }, { x: W + o, y: D + o }, { x: -o, y: D + o }], shape: 'hip', heightOffset: 2.8, slopePercent: 40 }) });
+  const ang = (turnDeg * Math.PI) / 180; const L = W / 2 + 2;
+  const s = computeSection(store.project, { a: { x: W / 2 - L * Math.cos(ang), y: -3 - L * Math.sin(ang) }, b: { x: W / 2 + L * Math.cos(ang), y: -3 + L * Math.sin(ang) }, depth: 15 });
+  return sectionShadows(s, 'left', () => false, `hip${turnDeg}`);
+}
+
+describe('eave shadow of a hip roof', () => {
+  for (const turn of [0, 8]) it(`is an even band ${turn}° off square`, () => {
+    const all = hipHouse(turn);
+    expect(all.length).toBeGreaterThan(0);
+    // The biggest shadow (on the front wall): its lower edge is level, not a wedge.
+    const big = all.reduce((a, b) => (areaOf(b) > areaOf(a) ? b : a));
+    const pts = big.flat(2);
+    const x0 = Math.min(...pts.map((p) => p.x)); const x1 = Math.max(...pts.map((p) => p.x));
+    const lowAt = (x: number) => Math.min(...pts.filter((p) => Math.abs(p.x - x) < 0.3).map((p) => p.y));
+    expect(Math.abs(lowAt(x0) - lowAt(x1))).toBeLessThan(0.08);
+    expect(x1 - x0).toBeGreaterThan(6);
+  });
+});
