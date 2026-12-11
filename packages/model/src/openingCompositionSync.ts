@@ -18,7 +18,7 @@ import type {
  * o vão/peça não mudava). Chaves de `LeafOptions` têm o mesmo nome no tipo e na opção da célula de folha.
  */
 export const OPTION_KEYS = [
-  'leafStyle', 'handle', 'glassRatio', 'hinges', 'leafThickness', 'leafMaterialId', 'glassKind', 'glassThickness', 'grid',
+  'slidingSides', 'leafStyle', 'handle', 'glassRatio', 'hinges', 'leafThickness', 'leafMaterialId', 'glassKind', 'glassThickness', 'grid',
   'tiltAxis', 'leafSide', 'leafUndercut', 'handleHeight', 'handleInset', 'angle2d', 'angle3d', 'showSwing', 'swingStyle', 'leafPlan',
 ] as const satisfies readonly (keyof LeafOptions)[];
 

@@ -126,7 +126,7 @@ export type CellSize = { mode: 'fixed'; value: number } | { mode: 'fill'; weight
 /** Opções de folha reaproveitadas do tipo atual (mesmos nomes, mesmos padrões por leitura). */
 export type LeafOptions = Pick<
   OpeningType,
-  | 'leafStyle' | 'handle' | 'glassRatio' | 'hinges' | 'leafThickness' | 'leafMaterialId' | 'glassKind' | 'glassThickness' | 'grid'
+  | 'slidingSides' | 'leafStyle' | 'handle' | 'glassRatio' | 'hinges' | 'leafThickness' | 'leafMaterialId' | 'glassKind' | 'glassThickness' | 'grid'
   | 'tiltAxis' | 'leafSide' | 'leafUndercut' | 'handleHeight' | 'handleInset' | 'angle2d' | 'angle3d' | 'showSwing' | 'swingStyle' | 'leafPlan'
 >;
 

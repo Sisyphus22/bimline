@@ -115,9 +115,12 @@ function buildSlidingWindow(c: Ctx): void {
   addPart(c, 'track-sill', 'track', 'metal', box(l.t0, l.t1, body.s0, body.s1, c.J, c.J + 0.01));
   for (let k = 0; k < n; k++) {
     const center = center0 + (k - (n - 1) / 2) * spacing;
-    const sCenter = c.Cd + (k - (n - 1) / 2) * pitch;
-    const moving = k % 2 === 1;
-    const motion: PartMotion | undefined = moving ? { kind: 'slide', dt: -1, ds: 0, dz: 0, travel } : undefined;
+    // Bimline X-O-X: with `slidingSides` and 3 leaves, the middle leaf is fixed on the inner track and the two side
+    // leaves run on the outer track, each sliding in over the middle one.
+    const xox = c.t.slidingSides === true && n === 3;
+    const sCenter = xox ? c.Cd + (k === 1 ? -pitch / 2 : pitch / 2) : c.Cd + (k - (n - 1) / 2) * pitch;
+    const moving = xox ? k !== 1 : k % 2 === 1;
+    const motion: PartMotion | undefined = moving ? { kind: 'slide', dt: xox ? (k === 0 ? 1 : -1) : -1, ds: 0, dz: 0, travel } : undefined;
     addWindowLeaf(c, k, center - leafW / 2, center + leafW / 2, z0, z1, sCenter, motion);
     c.openings.push({
       leaf: k,

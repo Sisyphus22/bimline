@@ -3,7 +3,7 @@ import { guardaCorpoCorteOps } from './guardaCorpo.ts';
 import { terrenoCorteOps, terrenoCorteRealce } from './terreno.ts';
 import { massaCorteOps } from './massa.ts';
 import { CLOSED, openingLinePaths, roofDrawingsOf, semFrestas, type ProjectedRing, type SectionBeyond, type SectionOpening, type SectionOrigin, type SectionResult } from '@hestia/engine';
-import { cotaExibida, dimensionStyleOf, formatQuantity, GRAPHICS_CATEGORIES, MAPA_ACABAMENTOS, materialDoAcabamento, SECTION_TEXT_MM, unitsOf, type Apresentacao, type GraphicsCategory, type HatchKind, type Id, type Material, type Project, type ResolvedUnits, type Tone } from '@hestia/model';
+import { cotaExibida, dimensionStyleOf, sectionGraphicsOf, formatQuantity, GRAPHICS_CATEGORIES, MAPA_ACABAMENTOS, materialDoAcabamento, SECTION_TEXT_MM, unitsOf, type Apresentacao, type GraphicsCategory, type HatchKind, type Id, type Material, type Project, type ResolvedUnits, type Tone } from '@hestia/model';
 import { MATERIAIS_DE_COMPONENTE } from '../model3d/componentSolids.ts';
 import { mix } from '../plan/color.ts';
 import { corDaHachuraPrancha, corPadraoCorte, corPadraoSuperficie, papelDaHachura } from '../plan/materialPlan.ts';
@@ -17,6 +17,7 @@ import { projetarComPerfis } from './perfis.ts';
 import { pontaDaPeca, vistaInclinada } from './referencialInclinadoVista.ts';
 import { ownerOf, sectionItems, type SectionItem } from './pick.ts';
 import { sectionStyleOf } from './style.ts';
+import { sectionShadows } from './shadows.ts';
 import { LEVEL_HEAD_RADIUS_MM, LEVEL_TEXT_GAP_MM, sectionLevelHeadLayout, sectionLevelHeadShape, sectionLevelLine } from './levelSelection.ts';
 
 export interface SectionInput {
@@ -471,6 +472,12 @@ export function buildSectionDrawList(input: SectionInput): PlanDrawList {
   guardaCorpoCorteOps(p, s, theme, input.dark, hidden, paint.railing, fills, strokes, { revelados: revealed, contorno: (pts) => revealGC.push({ pts, closed: true, widthPx: REVEAL_WIDTH, color: REVEAL_COLOR, alpha: 1 }) }, input.highlight);
   strokes.push(...revealGC);
   const realceTN = terrenoCorteRealce(p, s, theme, hidden, paint.site, input.highlight);
+  // Bimline: sombras projetadas (Cast Shadows), por cima das superfícies e antes dos traços.
+  const sg = sectionGraphicsOf(p);
+  if (sg.castShadows !== false && !wire) {
+    const hiddenKey = hidden && hidden.size ? [...hidden].sort().join(',') : '';
+    for (const m of sectionShadows(s, sg.shadowSun ?? 'left', originHidden, hiddenKey)) fills.push({ polygons: m, color: input.dark ? '#000000' : '#1e2630', alpha: input.dark ? 0.35 : 0.2 });
+  }
   fills.push(...levelFills);
   fills.push(...realceTN.fills); strokes.push(...realceTN.strokes);
   if (input.highlight) highlightOps(s, input.highlight, theme, fills, strokes);

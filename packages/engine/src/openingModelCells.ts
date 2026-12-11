@@ -19,7 +19,7 @@ const SUB_ID = '__cell';
 const DROP = ['transom', 'sidelights', 'composition', 'casing', 'sillBoard', 'lintel', 'sillBeam', 'threshold', 'grid'] as const;
 /** Opções de folha: o tipo-pai não as empresta à célula; valem só as da própria célula. */
 const OPTION_KEYS = [
-  'leafStyle', 'handle', 'glassRatio', 'hinges', 'leafThickness', 'leafMaterialId', 'glassKind', 'glassThickness',
+  'slidingSides', 'leafStyle', 'handle', 'glassRatio', 'hinges', 'leafThickness', 'leafMaterialId', 'glassKind', 'glassThickness',
   'tiltAxis', 'leafSide', 'leafUndercut', 'handleHeight', 'handleInset', 'angle2d', 'angle3d', 'showSwing', 'swingStyle', 'leafPlan',
 ] as const;
 /** Peças do batente do vão sintético: descartadas (o quadro único é montado por `buildMembers`). */

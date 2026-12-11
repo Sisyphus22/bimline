@@ -218,6 +218,11 @@ export function ViewControlBar(): ReactElement | null {
     items.push({ key: 'detalhe', priority: 3, node: field('detail', detailTip, detailLabel, detailCtl, false), menu: field('detail', detailTip, detailLabel, detailCtl, true) });
   }
   items.push({ key: 'estilo', priority: 2, node: field('style', styleTip, styleLabel, styleCtl, false), menu: field('style', styleTip, styleLabel, styleCtl, true) });
+  if (view === 'section') {
+    const sg = g as ViewGraphics;
+    const on = sg.castShadows !== false;
+    items.push(grouped('sombras', 1, toggle('Shadows', 'sun', on, () => report(editSectionGraphics(editor.store, { castShadows: !on })), 'Cast shadows in sections and elevations (sun at 45° from the upper left)'), true));
+  }
   if (v3) {
     items.push(grouped('sombras', 1, toggle(t('shc_shadows'), 'sun', v3.shadows, () => edit3d({ shadows: !v3.shadows }), t('shc_shadows_tip')), true));
     items.push(grouped('arestas', 1, toggle(t('shc_edges'), 'cube', v3.edges, () => edit3d({ edges: !v3.edges }), t('shc_edges_tip')), false));

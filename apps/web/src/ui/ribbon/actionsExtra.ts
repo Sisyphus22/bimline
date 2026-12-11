@@ -26,7 +26,7 @@ export const EXTRA_ACTION_IDS = [
   'hideInView', 'overrideGraphics', 'matchType', 'planViews', 'duplicateView', 'switchWindows', 'closeHidden',
   'titleBlock', 'revisions', 'findReplace', 'projectInfo', 'purgeUnused', 'selectionIds', 'selectById', 'warnings',
   'selSave', 'selLoad', 'selEdit', 'loadFamily', 'placeMass', 'wallsByFace', 'siteComponent', 'materialTag',
-  'inPlaceMass', 'floorByFace', 'linkImage', 'linkPdf', 'importImage', 'importPdf', 'manageImages', 'decal',
+  'slidingTopWindow', 'inPlaceMass', 'floorByFace', 'linkImage', 'linkPdf', 'importImage', 'importPdf', 'manageImages', 'decal',
 ] as const;
 export type ExtraActionId = (typeof EXTRA_ACTION_IDS)[number];
 
@@ -74,6 +74,41 @@ function ensureWallOpeningType(): string | null {
   const ot: OpeningType = { ...base, id: newId('ot'), name: 'Wall Opening 900 x 2100', code: 'OP-01', description: 'Empty opening (no door leaf)', width: 0.9, height: 2.1, sill: 0, leaves: 0 as OpeningType['leaves'] };
   editor.store.exec({ type: 'upsertOpeningType', openingType: ot } as Command, 'Add wall opening type');
   return ot.id;
+}
+
+/**
+ * Val's window: three panes side by side; the bottom row is fixed glass, the top row slides X-O-X (the two side sashes
+ * slide over the fixed middle one). Built as a window composition so plan, sections, elevations, 3D and IFC all follow.
+ */
+export const SLIDING_TOP_ID = 'ot_bl_xox';
+export function slidingTopWindowType(base: OpeningType, width = 1.8, height = 2.1, sill = 0.1, bottomLight = 0.9): OpeningType {
+  const FRAME = { presetId: 'prf_alu_l25' };
+  const DIV = { presetId: 'prf_alu_divisor_25' };
+  const glass = (id: string) => ({ kind: 'cell' as const, id, content: { kind: 'glass' as const, glass: { kind: 'clear' as const, thickness: 0.006, mounting: 'rebate' as const } } });
+  const pane = Math.max(0.2, (width - 2 * 0.03 - 2 * 0.025) / 3);
+  return {
+    ...base,
+    id: SLIDING_TOP_ID, kind: 'window', name: `Sliding Top Window ${Math.round(width * 100)} x ${Math.round(height * 100)}`, code: 'J-XOX',
+    description: 'Three panes: fixed glass along the bottom; on top the two side sashes slide over the fixed middle one.',
+    width, height, sill, leaves: 3, plan: 'sliding', slidingSides: true, frameMaterialId: 'mat_aluminio',
+    nominalRef: 'opening',
+    composition: {
+      version: 1,
+      nominal: { ref: 'opening', width, height },
+      frame: { style: 'rebate', profile: FRAME, depthMode: 'core' },
+      layout: {
+        kind: 'split', id: 'rows', axis: 'rows', divider: DIV,
+        children: [
+          { size: { mode: 'fixed', value: bottomLight }, node: { kind: 'split', id: 'bottom', axis: 'cols', divider: DIV, children: [
+            { size: { mode: 'fixed', value: pane }, node: glass('fix-l') },
+            { size: { mode: 'fill' }, node: glass('fix-m') },
+            { size: { mode: 'fixed', value: pane }, node: glass('fix-r') },
+          ] } },
+          { size: { mode: 'fill' }, node: { kind: 'cell', id: 'top', content: { kind: 'leaf', family: 'window_sliding', plan: 'sliding', leaves: 3, options: { slidingSides: true } } } },
+        ],
+      },
+    },
+  } as OpeningType;
 }
 
 function currentAreaPlan(): string | null {
@@ -130,6 +165,22 @@ const RAW_EXTRA: Record<ExtraActionId, ActionDef> = {
   selLoad: { label: t('Carregar', 'Load'), icon: 'open', hint: t('Seleciona de novo uma seleção salva.', 'Selects a saved selection again.'), run: dialog('savedSelections', 'load') },
   selEdit: { label: t('Editar', 'Edit'), icon: 'edit', hint: t('Atualiza ou apaga seleções salvas.', 'Updates or deletes saved selections.'), run: dialog('savedSelections', 'edit') },
   loadFamily: { label: t('Carregar família', 'Load Family'), icon: 'open', hint: t('Abre a biblioteca de componentes.', 'Opens the component library.'), run: () => { useUi.setState({ status: 'Component library' }); void import('./actions.ts').then((m) => m.ACTIONS.componentLibrary.run()); } },
+  slidingTopWindow: {
+    label: t('Janela de correr superior', 'Sliding Top Window'), icon: 'window',
+    hint: t('Três vidros: fixos embaixo; em cima as laterais correm sobre a do meio.', 'Three panes: fixed glass below; on top the side sashes slide over the fixed middle one.'),
+    run: () => {
+      const p = editor.store.project;
+      if (!p.openingTypes[SLIDING_TOP_ID]) {
+        const base = p.openingTypes['ot_j120'] ?? Object.values(p.openingTypes).find((o) => o.kind === 'window');
+        if (!base) { pedirAlerta('This project has no window types to base the new one on.'); return; }
+        try { editor.store.exec({ type: 'upsertOpeningType', openingType: slidingTopWindowType(base) } as Command, 'Add Sliding Top Window type'); }
+        catch (e) { pedirAlerta(e instanceof Error ? e.message : String(e)); return; }
+      }
+      useUi.setState((s) => ({ options: { ...s.options, windowTypeId: SLIDING_TOP_ID } }));
+      editor.setTool('window');
+      say('Sliding Top Window: click on a wall. Width, height and sill are in Properties (Edit Type).');
+    },
+  },
   inPlaceMass: { label: t('Massa no local', 'In-Place Mass'), icon: 'massInPlace', hint: t('Desenha uma massa no lugar, neste nível.', 'Draws a mass in place, on this level.'), run: () => editor.setTool('mass') },
   floorByFace: { label: t('Piso por face', 'Floor by Face'), icon: 'floor', hint: t('Pisos nos pavimentos da massa selecionada.', 'Floors at each level of the selected mass.'), run: () => { void import('./actions.ts').then((m) => m.ACTIONS.pisosDaMassa.run()); } },
   placeMass: { label: t('Colocar massa', 'Place Mass'), icon: 'massPlace', hint: t('Desenha uma massa conceitual.', 'Draws a conceptual mass.'), run: () => editor.setTool('mass') },

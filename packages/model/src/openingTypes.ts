@@ -121,6 +121,8 @@ export interface OpeningType {
   glassKind?: OpeningGlassKind;
   /** Janela basculante: altura do eixo horizontal como fração do vão (0,2 a 0,8; padrão 0,5, eixo central). */
   tiltAxis?: number;
+  /** Bimline: janela de correr de 3 folhas com a do meio FIXA e as duas laterais correndo por cima dela (X-O-X). */
+  slidingSides?: boolean;
   /**
    * A que `width`/`height` se referem (ArchiCAD: Nominal Size Reference; NBR 15930: "80 x 210" é a FOLHA, não o vão): 'opening' (padrão) =
    * o vão; 'leaf' = a folha nominal, e o vão é derivado (folha + `spanGap`). A fonte única está em `openingNominal.ts`.

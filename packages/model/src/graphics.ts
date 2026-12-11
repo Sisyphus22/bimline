@@ -149,6 +149,13 @@ export interface ViewGraphics {
    */
   thinLines?: boolean;
   /**
+   * Bimline: sombras projetadas no corte e na elevação (Revit: Cast Shadows), com sol a 45° pela esquerda (ou direita).
+   * Só vale nos gráficos do corte/elevação. Ausente = ligado.
+   */
+  castShadows?: boolean;
+  /** Lado de onde vem o sol nas sombras do corte/elevação. Ausente = esquerda. */
+  shadowSun?: 'left' | 'right';
+  /**
    * Campo antigo, IGNORADO: a linha oculta é sempre o visual de prancha de CAD (superfícies em papel, hachura cinza, contorno
    * de corte em tinta cheia). Fica no tipo só para os arquivos que o gravaram abrirem sem erro.
    */
@@ -534,6 +541,8 @@ function viewIssues(g: ViewGraphics, lang: Lang): string[] {
   if (!PLAN_VISUAL_STYLES.includes(g.style)) out.push(t(lang, 'md_gfx_plan_style'));
   if (!PARTIAL_STRUCTURES.includes(g.partialStructure)) out.push(t(lang, 'md_gfx_partial'));
   if (g.thinLines !== undefined && typeof g.thinLines !== 'boolean') out.push(t(lang, 'md_gfx_thin_lines'));
+  if (g.castShadows !== undefined && typeof g.castShadows !== 'boolean') out.push('Cast shadows must be on or off.');
+  if (g.shadowSun !== undefined && g.shadowSun !== 'left' && g.shadowSun !== 'right') out.push('Shadow sun side must be left or right.');
   return [...out, ...overrideIssues(g.overrides, lang)];
 }
 
