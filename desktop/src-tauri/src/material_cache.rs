@@ -82,24 +82,29 @@ fn cache_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-pub fn render_sphere_cache_get(
+pub async fn render_sphere_cache_get(
     app: tauri::AppHandle,
     hash: String,
     size: u32,
 ) -> Result<Option<String>, String> {
+    // Off the window's thread (Bimline): disk reads must never freeze the UI.
     let dir = cache_dir(&app)?;
-    read_sphere_base64(&dir, &hash, size)
+    tauri::async_runtime::spawn_blocking(move || read_sphere_base64(&dir, &hash, size))
+        .await
+        .map_err(|e| format!("a tarefa de disco falhou: {e}"))?
 }
 
 #[tauri::command]
-pub fn render_sphere_cache_put(
+pub async fn render_sphere_cache_put(
     app: tauri::AppHandle,
     hash: String,
     size: u32,
     data_base64: String,
 ) -> Result<bool, String> {
     let dir = cache_dir(&app)?;
-    write_sphere_base64(&dir, &hash, size, &data_base64)
+    tauri::async_runtime::spawn_blocking(move || write_sphere_base64(&dir, &hash, size, &data_base64))
+        .await
+        .map_err(|e| format!("a tarefa de disco falhou: {e}"))?
 }
 
 #[cfg(test)]

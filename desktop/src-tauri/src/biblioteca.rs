@@ -137,14 +137,12 @@ fn gravar_raiz(app: &AppHandle, caminho: &Path) -> Result<(), String> {
 }
 
 /// Pasta raiz lembrada, se ela ainda existir.
-#[tauri::command]
-pub fn biblioteca_raiz_lembrada(app: AppHandle) -> Option<String> {
+pub fn biblioteca_raiz_lembrada_disco(app: AppHandle) -> Option<String> {
     raiz_guardada(&app).map(|p| p.to_string_lossy().to_string())
 }
 
 /// Esquece a pasta escolhida (os arquivos continuam no disco).
-#[tauri::command]
-pub fn biblioteca_esquecer(app: AppHandle) -> Result<(), String> {
+pub fn biblioteca_esquecer_disco(app: AppHandle) -> Result<(), String> {
     let arquivo = arquivo_da_raiz(&app)?;
     match fs::remove_file(&arquivo) {
         Ok(()) => Ok(()),
@@ -154,8 +152,7 @@ pub fn biblioteca_esquecer(app: AppHandle) -> Result<(), String> {
 }
 
 /// Conteúdo de `biblioteca.json` (índice/cache da tela inicial), ou `None` quando ainda não existe.
-#[tauri::command]
-pub fn biblioteca_ler_indice(raiz: String) -> Result<Option<String>, String> {
+pub fn biblioteca_ler_indice_disco(raiz: String) -> Result<Option<String>, String> {
     let dir = PathBuf::from(&raiz);
     exigir_pasta(&dir)?;
     match fs::read_to_string(dir.join(ARQUIVO_INDICE)) {
@@ -166,8 +163,7 @@ pub fn biblioteca_ler_indice(raiz: String) -> Result<Option<String>, String> {
 }
 
 /// Pastas de projeto na raiz (as que têm `projeto.hestia.json`), com a data do documento.
-#[tauri::command]
-pub fn biblioteca_listar(raiz: String) -> Result<Vec<ProjetoNaLista>, String> {
+pub fn biblioteca_listar_disco(raiz: String) -> Result<Vec<ProjetoNaLista>, String> {
     let dir = PathBuf::from(&raiz);
     exigir_pasta(&dir)?;
     let entradas = fs::read_dir(&dir)
@@ -192,8 +188,7 @@ pub fn biblioteca_listar(raiz: String) -> Result<Vec<ProjetoNaLista>, String> {
 }
 
 /// Documento de um projeto.
-#[tauri::command]
-pub fn biblioteca_ler(raiz: String, pasta: String) -> Result<Option<String>, String> {
+pub fn biblioteca_ler_disco(raiz: String, pasta: String) -> Result<Option<String>, String> {
     let dir = PathBuf::from(&raiz).join(pasta_segura(&pasta)?);
     match fs::read_to_string(dir.join(ARQUIVO_PROJETO)) {
         Ok(texto) => Ok(Some(texto)),
@@ -203,8 +198,7 @@ pub fn biblioteca_ler(raiz: String, pasta: String) -> Result<Option<String>, Str
 }
 
 /// Grava o documento: a versão anterior vira `.bak` e a nova entra por arquivo temporário + renomeação.
-#[tauri::command]
-pub fn biblioteca_gravar(
+pub fn biblioteca_gravar_disco(
     raiz: String,
     pasta: String,
     nome: String,
@@ -250,8 +244,7 @@ pub fn biblioteca_gravar(
 
 /// Renomeia a pasta de um projeto dentro da raiz. Nunca sobrescreve: se `para` já existe, ou se o sistema recusa (pasta
 /// aberta em outro programa no Windows), devolve erro e a pasta `de` continua como estava.
-#[tauri::command]
-pub fn biblioteca_renomear(raiz: String, de: String, para: String) -> Result<(), String> {
+pub fn biblioteca_renomear_disco(raiz: String, de: String, para: String) -> Result<(), String> {
     let base = PathBuf::from(&raiz);
     exigir_pasta(&base)?;
     let origem = base.join(pasta_segura(&de)?);
@@ -269,12 +262,69 @@ pub fn biblioteca_renomear(raiz: String, de: String, para: String) -> Result<(),
 }
 
 /// Grava o índice da tela inicial.
-#[tauri::command]
-pub fn biblioteca_gravar_indice(raiz: String, texto: String) -> Result<(), String> {
+pub fn biblioteca_gravar_indice_disco(raiz: String, texto: String) -> Result<(), String> {
     let dir = PathBuf::from(&raiz);
     exigir_pasta(&dir)?;
     fs::write(dir.join(ARQUIVO_INDICE), texto.as_bytes())
         .map_err(|e| format!("não foi possível gravar o índice: {e}"))
+}
+
+// ---- Commands -------------------------------------------------------------------------------------------------------
+// Bimline: every command that touches the disk runs off the window's thread. A plain `#[tauri::command] fn` runs on the
+// main thread on Windows, so a project folder in OneDrive (a file held while it syncs, or a cloud-only file being
+// downloaded) froze the whole window: no redraw, no closing, no opening another file.
+
+async fn fora_da_janela<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| format!("a tarefa de disco falhou: {e}"))?
+}
+
+#[tauri::command]
+pub async fn biblioteca_raiz_lembrada(app: AppHandle) -> Option<String> {
+    fora_da_janela(move || Ok(biblioteca_raiz_lembrada_disco(app))).await.ok().flatten()
+}
+
+#[tauri::command]
+pub async fn biblioteca_esquecer(app: AppHandle) -> Result<(), String> {
+    fora_da_janela(move || biblioteca_esquecer_disco(app)).await
+}
+
+#[tauri::command]
+pub async fn biblioteca_ler_indice(raiz: String) -> Result<Option<String>, String> {
+    fora_da_janela(move || biblioteca_ler_indice_disco(raiz)).await
+}
+
+#[tauri::command]
+pub async fn biblioteca_listar(raiz: String) -> Result<Vec<ProjetoNaLista>, String> {
+    fora_da_janela(move || biblioteca_listar_disco(raiz)).await
+}
+
+#[tauri::command]
+pub async fn biblioteca_ler(raiz: String, pasta: String) -> Result<Option<String>, String> {
+    fora_da_janela(move || biblioteca_ler_disco(raiz, pasta)).await
+}
+
+#[tauri::command]
+pub async fn biblioteca_gravar(
+    raiz: String,
+    pasta: String,
+    nome: String,
+    conteudo: String,
+) -> Result<ProjetoGravado, String> {
+    fora_da_janela(move || biblioteca_gravar_disco(raiz, pasta, nome, conteudo)).await
+}
+
+#[tauri::command]
+pub async fn biblioteca_renomear(raiz: String, de: String, para: String) -> Result<(), String> {
+    fora_da_janela(move || biblioteca_renomear_disco(raiz, de, para)).await
+}
+
+#[tauri::command]
+pub async fn biblioteca_gravar_indice(raiz: String, texto: String) -> Result<(), String> {
+    fora_da_janela(move || biblioteca_gravar_indice_disco(raiz, texto)).await
 }
 
 #[cfg(test)]
@@ -292,21 +342,21 @@ mod testes {
     fn renomeia_mantendo_o_conteudo_e_o_bak() {
         let raiz = temp("renomear");
         let r = raiz.to_string_lossy().to_string();
-        biblioteca_gravar(
+        biblioteca_gravar_disco(
             r.clone(),
             "Projeto sem título".into(),
             "teste".into(),
             "v1".into(),
         )
         .unwrap();
-        biblioteca_gravar(
+        biblioteca_gravar_disco(
             r.clone(),
             "Projeto sem título".into(),
             "teste".into(),
             "v2".into(),
         )
         .unwrap();
-        biblioteca_renomear(r.clone(), "Projeto sem título".into(), "teste".into()).unwrap();
+        biblioteca_renomear_disco(r.clone(), "Projeto sem título".into(), "teste".into()).unwrap();
         assert!(!raiz.join("Projeto sem título").exists());
         assert_eq!(
             fs::read_to_string(raiz.join("teste").join(ARQUIVO_PROJETO)).unwrap(),
@@ -323,12 +373,12 @@ mod testes {
     fn nao_sobrescreve_destino_existente_nem_aceita_nome_invalido() {
         let raiz = temp("colisao");
         let r = raiz.to_string_lossy().to_string();
-        biblioteca_gravar(r.clone(), "a".into(), "a".into(), "A".into()).unwrap();
-        biblioteca_gravar(r.clone(), "b".into(), "b".into(), "B".into()).unwrap();
-        assert!(biblioteca_renomear(r.clone(), "a".into(), "b".into()).is_err());
-        assert!(biblioteca_renomear(r.clone(), "a".into(), "..".into()).is_err());
-        assert!(biblioteca_renomear(r.clone(), "a".into(), "x/y".into()).is_err());
-        assert!(biblioteca_renomear(r.clone(), "nao-existe".into(), "z".into()).is_err());
+        biblioteca_gravar_disco(r.clone(), "a".into(), "a".into(), "A".into()).unwrap();
+        biblioteca_gravar_disco(r.clone(), "b".into(), "b".into(), "B".into()).unwrap();
+        assert!(biblioteca_renomear_disco(r.clone(), "a".into(), "b".into()).is_err());
+        assert!(biblioteca_renomear_disco(r.clone(), "a".into(), "..".into()).is_err());
+        assert!(biblioteca_renomear_disco(r.clone(), "a".into(), "x/y".into()).is_err());
+        assert!(biblioteca_renomear_disco(r.clone(), "nao-existe".into(), "z".into()).is_err());
         assert_eq!(
             fs::read_to_string(raiz.join("a").join(ARQUIVO_PROJETO)).unwrap(),
             "A"
