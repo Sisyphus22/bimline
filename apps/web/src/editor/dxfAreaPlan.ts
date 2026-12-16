@@ -86,8 +86,8 @@ function areaAnnotationEntities(p: Project, plan: AreaPlan, ops: PlanOps): DxfDo
       text('ANOTACOES_TEXTO', rd.textAt ?? g.textAt, (textMm * plan.scale) / 1000, value, g.textRotation);
       continue;
     }
-    const { a: pa, b: pb } = dimensionPoints(p, d);
-    const g = dimensionGeometry(pa, pb, d.offset, mPerMm, textMm, d.textAt);
+    const { a: pa, b: pb, witnessB } = dimensionPoints(p, d);
+    const g = dimensionGeometry(pa, pb, d.offset, mPerMm, textMm, d.textAt, witnessB ? { witnessB } : {});
     for (const seg of [g.line, ...g.extensions, ...g.ticks]) line('ANOTACOES', seg[0], seg[1]);
     text('ANOTACOES_TEXTO', g.textAt, (textMm * plan.scale) / 1000, value, g.textRotation);
   }

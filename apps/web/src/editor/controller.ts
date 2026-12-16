@@ -91,7 +91,7 @@ import './curtainLineGrip.ts'; // alças da linha de grade da cortina (registra 
  * Ferramentas que continuam disponíveis na planta de área: anotação e as ferramentas de área (ambiente e separador).
  * O resto (parede, porta, piso, laje, forro, telhado, escada, grade...) é do modelo e fica bloqueado nela.
  */
-export const AREA_PLAN_TOOLS: readonly ToolId[] = ['select', 'measure', 'dimension', 'spotElevation', 'spotCoordinate', 'text', 'tag', 'detailLine', 'filledRegion', 'revisionCloud', 'northArrow', 'room', 'roomsep'];
+export const AREA_PLAN_TOOLS: readonly ToolId[] = ['select', 'measure', 'dimension', 'linearDimension', 'spotElevation', 'spotCoordinate', 'text', 'tag', 'detailLine', 'filledRegion', 'revisionCloud', 'northArrow', 'room', 'roomsep'];
 
 /** A ferramenta pode rodar na planta de área? */
 export const areaPlanToolAllowed = (id: ToolId): boolean => AREA_PLAN_TOOLS.includes(id);
@@ -158,7 +158,7 @@ const VIS_SEQUENCES: Record<string, VisCommand> = {
 };
 
 /** Ferramentas que fazem sentido na vista de corte/elevação. As demais continuam exclusivas da planta. */
-const SECTION_TOOLS = new Set<ToolId>(['select', 'measure', 'level', 'dimension', 'angularDimension', 'spotElevation', 'spotCoordinate', 'text', 'detailLine', 'filledRegion', 'revisionCloud', 'northArrow', 'tag', 'align', 'move', 'copy']);
+const SECTION_TOOLS = new Set<ToolId>(['select', 'measure', 'level', 'dimension', 'linearDimension', 'angularDimension', 'spotElevation', 'spotCoordinate', 'text', 'detailLine', 'filledRegion', 'revisionCloud', 'northArrow', 'tag', 'align', 'move', 'copy']);
 
 export class Editor {
   readonly store = new ProjectStore(createEmptyProject(useI18n.getState().lang));
@@ -1039,6 +1039,7 @@ export class Editor {
         || this.tool.id === 'footing'
         || this.tool.id === 'component'
         || this.tool.id === 'furniture'
+        || this.tool.id === 'linearDimension'
       )
     ) {
       this.tool.space?.();

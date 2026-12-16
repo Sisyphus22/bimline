@@ -20,6 +20,8 @@ const LINEARES: Record<string, string> = {
   roomsep: 'roomSeparatorTool.ts',
   filledRegion: 'detailRegionTool.ts',
   dimension: 'dimensionTool.ts',
+  // Linear dimension: subclass of the Aligned dimension tool; the points are traced by its core (dimensionTool.ts).
+  linearDimension: 'dimensionTool.ts',
   grid: 'gridTool.ts',
   // Massa (ficha T1a): extrusão, mistura, loft e bulbo criam por perfil; o perfil livre traça pelo núcleo comum.
   mass: 'massTool.ts',

@@ -78,12 +78,14 @@ export const roundMm = (m: number): number => Math.round(m * 1000) / 1000;
  * (decisão 0019); sem a parede, vale o ponto guardado (a cota vira livre). Com `ref.axis`, só a coordenada do
  * eixo acompanha a parede e a outra fica na linha guardada — é o que mantém reta uma cadeia de um lado da planta.
  */
-export function dimensionPoints(p: Pick<Project, 'elements'>, d: Dimension): { a: Vec2; b: Vec2 } {
+export function dimensionPoints(p: Pick<Project, 'elements'>, d: Dimension): { a: Vec2; b: Vec2; witnessB?: Vec2 } {
   if (d.angular) return { a: d.angular.center, b: add(d.angular.center, mul(d.angular.to, d.angular.radius)) };
   const a = resolveDimEnd(p as Project, d.refs?.a, d.a);
   const b = resolveDimEnd(p as Project, d.refs?.b, d.b);
-  if (d.mode === 'horizontal') return { a, b: { x: b.x, y: a.y } };
-  if (d.mode === 'vertical') return { a, b: { x: a.x, y: b.y } };
+  // Linear (horizontal/vertical) dimension: `b` is projected onto the measuring axis through `a`, and `witnessB` keeps
+  // the real second point so its extension line starts there (Revit's Linear dimension), not on the projected point.
+  if (d.mode === 'horizontal') return { a, b: { x: b.x, y: a.y }, ...(Math.abs(b.y - a.y) > 1e-9 ? { witnessB: b } : {}) };
+  if (d.mode === 'vertical') return { a, b: { x: a.x, y: b.y }, ...(Math.abs(b.x - a.x) > 1e-9 ? { witnessB: b } : {}) };
   return { a, b };
 }
 
@@ -320,6 +322,21 @@ export interface DimensionGeometryOptions {
   centered?: boolean;
   /** Convenção de leitura: `horizontal` mantém o valor na horizontal mesmo em cota vertical. */
   readConvention?: 'aligned' | 'upright' | 'horizontal';
+  /**
+   * Real second measured point of a linear (horizontal/vertical) dimension when it is off the measuring axis: the
+   * extension line of `b` runs from here to the dimension line (on whichever side of it the point lies).
+   */
+  witnessB?: Vec2;
+}
+
+/**
+ * Extension line from a witness point `w` to the dimension line end `lineEnd` (normal `n`): it leaves `w` with the gap,
+ * crosses the dimension line by the overshoot, and points toward the line from whichever side `w` lies on.
+ */
+function witnessExtension(w: Vec2, lineEnd: Vec2, n: Vec2, fallbackSide: number, gap: number, over: number): [Vec2, Vec2] {
+  const along = (lineEnd.x - w.x) * n.x + (lineEnd.y - w.y) * n.y;
+  const dir = Math.abs(along) > 1e-9 ? Math.sign(along) : fallbackSide;
+  return [add(w, mul(n, dir * gap)), add(w, mul(n, along + dir * over))];
 }
 
 /**
@@ -355,7 +372,7 @@ export function dimensionGeometry(a: Vec2, b: Vec2, offset: number, mPerMm: numb
     line: [ta, tb],
     extensions: [
       [add(a, mul(n, s * gap)), add(a, mul(n, offset + s * over))],
-      [add(b, mul(n, s * gap)), add(b, mul(n, offset + s * over))],
+      opts.witnessB ? witnessExtension(opts.witnessB, tb, n, s, gap, over) : [add(b, mul(n, s * gap)), add(b, mul(n, offset + s * over))],
     ],
     ticks: [
       [sub(ta, t), add(ta, t)],

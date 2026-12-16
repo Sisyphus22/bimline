@@ -64,10 +64,10 @@ export function locationLabel(line: LocationLine, lang: Lang): string {
  * sequência. Unidade, casas, marca e altura do texto saíram daqui: são da família (antes a barra gravava esses campos
  * cota por cota, o que furava o estilo do projeto).
  */
-function DimensionOptions(): ReactElement {
+function DimensionOptions({ linear = false }: { linear?: boolean } = {}): ReactElement {
   const p = useProject();
   const o = useUi((s) => s.options);
-  const { t } = useT();
+  const { t, lang } = useT();
   const set = (patch: Partial<typeof o>): void => useUi.setState({ options: { ...useUi.getState().options, ...patch } });
   const familias = dimensionFamiliesOf(p.settings);
   const familia = o.dimensionFamilyId ?? defaultDimensionFamilyIdOf(p.settings);
@@ -84,16 +84,18 @@ function DimensionOptions(): ReactElement {
           {familias.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
       </label>
-      <label>{t('pro_dim_direction')}
+      {linear ? null : <label>{t('pro_dim_direction')}
         <select className="select" value={o.dimensionMode ?? 'auto'} onChange={(e) => set({ dimensionMode: e.target.value as 'auto' | 'aligned' | 'horizontal' | 'vertical' })}>
           <option value="auto">{t('pro_dim_dir_auto')}</option>
           <option value="aligned">{t('pro_dim_dir_aligned')}</option>
           <option value="horizontal">{t('pro_dim_dir_horizontal')}</option>
           <option value="vertical">{t('pro_dim_dir_vertical')}</option>
         </select>
-      </label>
+      </label>}
       <label>{t('pro_dim_string')}<select className="select" value={o.dimensionString ?? 'single'} onChange={(e) => set({ dimensionString: e.target.value as 'single' | 'continuous' | 'baseline' })}><option value="single">{t('pro_dim_string_single')}</option><option value="continuous">{t('pro_dim_string_continuous')}</option><option value="baseline">{t('pro_dim_string_baseline')}</option></select></label>
-      {o.dimensionMode === 'aligned' || o.dimensionMode === 'horizontal' || o.dimensionMode === 'vertical' ? null : (
+      {linear ? (
+        <span style={{ color: 'var(--fg-soft)' }}>{lang === 'pt' ? 'Acima/abaixo dos pontos: horizontal. Ao lado: vertical. Espaço alterna.' : 'Above or below the points: horizontal. To the side: vertical. Space swaps.'}</span>
+      ) : o.dimensionMode === 'aligned' || o.dimensionMode === 'horizontal' || o.dimensionMode === 'vertical' ? null : (
         <span style={{ color: 'var(--fg-soft)' }}>{t('pro_dim_dir_hint')}</span>
       )}
     </>
@@ -291,6 +293,7 @@ export function OptionsBar(): ReactElement {
         </button>
       )}
       {tool === 'dimension' && <DimensionOptions />}
+      {tool === 'linearDimension' && <DimensionOptions linear />}
       {tool === 'text' && (
         <>
           <label>{t('pro_height')}<NumField id="opt-textheight" value={(o.textHeight ?? 2.5) / 1000} quantity="smallLength" min={0.0005} onCommit={(v) => set({ textHeight: v * 1000 })} /></label>

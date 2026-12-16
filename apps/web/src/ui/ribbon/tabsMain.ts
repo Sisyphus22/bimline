@@ -70,7 +70,7 @@ export const TAB_ANOTAR: RibbonTab = {
       t('Cota', 'Dimension'),
       tool('dimension', 'large', { label: t('Alinhada', 'Aligned') }),
       tool('angularDimension', 'large', { label: t('Angular', 'Angular') }),
-      stack(soonS(t('Linear', 'Linear'), 'dimension'), tool('radialDimension', 'small', { label: t('Radial', 'Radial') }), tool('diameterDimension', 'small', { label: t('Diâmetro', 'Diameter') })),
+      stack(tool('linearDimension', 'small', { label: t('Linear', 'Linear') }), tool('radialDimension', 'small', { label: t('Radial', 'Radial') }), tool('diameterDimension', 'small', { label: t('Diâmetro', 'Diameter') })),
       stack(tool('arcLengthDimension', 'small', { label: t('Comprimento de arco', 'Arc Length') }), soonS(t('Inclinação de ponto', 'Spot Slope'), 'soon')),
       act('cotasAuto'),
       stack(act('dimensionFamilies', 'small', t('Famílias de cotas', 'Dimension Types')), tool('spotElevation', 'small', { label: t('Cota de elevação', 'Spot Elevation'), icon: 'spotElevation' }), tool('spotCoordinate', 'small', { label: t('Coordenada de ponto', 'Spot Coordinate'), icon: 'spotCoordinate' })),

@@ -74,8 +74,9 @@ export function dimensionLinesDxfOf(
       out.texts.push({ at: d.textAt ?? g.textAt, text: value, height: textMm * mPerMm, rotation: g.textRotation, layer: DXF_LAYER_COTAS });
       continue;
     }
-    const { a, b } = dimensionPoints(p, d);
+    const { a, b, witnessB } = dimensionPoints(p, d);
     const g = dimensionGeometry(a, b, d.offset, mPerMm, textMm, d.textAt, {
+      ...(witnessB ? { witnessB } : {}),
       extensionGapMm: style.extensionGap,
       extensionOvershootMm: style.extensionOvershoot,
       tickHalfMm: style.tickSize / 2,

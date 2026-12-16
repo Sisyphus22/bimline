@@ -88,7 +88,10 @@ export function textHit(t: TextNote, scale: number, at: Vec2, tol: number): bool
 export function dimHitGeometry(p: Project, d: Dimension, a: Vec2, b: Vec2, scale: number): DimensionGeometry {
   const st = dimensionStyleFor(p.settings, d);
   const th = d.textHeight ?? st.textHeight;
+  // Linear (horizontal/vertical) dimension: the second extension line starts at the real point, as drawn.
+  const witnessB = !d.angular && (d.mode === 'horizontal' || d.mode === 'vertical') ? dimensionPoints(p, d).witnessB : undefined;
   return dimensionGeometry(a, b, d.offset, scale / 1000, th > 0 ? th : DIM_TEXT_MM, d.textAt, {
+    ...(witnessB ? { witnessB } : {}),
     extensionGapMm: st.extensionGap,
     extensionOvershootMm: st.extensionOvershoot,
     tickHalfMm: st.tickSize / 2,

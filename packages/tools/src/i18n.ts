@@ -2092,6 +2092,7 @@ export const TOOL_LABEL_EN: Record<string, string> = {
   ramp: 'Ramp',
   railing: 'Railing',
   dimension: 'Dimension',
+  linearDimension: 'Linear Dimension',
   angularDimension: 'Angular Dimension',
   radialDimension: 'Radial Dimension',
   diameterDimension: 'Diameter Dimension',

@@ -24,6 +24,8 @@ export interface DimItem {
   d: Dimension;
   a: Vec2;
   b: Vec2;
+  /** Real second point of a linear (horizontal/vertical) dimension, when off the measuring axis (see `dimensionPoints`). */
+  witnessB?: Vec2;
   text: string;
   ang?: AngularDimensionGeometry;
   /** Estilo da família da cota (`Dimension.familyId`), já resolvido; ausente mantém o estilo global da vista. */
@@ -364,6 +366,7 @@ function baseLayout(item: DimItem, ctx: DimLayoutCtx, mPerMm: number): DimLayout
     textGapMm: style.textGap,
     centered,
     readConvention: style.readConvention,
+    ...(item.witnessB ? { witnessB: item.witnessB } : {}),
   };
   const base = dimensionGeometry(item.a, item.b, d.offset, mPerMm, textMm, undefined, geomOpts);
   const g = d.textAt ? dimensionGeometry(item.a, item.b, d.offset, mPerMm, textMm, d.textAt, geomOpts) : base;

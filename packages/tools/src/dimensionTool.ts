@@ -48,7 +48,18 @@ const SNAP_OFFSET_MM = 3;
 /** Folga máxima (px de tela) do encaixe: o menor entre ela e `SNAP_OFFSET_MM` vale. */
 const SNAP_OFFSET_PX = 8;
 
-type DimMode = 'aligned' | 'horizontal' | 'vertical';
+export type DimMode = 'aligned' | 'horizontal' | 'vertical';
+
+/** One dimension of a chain: measured points (`b` projected for horizontal/vertical), real second point and offset. */
+interface ChainPair {
+  a: Vec2;
+  b: Vec2;
+  witnessB?: Vec2;
+  ra?: AnyRef;
+  rb?: AnyRef;
+  offset: number;
+  mode: DimMode;
+}
 
 /**
  * Campos de estilo que a cota nova grava: só os que o usuário escolheu na barra de opções. Com família escolhida, nada é
@@ -73,18 +84,18 @@ function styleOverrides(o: ToolOptions): Partial<Dimension> {
  * linhas de cota que já existem (mesmo afastamento) e a prévia usa a escala real da vista (o que se vê é o que sai).
  */
 export class DimensionTool extends ToolBase {
-  readonly id = 'dimension';
-  readonly label = 'Dimension';
+  readonly id: string = 'dimension';
+  readonly label: string = 'Dimension';
   override get hint(): string {
     return this.t('tl_hint_dimension');
   }
-  private a: Vec2 | null = null;
-  private b: Vec2 | null = null;
+  protected a: Vec2 | null = null;
+  protected b: Vec2 | null = null;
   private refA: AnyRef | undefined;
   private refB: AnyRef | undefined;
-  private chain: Vec2[] = [];
+  protected chain: Vec2[] = [];
   private chainRefs: Array<AnyRef | undefined> = [];
-  private offsetStage = false;
+  protected offsetStage = false;
   private chainOffset = 0;
 
   /** Escala de impressão (1:N) da vista ativa: prévia e cota saem com as mesmas medidas de papel. */
@@ -121,7 +132,7 @@ export class DimensionTool extends ToolBase {
   }
 
   /** Direção efetiva da cota entre dois pontos: `auto` infere horizontal/vertical quando os pontos compartilham um eixo. */
-  private modeFor(a: Vec2, b: Vec2): DimMode {
+  protected modeFor(a: Vec2, b: Vec2): DimMode {
     const o = this.env.options().dimensionMode ?? 'auto';
     if (o !== 'auto') return o;
     const dx = Math.abs(b.x - a.x);
@@ -280,7 +291,7 @@ export class DimensionTool extends ToolBase {
       this.b = point;
       const measured = this.measuredPoints();
       this.b = null;
-      if (dist(measured.a, measured.b) < DIM_MIN_LENGTH) {
+      if (!this.measuresSomething(this.a, point, measured)) {
         this.env.say(this.t('tl_msg_dim_same_point'));
         return;
       }
@@ -288,6 +299,11 @@ export class DimensionTool extends ToolBase {
       this.refB = this.refAt(point);
       this.env.say(this.t('tl_msg_click_dim_side'));
     }
+  }
+
+  /** Whether the second point gives a dimension of non-zero length (the Linear tool decides its axis later). */
+  protected measuresSomething(_a: Vec2, _b: Vec2, measured: { a: Vec2; b: Vec2 }): boolean {
+    return dist(measured.a, measured.b) >= DIM_MIN_LENGTH;
   }
 
   /** Cota dinâmica do trecho em traçado (mesmo provedor da parede): último ponto de referência até o cursor. */
@@ -372,6 +388,7 @@ export class DimensionTool extends ToolBase {
       textGapMm: style.textGap,
       centered: style.textPlacement === 'centered',
       readConvention: style.readConvention,
+      ...(this.b && dist(this.b, b) > 1e-9 ? { witnessB: this.b } : {}),
     });
     const out: PreviewItem[] = [
       { kind: 'line', a: g.line[0], b: g.line[1] },
@@ -383,12 +400,14 @@ export class DimensionTool extends ToolBase {
     return out;
   }
 
-  private chainPairs(): Array<{ a: Vec2; b: Vec2; ra?: AnyRef; rb?: AnyRef; offset: number; mode: DimMode }> {
+  private chainPairs(): ChainPair[] {
     const mode = this.env.options().dimensionString ?? 'continuous';
-    const out: Array<{ a: Vec2; b: Vec2; ra?: AnyRef; rb?: AnyRef; offset: number; mode: DimMode }> = [];
-    const project = (a: Vec2, b: Vec2): { a: Vec2; b: Vec2; mode: DimMode } => {
+    const out: ChainPair[] = [];
+    // Horizontal/vertical: `b` is projected onto the axis through `a`; `witnessB` keeps the real point (stored in the dimension).
+    const project = (a: Vec2, b: Vec2): { a: Vec2; b: Vec2; mode: DimMode; witnessB?: Vec2 } => {
       const dir = this.modeFor(a, b);
-      return dir === 'horizontal' ? { a, b: { x: b.x, y: a.y }, mode: dir } : dir === 'vertical' ? { a, b: { x: a.x, y: b.y }, mode: dir } : { a, b, mode: dir };
+      const pb = dir === 'horizontal' ? { x: b.x, y: a.y } : dir === 'vertical' ? { x: a.x, y: b.y } : b;
+      return { a, b: pb, mode: dir, ...(dist(pb, b) > 1e-9 ? { witnessB: b } : {}) };
     };
     if (mode === 'continuous') {
       for (let i = 1; i < this.chain.length; i++) {
@@ -404,14 +423,40 @@ export class DimensionTool extends ToolBase {
         if (dist(pts.a, pts.b) >= DIM_MIN_LENGTH) out.push({ ...pts, ra: this.chainRefs[0], rb: this.chainRefs[i], offset: this.chainOffset + (this.chainOffset >= 0 ? 1 : -1) * (i - 1) * step * mPerMm * 2.5 });
       }
     }
-    return out;
+    return this.alignToChainLine(out);
+  }
+
+  /**
+   * Horizontal/vertical pairs of a chain whose points are not on one line (Linear dimension): each pair measures from its
+   * own first point, so the same offset number would put every dimension line at a different place. The offset of each
+   * pair is recomputed so its line lands where the chain's reference line puts it (one straight string, as in Revit).
+   * Pairs not parallel to the reference line (aligned chains around a corner) keep their offset.
+   */
+  private alignToChainLine<T extends { a: Vec2; b: Vec2; offset: number; mode: DimMode }>(pairs: T[]): T[] {
+    const ref = this.referenceLine();
+    const l0 = dist(ref.a, ref.b);
+    if (l0 < 1e-9) return pairs;
+    const u0: Vec2 = { x: (ref.b.x - ref.a.x) / l0, y: (ref.b.y - ref.a.y) / l0 };
+    const n0: Vec2 = { x: -u0.y, y: u0.x };
+    return pairs.map((d) => {
+      if (d.mode === 'aligned') return d;
+      const l = dist(d.a, d.b);
+      if (l < 1e-9) return d;
+      const u: Vec2 = { x: (d.b.x - d.a.x) / l, y: (d.b.y - d.a.y) / l };
+      if (Math.abs(u.x * u0.y - u.y * u0.x) > 1e-6) return d;
+      const n: Vec2 = { x: -u.y, y: u.x };
+      // Point of the wanted dimension line: the chain's first point pushed out by this pair's offset (along n0).
+      const t: Vec2 = { x: ref.a.x + n0.x * d.offset, y: ref.a.y + n0.y * d.offset };
+      const offset = roundMm((t.x - d.a.x) * n.x + (t.y - d.a.y) * n.y);
+      return Math.abs(offset) < 1e-6 ? d : { ...d, offset };
+    });
   }
 
   private chainPreview(offset: number): PreviewItem[] {
     this.chainOffset = offset;
     const mPerMm = this.mPerMm();
     return this.chainPairs().flatMap((d) => {
-      const g = dimensionGeometry(d.a, d.b, d.offset, mPerMm);
+      const g = dimensionGeometry(d.a, d.b, d.offset, mPerMm, undefined, undefined, d.witnessB ? { witnessB: d.witnessB } : {});
       return [{ kind: 'line' as const, a: g.line[0], b: g.line[1] }, ...g.extensions.map(([a, b]) => ({ kind: 'line' as const, a, b, dashed: true }))];
     });
   }
@@ -424,7 +469,7 @@ export class DimensionTool extends ToolBase {
     if (!pairs.length) { this.env.say(this.t('tl_msg_chain_no_segments')); return; }
     this.env.transaction(this.t('tl_undo_create_dim_chain'), () => {
       for (const d of pairs) {
-        const dimension: Dimension = { id: newId('dim'), a: d.a, b: d.b, offset: d.offset, mode: d.mode, ...styleOverrides(opts), ...(opts.dimensionPrefix ? { prefix: opts.dimensionPrefix } : {}), ...(opts.dimensionSuffix ? { suffix: opts.dimensionSuffix } : {}), ...refsOf(d.ra, d.rb), ...this.familyPatch() };
+        const dimension: Dimension = { id: newId('dim'), a: d.a, b: d.witnessB ?? d.b, offset: d.offset, mode: d.mode, ...styleOverrides(opts), ...(opts.dimensionPrefix ? { prefix: opts.dimensionPrefix } : {}), ...(opts.dimensionSuffix ? { suffix: opts.dimensionSuffix } : {}), ...refsOf(d.ra, d.rb), ...this.familyPatch() };
         if (!addSectionDimension(this.env, dimension)) this.env.exec({ type: 'addDimension', levelId: this.env.levelId(), planId: viewPlanId(this.env), dimension });
       }
     });

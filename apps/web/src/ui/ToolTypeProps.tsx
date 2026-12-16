@@ -25,7 +25,7 @@ import { beamOptions, ceilingOptions, columnOptions, dimensionOptions, floorOpti
 import { setStairOpt } from './StairOptionsBar.tsx';
 
 /** Ferramentas de colocação com tipo: a paleta mostra o tipo escolhido antes de desenhar (o mesmo valor da barra de opções). */
-export type ToolTypeKind = 'wall' | 'door' | 'window' | 'curtainDoor' | 'curtainWindow' | 'floor' | 'slab' | 'ceiling' | 'roof' | 'roofextrusion' | 'stair' | 'stairrun' | 'ramp' | 'railing' | 'column' | 'beam' | 'footing' | 'dimension' | 'text' | 'spotElevation' | 'spotCoordinate' | 'revisionCloud' | 'northArrow' | 'tag' | 'detailLine';
+export type ToolTypeKind = 'wall' | 'door' | 'window' | 'curtainDoor' | 'curtainWindow' | 'floor' | 'slab' | 'ceiling' | 'roof' | 'roofextrusion' | 'stair' | 'stairrun' | 'ramp' | 'railing' | 'column' | 'beam' | 'footing' | 'dimension' | 'linearDimension' | 'text' | 'spotElevation' | 'spotCoordinate' | 'revisionCloud' | 'northArrow' | 'tag' | 'detailLine';
 const TOOL_TYPE_LABEL = {
   wall: 'prb_place_wall',
   door: 'prb_place_door',
@@ -46,6 +46,7 @@ const TOOL_TYPE_LABEL = {
   beam: 'tool_beam',
   footing: 'tool_footing',
   dimension: 'pra_pgrp_placement_dimension',
+  linearDimension: 'pra_pgrp_placement_dimension',
   text: 'pra_pgrp_placement_text',
   spotElevation: 'pra_pgrp_placement_dimension',
   spotCoordinate: 'pra_pgrp_placement_dimension',
@@ -163,7 +164,8 @@ export function ToolTypeProps({ tool }: { tool: ToolTypeKind }): ReactElement {
         <TypeSelector categoryLabel={categoryLabel} triggerId="prop-footingtype" label={t('str_prop_type_footing')} options={footingOptions(p)} selectedId={o.footingTypeId ?? null}
           onSelect={(id) => setOpt({ footingTypeId: id })} onEdit={() => edit('footingType', o.footingTypeId)} />
       );
-    case 'dimension': {
+    case 'dimension':
+    case 'linearDimension': {
       const fams = dimensionFamiliesOf(p.settings, useI18n.getState().lang);
       const id = o.dimensionFamilyId ?? defaultDimensionFamilyIdOf(p.settings);
       return (

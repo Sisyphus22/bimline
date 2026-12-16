@@ -186,9 +186,9 @@ export function dimensionItems(p: Project, levelId: Id, dims: readonly Dimension
       out.push({ d, a: rd.a, b: rd.b, text: texto(rd), ang, ...(family ? { style: family } : {}) });
       continue;
     }
-    const { a, b } = dimensionPoints(p, d);
+    const { a, b, witnessB } = dimensionPoints(p, d);
     const family = familyOf(d);
-    out.push({ d, a, b, text: texto(d), ...(family ? { style: family } : {}) });
+    out.push({ d, a, b, ...(witnessB ? { witnessB } : {}), text: texto(d), ...(family ? { style: family } : {}) });
   }
   return out;
 }

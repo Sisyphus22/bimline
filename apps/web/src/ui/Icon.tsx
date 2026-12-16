@@ -97,6 +97,7 @@ const R: Record<string, string> = {
   stairrun: p('s1', 'M6 3H26V29H6Z') + p('ln', 'M6 9H26M6 14H26M6 19H26M6 24H26') + p('ac', 'M16 27V9') + p('fa', 'M12 11L16 5L20 11Z'),
   room: p('s1', 'M3 3H29V29H3Z') + p('bl', 'M7 11H25V25H7Z') + p('ln', 'M7 11L25 25M25 11L7 25'),
   dimension: p('ln', 'M5 6V24M27 6V24M5 18H27') + p('ac', 'M3 20L7 16M25 20L29 16') + '<text class="ic-tx" x="16" y="15" text-anchor="middle">12</text>',
+  linearDimension: p('ln', 'M5 26V11M27 22V11M3 13H29') + p('ac', 'M3 15L7 11M25 15L29 11') + p('s1', 'M5 26H8M27 22H24') + '<text class="ic-tx" x="16" y="9" text-anchor="middle">12</text>',
   angularDimension: p('ac', 'M5 26H28M5 26L25 7') + p('ac ic-ds', 'M22 26A17 17 0 0 0 18 14') + '<text class="ic-tx" x="22" y="18" text-anchor="middle">30°</text>',
   radialDimension: p('ln', 'M26 26A20 20 0 0 0 6 6') + p('ac', 'M6 26L20 12M20 12L14 13.5M20 12L18.5 18M4 26H8M6 24V28') + '<text class="ic-tx" x="9" y="15" text-anchor="middle">R</text>',
   diameterDimension: p('ln', 'M4 16A12 12 0 1 0 28 16A12 12 0 1 0 4 16') + p('ac', 'M7.5 24.5L24.5 7.5M24.5 7.5L19 9M24.5 7.5L23 13M7.5 24.5L9 19M7.5 24.5L13 23') + '<text class="ic-tx" x="11" y="13" text-anchor="middle">Ø</text>',
