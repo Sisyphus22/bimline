@@ -24,7 +24,7 @@ export const PERFIL_REVIT: ShortcutMap = {
   move: 'MV', copy: 'CO', rotate: 'RO', mirror: 'MM', array: 'AR', offset: 'OF', parallel: 'PP', trim: 'TR', align: 'AL', joins: 'UG',
   split: 'SL', measure: 'ME', level: 'LL', section: 'CT', rehost: 'TH', atalhos: 'KS', unidades: 'UN', createSimilar: 'CS',
   detailLine: 'DL', filledRegion: 'RP', tag: 'TG', grid: 'GR', mass: 'MA', component: 'CM', furniture: 'MO',
-  spotElevation: 'EL', spotCoordinate: 'SC', revisionCloud: 'RC', northArrow: 'NA',
+  spotElevation: 'EL', spotCoordinate: 'SC', spotSlope: 'SS', revisionCloud: 'RC', northArrow: 'NA',
   terrain: 'TP', terrainEdit: 'ET', terrainLabel: 'RL', terrainSpot: 'PC', terrainRegion: 'RG', lot: 'LP',
   // Visibilidade (Revit): HH/HC/HI/IC/HR são temporários; EH/VH são permanentes na vista; RH revela; EU/VU reexibe.
   temporaryHide: 'HH', temporaryCategory: 'HC', temporaryIsolate: 'HI', isolateCategory: 'IC', resetTemporary: 'HR',
@@ -37,7 +37,7 @@ export const PERFIL_REVIT: ShortcutMap = {
  * usam os dígitos 1 a 8, que não conflitam com as letras (o "K" da Corte impediria "KS" por prefixo).
  * Etiqueta (VT), Grade (VG), Unidades (VU) e Criar semelhante (VS) dividem a letra V: acabaram as teclas livres, então usam duas teclas.
  * Seta de norte (VAS) e Definir norte na planta (VAD) são a família VA: com todas as combinações V+letra ocupadas, a seta deixou o VA para abrir espaço ao irmão.
- * Linear, Radial, Diameter and Arc Length dimensions have no key here (no free key is left); users can assign one in Keyboard Shortcuts.
+ * Linear, Radial, Diameter and Arc Length dimensions and Spot Slope have no key here (no free key is left); users can assign one in Keyboard Shortcuts.
  */
 export const PERFIL_SIMPLES: ShortcutMap = {
   wall: 'W', floor: 'F', slab: 'B', roof: 'U', door: 'D', window: 'J', curtainDoor: 'VK', curtainWindow: 'VJ', curtainGridLine: 'VR', move: 'M', copy: 'C', rotate: 'R', mirror: 'S', array: 'A', offset: 'O',

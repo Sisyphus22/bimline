@@ -75,6 +75,7 @@ export * from './annotationPick.ts';
 export * from './northArrowRotate.ts';
 export { DimensionTool } from './dimensionTool.ts';
 export { LinearDimensionTool, linearAxisFor, type LinearAxis } from './linearDimensionTool.ts';
+export { SpotSlopeTool, sectionLineSlope, slopeArrowPreview } from './spotSlopeTool.ts';
 export { TextTool, TEXT_DEFAULT_HEIGHT_MM } from './textTool.ts';
 export { RoofArrowTool } from './roofArrowTool.ts';
 export * from './attachRoofTool.ts';

@@ -270,7 +270,7 @@ export function labelOf(c: Command, lang: Lang = 'en'): string {
     case 'removeTag':
       return 'Delete tag';
     case 'addSpot':
-      return 'Insert spot elevation/coordinate';
+      return c.item.kind === 'slope' ? 'Insert spot slope' : 'Insert spot elevation/coordinate';
     case 'updateSpot':
       return 'Edit spot elevation/coordinate';
     case 'removeSpot':

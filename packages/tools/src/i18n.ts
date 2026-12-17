@@ -2097,6 +2097,7 @@ export const TOOL_LABEL_EN: Record<string, string> = {
   radialDimension: 'Radial Dimension',
   diameterDimension: 'Diameter Dimension',
   arcLengthDimension: 'Arc Length Dimension',
+  spotSlope: 'Spot Slope',
   northArrow: 'North Arrow',
   defineNorth: 'Define North on Plan',
   grid: 'Grid',

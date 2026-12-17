@@ -13,6 +13,8 @@ import {
   dimensionStyleOf,
   dimensionValue,
   comandoRotacaoDaSetaNorte,
+  formatSpotSlope,
+  storedSpotSlope,
   formatDimension,
   curveMeasureOf,
   indicaDaSetaNorte,
@@ -37,12 +39,13 @@ import {
   type Project,
   type RevisionCloud,
   type SpotAnnotation,
+  type SpotSlopeFormat,
   type SymbolAnnotation,
   type TextNote,
 } from '@hestia/model';
 import { editor, useProject } from '../editor/controller.ts';
 import { DetailLineProps } from './LineStyleFields.tsx';
-import { resolveAngularDimension } from '@hestia/engine';
+import { resolveAngularDimension, spotSlopeOfHost } from '@hestia/engine';
 import { useUi } from '../editor/state.ts';
 import { t as translate, useI18n, useT } from '../editor/i18n.ts';
 import { Check, Group, NumField, Row, TextField } from './fields.tsx';
@@ -362,9 +365,42 @@ export function AnnotationProps({ dim, text, line, region, tag, spot, revisionCl
       </>
     );
   }
+  if (spot && spot.kind === 'slope') {
+    const live = !section && spot.hostId ? spotSlopeOfHost(p, spot.hostId, spot.target) : null;
+    const value = live ?? storedSpotSlope(spot);
+    const host = spot.hostId ? p.elements[spot.hostId] : undefined;
+    const hostText = section
+      ? 'Line in this view'
+      : live
+        ? host?.kind === 'roof' ? 'Roof (linked)' : host?.kind === 'slab' ? 'Slab (linked)' : 'Ramp (linked)'
+        : 'Gone: value when placed';
+    const fmt: SpotSlopeFormat = spot.slopeFormat ?? 'project';
+    const patch = (pt: Partial<Omit<SpotAnnotation, 'id'>>): void => edit(() => nota({ type: 'updateSpot', levelId, id: spot.id, patch: pt }));
+    return (
+      <Group title="Spot Slope">
+        <Row label="Slope"><span className="val">{value ? formatSpotSlope(p, value.slope, fmt) : '—'}</span></Row>
+        <Row label="Measured on"><span className="val">{hostText}</span></Row>
+        <Row label="Format" htmlFor="p-spot-slope-fmt">
+          <select id="p-spot-slope-fmt" className="select" value={fmt} onChange={(e) => patch({ slopeFormat: e.target.value as SpotSlopeFormat })}>
+            <option value="project">Project units</option>
+            <option value="percent">Percent (%)</option>
+            <option value="degrees">Degrees (°)</option>
+            <option value="ratio">Ratio (1:x)</option>
+          </select>
+        </Row>
+        <Row label="Arrow points" htmlFor="p-spot-slope-dir">
+          <select id="p-spot-slope-dir" className="select" value={spot.slopeArrowUp ? 'up' : 'down'} onChange={(e) => patch({ slopeArrowUp: e.target.value === 'up' })}>
+            <option value="down">Down the slope</option>
+            <option value="up">Up the slope</option>
+          </select>
+        </Row>
+      </Group>
+    );
+  }
   if (spot) {
-    const fams = spotFamiliesOf(p.settings, spot.kind);
-    const currentId = spot.familyId ?? defaultSpotFamilyIdOf(p.settings, spot.kind);
+    const spotKind = spot.kind === 'coordinate' ? 'coordinate' : 'elevation';
+    const fams = spotFamiliesOf(p.settings, spotKind);
+    const currentId = spot.familyId ?? defaultSpotFamilyIdOf(p.settings, spotKind);
     const famLabel = spot.kind === 'elevation' ? 'Spot Elevation' : 'Spot Coordinate';
     const previewSubj = { kind: 'dimension' as const, style: dimensionStyleOf(p.settings) };
     return (

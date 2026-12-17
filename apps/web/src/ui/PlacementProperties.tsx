@@ -16,7 +16,7 @@ import { abrirCaixaDeTexto } from './dialogs/TextDialog.tsx';
 import { stairRunFields, stairShapeOptions } from './stairRunFields.ts';
 import { avisoLimiteInclinacao, grauDeRad, radDeGrau, TILT_MAX_RAD } from '../editor/wallTiltActions.ts';
 
-const PLACE_TOOLS = new Set<ToolId>(['wall', 'door', 'window', 'floor', 'slab', 'slope', 'ceiling', 'roof', 'roofextrusion', 'stair', 'stairrun', 'ramp', 'railing', 'room', 'roomsep', 'dimension', 'linearDimension', 'text', 'spotElevation', 'spotCoordinate', 'revisionCloud', 'northArrow', 'tag', 'detailLine', 'section', 'column', 'beam', 'footing']);
+const PLACE_TOOLS = new Set<ToolId>(['wall', 'door', 'window', 'floor', 'slab', 'slope', 'ceiling', 'roof', 'roofextrusion', 'stair', 'stairrun', 'ramp', 'railing', 'room', 'roomsep', 'dimension', 'linearDimension', 'text', 'spotElevation', 'spotCoordinate', 'spotSlope', 'revisionCloud', 'northArrow', 'tag', 'detailLine', 'section', 'column', 'beam', 'footing']);
 
 /** Linha de localização da parede: mesma lista de `LOCATION_LABEL`, traduzida pelo dicionário. */
 const LOCATION_KEY: Record<LocationLine, keyof Dict> = {
@@ -312,12 +312,12 @@ export function PlacementProperties({ tool }: { tool: ToolId }): ReactElement {
           <Check id="place-tag-leader" checked={o.tagLeader !== false} onChange={(v) => set({ tagLeader: v })}>{t('pra_fld_show_leader')}</Check>
         </Group>
       )}
-      {['room', 'roomsep', 'dimension', 'linearDimension', 'text', 'spotElevation', 'spotCoordinate', 'revisionCloud', 'northArrow', 'tag', 'detailLine', 'section'].includes(tool) && (
-        <Group title={tool === 'room' ? t('pra_pgrp_placement_room') : tool === 'roomsep' ? t('pra_pgrp_placement_room_sep') : tool === 'dimension' || tool === 'linearDimension' ? t('pra_pgrp_placement_dimension') : tool === 'text' ? t('pra_pgrp_placement_text') : tool === 'section' ? t('pra_pgrp_placement_section') : tool === 'tag' ? t('pra_pgrp_tag') : t('pra_pgrp_detail_line')}>
+      {['room', 'roomsep', 'dimension', 'linearDimension', 'text', 'spotElevation', 'spotCoordinate', 'spotSlope', 'revisionCloud', 'northArrow', 'tag', 'detailLine', 'section'].includes(tool) && (
+        <Group title={tool === 'room' ? t('pra_pgrp_placement_room') : tool === 'roomsep' ? t('pra_pgrp_placement_room_sep') : tool === 'dimension' || tool === 'linearDimension' || tool === 'spotElevation' || tool === 'spotCoordinate' || tool === 'spotSlope' ? t('pra_pgrp_placement_dimension') : tool === 'text' ? t('pra_pgrp_placement_text') : tool === 'section' ? t('pra_pgrp_placement_section') : tool === 'tag' ? t('pra_pgrp_tag') : t('pra_pgrp_detail_line')}>
           <div className="hint">{t('pra_msg_annotation_target_hint', { target: targetName })}</div>
         </Group>
       )}
-      {!['room', 'roomsep', 'dimension', 'linearDimension', 'text', 'spotElevation', 'spotCoordinate', 'revisionCloud', 'northArrow', 'tag', 'detailLine', 'section', 'railing'].includes(tool) && (
+      {!['room', 'roomsep', 'dimension', 'linearDimension', 'text', 'spotElevation', 'spotCoordinate', 'spotSlope', 'revisionCloud', 'northArrow', 'tag', 'detailLine', 'section', 'railing'].includes(tool) && (
         <Group title={t('pra_pgrp_level_identity')} open={false}>
           <Row label={t('pra_fld_level')} htmlFor="place-level"><select id="place-level" className="select" value={levelId} onChange={(e) => useUi.setState({ levelId: e.target.value, selection: [] })}>{p.levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Row>
           <Row label={t('pra_fld_mark')} htmlFor="place-mark"><TextField id="place-mark" value={o.placementMark ?? ''} onCommit={(v) => set({ placementMark: v })} /></Row>

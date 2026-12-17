@@ -27,6 +27,11 @@ const R: Record<string, string> = {
     p('ln', 'M16 3V29M3 16H29') +
     p('fa', 'M16 3L13.5 7H18.5ZM29 16L25 13.5V18.5Z') +
     '<circle class="ic-ac" cx="16" cy="16" r="2.5"/>',
+  spotSlope:
+    p('s1', 'M3 28L29 14') +
+    p('ac', 'M22 9L9 16') +
+    p('fa', 'M7 17L9.6 13.3L11.4 16.9Z') +
+    '<text class="ic-tx" x="22" y="27" text-anchor="middle">%</text>',
   revisionCloud:
     p('bl', 'M8 23A4.5 4.5 0 0 1 6.5 14.5A5.5 5.5 0 0 1 16 9A5.5 5.5 0 0 1 25.5 14.5A4.5 4.5 0 0 1 24 23Z') +
     p('ac', 'M8 23A4.5 4.5 0 0 1 6.5 14.5A5.5 5.5 0 0 1 16 9A5.5 5.5 0 0 1 25.5 14.5A4.5 4.5 0 0 1 24 23Z'),

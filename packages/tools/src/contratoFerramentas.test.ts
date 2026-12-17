@@ -72,6 +72,8 @@ const SEM_TRACADO = new Set([
   'defineNorth',
   // Radial, Diameter and Arc Length dimensions: pick a curve, then one click places the dimension (nothing is traced).
   'radialDimension', 'diameterDimension', 'arcLengthDimension',
+  // Spot Slope: one click on a sloped face in plan; in sections two clicks only measure a line (nothing is traced).
+  'spotSlope',
 ]);
 
 function idsDoRegistro(): string[] {

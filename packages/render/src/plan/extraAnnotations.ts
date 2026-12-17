@@ -2,6 +2,13 @@ import {
   coordenadaDaBase,
   elevacaoDaBase,
   formatQuantity,
+  formatSpotSlope,
+  SPOT_SLOPE_ARROW_MM,
+  SPOT_SLOPE_HEAD_MM,
+  SPOT_SLOPE_SECTION_OFFSET_MM,
+  SPOT_SLOPE_TEXT_MM,
+  spotSlopeArrowDir,
+  storedSpotSlope,
   northArrowFamilyFor,
   revisionCloudFamilyFor,
   rotacaoEfetivaDaSeta,
@@ -15,6 +22,7 @@ import {
   type SymbolAnnotation,
 } from '@hestia/model';
 import { add, type Vec2 } from '@hestia/geom';
+import { spotSlopeOfHost } from '@hestia/engine';
 import type { FillOp, LabelOp, StrokeOp } from './types.ts';
 import { espessuraDeProjecao, type PlanPaint } from './style.ts';
 import { noteLabel } from './tags.ts';
@@ -86,10 +94,18 @@ export function spotAnnotationOps(
   const levelElev = look.levelElevation ?? (p.levels.find((l) => l.id === levelId)?.elevation ?? 0);
 
   for (const spot of spots) {
-    const fam = spotFamilyFor(p.settings, spot.kind, spot.familyId);
     const isSel = sel.has(spot.id);
     const color = isSel ? selectColor : baseColor;
     const strokeStyle = isSel ? { widthPx: 1.8, color, alpha: 1 } : { ...espessuraDeProjecao(paint), color, alpha: 1 };
+    if (spot.kind === 'slope') {
+      const g = spotSlopeGeometry(p, spot, scale, look.isSection === true);
+      if (!g) continue;
+      strokes.push({ pts: [g.tail, g.tip], closed: false, ...strokeStyle });
+      fills.push({ polygons: [[g.head]], color, alpha: 1 });
+      labels.push({ ...noteLabel(g.textAt, g.text, SPOT_SLOPE_TEXT_MM, scale, g.textRotation), ...(isSel ? { color: selectColor } : {}) });
+      continue;
+    }
+    const fam = spotFamilyFor(p.settings, spot.kind, spot.familyId);
     const r = (fam.symbolMm / 2) * mPerMm;
 
     if (spot.kind === 'elevation') {
@@ -154,6 +170,51 @@ export function spotAnnotationOps(
     }
   }
   return { fills, strokes, labels };
+}
+
+export interface SpotSlopeGeometry {
+  /** Arrow line (tail → tip) and filled head at the tip. */
+  tail: Vec2;
+  tip: Vec2;
+  head: Vec2[];
+  text: string;
+  textAt: Vec2;
+  /** Degrees, kept readable (−90, 90]. */
+  textRotation: number;
+  /** Slope shown (rise/run) and whether it was read live from the host. */
+  slope: number;
+  live: boolean;
+}
+
+/**
+ * Drawing of a Spot Slope: an arrow centred on `spot.at` along the slope (down, or up with `slopeArrowUp`), with the value
+ * above it. In plans the slope is read live from the host at `spot.target`; in sections (and when the host is gone) the
+ * value stored at placement is used. In sections the arrow sits a little above the sloped line.
+ */
+export function spotSlopeGeometry(p: Project, spot: SpotAnnotation, scale: number, isSection: boolean): SpotSlopeGeometry | null {
+  const liveHit = !isSection && spot.hostId ? spotSlopeOfHost(p, spot.hostId, spot.target) : null;
+  const data = liveHit ? { slope: liveHit.slope, down: liveHit.down } : storedSpotSlope(spot);
+  if (!data) return null;
+  const mPerMm = scale / 1000;
+  const u = spotSlopeArrowDir(data.down, spot.slopeArrowUp);
+  let rot = (Math.atan2(u.y, u.x) * 180) / Math.PI;
+  while (rot > 90) rot -= 180;
+  while (rot <= -90) rot += 180;
+  const rad = (rot * Math.PI) / 180;
+  const up: Vec2 = { x: -Math.sin(rad), y: Math.cos(rad) };
+  const lift = isSection ? SPOT_SLOPE_SECTION_OFFSET_MM * mPerMm : 0;
+  const c = add(spot.at, { x: up.x * lift, y: up.y * lift });
+  const half = (SPOT_SLOPE_ARROW_MM / 2) * mPerMm;
+  const tail = { x: c.x - u.x * half, y: c.y - u.y * half };
+  const tip = { x: c.x + u.x * half, y: c.y + u.y * half };
+  const hl = SPOT_SLOPE_HEAD_MM * mPerMm;
+  const hw = hl * 0.38;
+  const base = { x: tip.x - u.x * hl, y: tip.y - u.y * hl };
+  const n = { x: -u.y, y: u.x };
+  const head = [tip, { x: base.x + n.x * hw, y: base.y + n.y * hw }, { x: base.x - n.x * hw, y: base.y - n.y * hw }];
+  const gap = (SPOT_SLOPE_TEXT_MM * 0.5 + 0.8) * mPerMm;
+  const textAt = { x: c.x + up.x * gap, y: c.y + up.y * gap };
+  return { tail, tip, head, text: formatSpotSlope(p, data.slope, spot.slopeFormat), textAt, textRotation: rot, slope: data.slope, live: liveHit !== null };
 }
 
 /** Gera arcos abaulados paramétricos ao longo de uma polilinha/retângulo de nuvem de revisão. */

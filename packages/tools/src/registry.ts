@@ -36,6 +36,7 @@ import { DimensionTool } from './dimensionTool.ts';
 import { AngularDimensionTool } from './angularDimensionTool.ts';
 import { LinearDimensionTool } from './linearDimensionTool.ts';
 import { CurveDimensionTool } from './curveDimensionTool.ts';
+import { SpotSlopeTool } from './spotSlopeTool.ts';
 import { TextTool } from './textTool.ts';
 import { RoomTool } from './roomTool.ts';
 import { RoomSeparatorTool } from './roomSeparatorTool.ts';
@@ -58,12 +59,12 @@ import { MassTool } from './massTool.ts';
 import { ComponentTool } from './componentTool.ts';
 import { FurnitureTool } from './furnitureTool.ts';
 
-export type ToolId = 'select' | 'wall' | 'component' | 'furniture' | 'floor' | 'slab' | 'ceiling' | 'slope' | 'door' | 'window' | 'curtainDoor' | 'curtainWindow' | 'curtainGridLine' | 'move' | 'copy' | 'rotate' | 'mirror' | 'array' | 'offset' | 'parallel' | 'trim' | 'align' | 'joins' | 'split' | 'measure' | 'level' | 'section' | 'rehost' | 'roof' | 'roofarrow' | 'roofextrusion' | 'attachroof' | 'detachroof' | 'stair' | 'stairrun' | 'ramp' | 'railing' | 'dimension' | 'linearDimension' | 'angularDimension' | 'radialDimension' | 'diameterDimension' | 'arcLengthDimension' | 'spotElevation' | 'spotCoordinate' | 'northArrow' | 'defineNorth' | 'revisionCloud' | 'grid' | 'text' | 'room' | 'roomsep' | 'detailLine' | 'filledRegion' | 'tag' | 'perimeter' | 'paste' | 'column' | 'beam' | 'footing' | 'mass' | 'plugin' | 'terrain' | 'terrainEdit' | 'terrainLabel' | 'terrainSpot' | 'terrainRegion' | 'lot';
+export type ToolId = 'select' | 'wall' | 'component' | 'furniture' | 'floor' | 'slab' | 'ceiling' | 'slope' | 'door' | 'window' | 'curtainDoor' | 'curtainWindow' | 'curtainGridLine' | 'move' | 'copy' | 'rotate' | 'mirror' | 'array' | 'offset' | 'parallel' | 'trim' | 'align' | 'joins' | 'split' | 'measure' | 'level' | 'section' | 'rehost' | 'roof' | 'roofarrow' | 'roofextrusion' | 'attachroof' | 'detachroof' | 'stair' | 'stairrun' | 'ramp' | 'railing' | 'dimension' | 'linearDimension' | 'angularDimension' | 'radialDimension' | 'diameterDimension' | 'arcLengthDimension' | 'spotElevation' | 'spotCoordinate' | 'spotSlope' | 'northArrow' | 'defineNorth' | 'revisionCloud' | 'grid' | 'text' | 'room' | 'roomsep' | 'detailLine' | 'filledRegion' | 'tag' | 'perimeter' | 'paste' | 'column' | 'beam' | 'footing' | 'mass' | 'plugin' | 'terrain' | 'terrainEdit' | 'terrainLabel' | 'terrainSpot' | 'terrainRegion' | 'lot';
 
 export const TOOL_GROUPS: Array<{ title: string; tools: ToolId[] }> = [
   { title: 'Build', tools: ['wall', 'component', 'column', 'beam', 'footing', 'door', 'window', 'curtainDoor', 'curtainWindow', 'curtainGridLine', 'floor', 'slab', 'ceiling', 'roof', 'stair', 'stairrun', 'ramp', 'railing', 'room'] },
   { title: 'Modify', tools: ['move', 'copy', 'rotate', 'mirror', 'array', 'offset', 'parallel', 'trim', 'align', 'joins', 'split', 'rehost', 'slope', 'attachroof', 'detachroof'] },
-  { title: 'Annotate', tools: ['level', 'dimension', 'linearDimension', 'angularDimension', 'radialDimension', 'diameterDimension', 'arcLengthDimension', 'spotElevation', 'spotCoordinate', 'text', 'detailLine', 'filledRegion', 'revisionCloud', 'tag', 'northArrow'] },
+  { title: 'Annotate', tools: ['level', 'dimension', 'linearDimension', 'angularDimension', 'radialDimension', 'diameterDimension', 'arcLengthDimension', 'spotElevation', 'spotCoordinate', 'spotSlope', 'text', 'detailLine', 'filledRegion', 'revisionCloud', 'tag', 'northArrow'] },
   { title: 'Measure', tools: ['measure'] },
 ];
 
@@ -214,6 +215,8 @@ export function createTool(id: ToolId, env: ToolEnv, perimeterTarget: SketchTarg
       return new SpotElevationTool(env);
     case 'spotCoordinate':
       return new SpotCoordinateTool(env);
+    case 'spotSlope':
+      return new SpotSlopeTool(env);
     case 'northArrow':
       return new NorthArrowTool(env);
     case 'defineNorth':
@@ -273,6 +276,7 @@ export const TOOL_LABEL: Record<ToolId, string> = {
   arcLengthDimension: 'Cota de comprimento de arco',
   spotElevation: 'Spot Elevation',
   spotCoordinate: 'Spot Coordinate',
+  spotSlope: 'Spot Slope',
   northArrow: 'North Arrow',
   defineNorth: 'Set north on the plan',
   revisionCloud: 'Revision Cloud',

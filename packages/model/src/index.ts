@@ -120,6 +120,7 @@ export * from './dimensionStyle.ts';
 export * from './dimensionFamily.ts';
 export * from './tagFamily.ts';
 export * from './annotationFamilies.ts';
+export * from './spotSlope.ts';
 export * from './terrainLotFamilies.ts';
 export * from './terrainTipo.ts';
 export * from './cotasBase.ts';

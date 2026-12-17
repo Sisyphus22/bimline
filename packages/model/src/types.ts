@@ -424,10 +424,13 @@ export interface ElementTag {
   orientation?: 'horizontal' | 'vertical';
 }
 
-/** Cota de elevação ou coordenada de ponto (Revit: Spot Elevation / Spot Coordinate). */
+/** Text format of a Spot Slope: the project's Slope units, percent, degrees or a 1:x ratio. */
+export type SpotSlopeFormat = 'project' | 'percent' | 'degrees' | 'ratio';
+
+/** Cota de elevação, coordenada de ponto ou inclinação de ponto (Revit: Spot Elevation / Spot Coordinate / Spot Slope). */
 export interface SpotAnnotation {
   id: Id;
-  kind: 'elevation' | 'coordinate';
+  kind: 'elevation' | 'coordinate' | 'slope';
   /** Ponto medido no modelo (ou em (t, z) no corte). */
   target: Vec2;
   /** Ponto do texto/ombro. */
@@ -438,6 +441,19 @@ export interface SpotAnnotation {
   showLeader?: boolean;
   /** Cota do ponto medido em PLANTA (z do projeto, m); ausente = a cota do nível da vista. No corte vale `target.y`. */
   z?: number;
+  /**
+   * Spot Slope only. Slope as rise/run when it was placed (the value shown in sections, and in plans when the host is
+   * gone). In plans the drawing reads the live slope of `hostId` at `target`.
+   */
+  slope?: number;
+  /** Spot Slope only: unit vector in view coordinates pointing DOWN the slope (plan: horizontal; section: along the line). */
+  slopeDir?: Vec2;
+  /** Spot Slope only (plans): the roof, slab or ramp whose face was measured. */
+  hostId?: Id;
+  /** Spot Slope only: text format; absent = 'project'. */
+  slopeFormat?: SpotSlopeFormat;
+  /** Spot Slope only: the arrow points up the slope instead of down (Revit "Slope Direction: Up"). */
+  slopeArrowUp?: boolean;
 }
 
 /** Nuvem de revisão única com arcos paramétricos. */
