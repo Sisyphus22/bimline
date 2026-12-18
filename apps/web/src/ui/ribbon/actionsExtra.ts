@@ -11,6 +11,7 @@ import { hideSelectionInView } from '../../editor/viewVisibility.ts';
 import { criarPlantaDeDisciplina, duplicarPlanta } from '../../editor/planViewActions.ts';
 import { activeViewOf } from '../../editor/openViews.ts';
 import { activateView, closeTab } from '../../editor/viewTabActions.ts';
+import { tabViews, tileViews } from '../../editor/tileViews.ts';
 import { planViewIdDe } from '../../editor/viewIdentity.ts';
 import { DEFAULT_DISCIPLINE } from '@hestia/model';
 import { equivalentDiameter, routeOf, runGenerics } from '../../builtin/build.ts';
@@ -23,7 +24,7 @@ import { ICONE_ROTEIRO_POR_ROTULO } from '../iconesRoteiro.ts';
 
 export const EXTRA_ACTION_IDS = [
   'wallOpening', 'convertFlexDuct', 'areaPlan', 'areaBoundary', 'tagArea',
-  'hideInView', 'overrideGraphics', 'matchType', 'planViews', 'duplicateView', 'switchWindows', 'closeHidden',
+  'hideInView', 'overrideGraphics', 'matchType', 'planViews', 'duplicateView', 'switchWindows', 'closeHidden', 'tileViews', 'tabViews',
   'titleBlock', 'revisions', 'findReplace', 'projectInfo', 'purgeUnused', 'selectionIds', 'selectById', 'warnings',
   'selSave', 'selLoad', 'selEdit', 'loadFamily', 'placeMass', 'wallsByFace', 'siteComponent', 'materialTag',
   'slidingTopWindow', 'inPlaceMass', 'floorByFace', 'linkImage', 'linkPdf', 'importImage', 'importPdf', 'manageImages', 'decal',
@@ -147,6 +148,16 @@ const RAW_EXTRA: Record<ExtraActionId, ActionDef> = {
   closeHidden: {
     label: t('Fechar ocultas', 'Close Hidden'), icon: 'close', hint: t('Fecha todas as abas menos a atual.', 'Closes every view tab except the current one.'),
     run: () => { const s = useUi.getState(); const a = JSON.stringify(activeViewOf(s)); for (const v of s.openViews) if (JSON.stringify(v) !== a) closeTab(v); },
+  },
+  tileViews: {
+    label: t('Lado a lado', 'Tile'), icon: 'tile', shortcut: 'tileViews',
+    hint: t('Mostra as vistas abertas lado a lado (até 4).', 'Shows the open views side by side (up to 4 at once).'),
+    run: tileViews,
+  },
+  tabViews: {
+    label: t('Vistas em abas', 'Tab Views'), icon: 'tabs', shortcut: 'tabViews',
+    hint: t('Volta a uma vista por vez; as outras ficam nas abas.', 'Back to one view at a time; the others stay open in the tabs.'),
+    run: tabViews,
   },
   titleBlock: { label: t('Carimbo', 'Title Block'), icon: 'sheet', hint: t('Carimbo e dados da prancha atual.', 'Title block and data of the current sheet.'), run: () => (useUi.getState().view === 'sheet' ? dialog('sheet')() : pedirAlerta('Open a sheet first (View ▸ Sheet, or a sheet in the Project Browser).')) },
   revisions: { label: t('Revisões', 'Revisions'), icon: 'revisionCloud', hint: t('Emite uma revisão na prancha.', 'Issues a revision on a sheet.'), run: () => {

@@ -31,6 +31,8 @@ const PT = {
   tl_cmd_reveal_hidden: 'Revelar elementos ocultos',
   tl_cmd_unhide_in_view: 'Reexibir na vista (elemento)',
   tl_cmd_unhide_category_in_view: 'Reexibir na vista (categoria)',
+  tl_cmd_tile_views: 'Lado a lado',
+  tl_cmd_tab_views: 'Vistas em abas',
 
   // ---- rótulos das ferramentas (EN em `TOOL_LABEL_EN`) ---------------------------------------------------
   tl_tool_select: 'Selecionar',
@@ -1058,6 +1060,8 @@ const EN: Record<DictKey, string> = {
   tl_cmd_reveal_hidden: 'Reveal Hidden Elements',
   tl_cmd_unhide_in_view: 'Unhide in View (Element)',
   tl_cmd_unhide_category_in_view: 'Unhide in View (Category)',
+  tl_cmd_tile_views: 'Tile',
+  tl_cmd_tab_views: 'Tab Views',
 
   tl_tool_select: 'Modify',
   tl_tool_paste: 'Paste',
@@ -2144,6 +2148,8 @@ const ES: Record<DictKey, string> = {
   tl_cmd_reveal_hidden: 'Mostrar elementos ocultos',
   tl_cmd_unhide_in_view: 'Mostrar en la vista (elemento)',
   tl_cmd_unhide_category_in_view: 'Mostrar en la vista (categoría)',
+  tl_cmd_tile_views: 'Mosaico',
+  tl_cmd_tab_views: 'Vistas en fichas',
 
   tl_tool_select: 'Seleccionar',
   tl_tool_paste: 'Pegar',
@@ -3144,6 +3150,8 @@ const DE: Record<DictKey, string> = {
   tl_cmd_reveal_hidden: 'Ausgeblendete Elemente einblenden',
   tl_cmd_unhide_in_view: 'In Ansicht einblenden (Element)',
   tl_cmd_unhide_category_in_view: 'In Ansicht einblenden (Kategorie)',
+  tl_cmd_tile_views: 'Nebeneinander',
+  tl_cmd_tab_views: 'Ansichten als Registerkarten',
 
   tl_tool_select: 'Auswählen',
   tl_tool_paste: 'Einfügen',
@@ -4159,6 +4167,8 @@ const FR: Record<DictKey, string> = {
   tl_cmd_reveal_hidden: 'Révéler les éléments masqués',
   tl_cmd_unhide_in_view: 'Afficher dans la vue (élément)',
   tl_cmd_unhide_category_in_view: 'Afficher dans la vue (catégorie)',
+  tl_cmd_tile_views: 'Mosaïque',
+  tl_cmd_tab_views: 'Vues en onglets',
 
   // ---- libellés des outils --------------------------------------------------------------------------------
   tl_tool_select: 'Sélectionner',
@@ -5185,6 +5195,8 @@ const IT: Record<DictKey, string> = {
   tl_cmd_reveal_hidden: 'Mostra elementi nascosti',
   tl_cmd_unhide_in_view: 'Mostra nella vista (elemento)',
   tl_cmd_unhide_category_in_view: 'Mostra nella vista (categoria)',
+  tl_cmd_tile_views: 'Affianca',
+  tl_cmd_tab_views: 'Viste a schede',
 
   // ---- etichette degli strumenti ---------------------------------------------------------------------------
   tl_tool_select: 'Seleziona',
@@ -6211,6 +6223,8 @@ const PL: Record<DictKey, string> = {
   tl_cmd_reveal_hidden: 'Pokaż ukryte elementy',
   tl_cmd_unhide_in_view: 'Pokaż w widoku (element)',
   tl_cmd_unhide_category_in_view: 'Pokaż w widoku (kategoria)',
+  tl_cmd_tile_views: 'Sąsiadująco',
+  tl_cmd_tab_views: 'Widoki w kartach',
 
   // ---- etykiety narzędzi (EN w `TOOL_LABEL_EN`) -----------------------------------------------------------
   tl_tool_select: 'Wybierz',

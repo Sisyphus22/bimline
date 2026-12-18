@@ -26,7 +26,7 @@ import { normalizaPlanViewId } from './viewIdentity.ts';
 export const FIRST_PANE_ID: PaneId = 'p1';
 
 /** Ids dos painéis criados por layout pronto (estáveis: a mesma posição sempre tem o mesmo id). */
-const PRESET_IDS: readonly PaneId[] = ['p1', 'p2', 'p3', 'p4'];
+export const PRESET_IDS: readonly PaneId[] = ['p1', 'p2', 'p3', 'p4'];
 
 /** Campos de um painel que o canvas guarda ao sair de cena (câmeras). */
 export type PaneCameras = Pick<Pane, 'camera2d' | 'camera3d'>;

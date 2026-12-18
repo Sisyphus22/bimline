@@ -1063,6 +1063,8 @@ export class Editor {
     if (!r.tratada) return false;
     if (r.comando === 'atalhos' || r.comando === 'unidades') useUi.setState({ dialog: r.comando === 'atalhos' ? 'shortcutsConfig' : 'units', dialogArg: null });
     else if (r.comando === 'createSimilar') startCreateSimilar(this.project, (id) => this.setTool(id));
+    // View ▸ Windows (WT / TW). Loaded on demand: the pane modules import this controller.
+    else if (r.comando === 'tileViews' || r.comando === 'tabViews') { const c = r.comando; void import('./tileViews.ts').then((m) => (c === 'tileViews' ? m.tileViews() : m.tabViews())); }
     else if (r.comando && this.executaComandoDeVisibilidade(r.comando)) { /* executado */ }
     else if (r.comando) this.setTool(r.comando as ToolId);
     return true;

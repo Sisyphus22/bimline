@@ -8,7 +8,8 @@ import { t as translate, type Lang } from './i18n.ts';
 export type ShortcutCommand = ToolId | 'atalhos' | 'unidades' | 'createSimilar'
   | 'temporaryHide' | 'temporaryIsolate' | 'temporaryCategory' | 'isolateCategory'
   | 'resetTemporary' | 'hideInView' | 'hideCategoryInView' | 'revealHidden'
-  | 'unhideInView' | 'unhideCategoryInView';
+  | 'unhideInView' | 'unhideCategoryInView'
+  | 'tileViews' | 'tabViews';
 export type ShortcutProfile = 'revit' | 'simples';
 export type ShortcutMap = Partial<Record<ShortcutCommand, string>>;
 
@@ -29,6 +30,8 @@ export const PERFIL_REVIT: ShortcutMap = {
   // Visibilidade (Revit): HH/HC/HI/IC/HR são temporários; EH/VH são permanentes na vista; RH revela; EU/VU reexibe.
   temporaryHide: 'HH', temporaryCategory: 'HC', temporaryIsolate: 'HI', isolateCategory: 'IC', resetTemporary: 'HR',
   hideInView: 'EH', hideCategoryInView: 'VH', revealHidden: 'RH', unhideInView: 'EU', unhideCategoryInView: 'VU',
+  // View ▸ Windows, as in Revit: Tile (WT) and Tab Views (TW).
+  tileViews: 'WT', tabViews: 'TW',
 };
 
 /**
@@ -74,6 +77,7 @@ export const COMANDOS_COM_ATALHO: ShortcutCommand[] = [
   'createSimilar',
   'temporaryHide', 'temporaryCategory', 'temporaryIsolate', 'isolateCategory', 'resetTemporary',
   'hideInView', 'hideCategoryInView', 'revealHidden', 'unhideInView', 'unhideCategoryInView',
+  'tileViews', 'tabViews',
 ];
 
 /** Nome de exibição de um comando (rótulo da ferramenta, ou o da tela de atalhos), em português. */
@@ -96,5 +100,7 @@ export function nomeComandoLang(cmd: ShortcutCommand, lang: Lang): string {
   if (cmd === 'revealHidden') return translate(lang, 'tl_cmd_reveal_hidden');
   if (cmd === 'unhideInView') return translate(lang, 'tl_cmd_unhide_in_view');
   if (cmd === 'unhideCategoryInView') return translate(lang, 'tl_cmd_unhide_category_in_view');
+  if (cmd === 'tileViews') return translate(lang, 'tl_cmd_tile_views');
+  if (cmd === 'tabViews') return translate(lang, 'tl_cmd_tab_views');
   return toolLabelLang(cmd, lang);
 }

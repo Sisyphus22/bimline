@@ -939,6 +939,8 @@ export function nomeComandoLang(cmd: string, lang: Lang): string {
     revealHidden: ['Revelar elementos ocultos', 'Reveal Hidden Elements'],
     unhideInView: ['Reexibir na vista (elemento)', 'Unhide in View (Element)'],
     unhideCategoryInView: ['Reexibir na vista (categoria)', 'Unhide in View (Category)'],
+    tileViews: ['Lado a lado (janelas)', 'Tile Views'],
+    tabViews: ['Vistas em abas', 'Tab Views'],
   };
   if (vis[cmd]) return lang === 'pt' ? vis[cmd]![0] : vis[cmd]![1];
   return toolLabel(cmd as ToolId, lang);
