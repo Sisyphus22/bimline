@@ -175,6 +175,7 @@ export const ICONES_ROTEIRO: Record<string, string> = {
   cascade: p('s3', 'M3 3H19V15H3Z') + p('s2', 'M8 9H24V21H8Z') + p('s1', 'M13 15H29V27H13Z'),
   tile: p('s1', 'M3 3H15V15H3ZM17 3H29V15H17ZM3 17H15V29H3ZM17 17H29V29H17Z'),
   tabViews: p('s1', 'M3 9H29V28H3Z') + p('s3', 'M3 4H11V9H3ZM12 4H20V9H12Z') + p('bl', 'M21 4H29V9H21Z'),
+  startingView: p('s1', 'M3 5H29V27H3Z') + p('s3', 'M3 5H29V10H3Z') + p('fa', 'M12 13L23 19L12 25Z'),
 
   // ---- manage
   objectStyles: p('ln2', 'M5 7H17') + p('ln', 'M5 14H17') + p('ac', 'M5 21H17') + p('ln ic-ds', 'M5 27H17') + c('s1', 24, 16, 6),
@@ -243,7 +244,7 @@ export const ICONE_ROTEIRO_POR_ROTULO: Record<string, string> = {
   'Duct Legend': 'ductLegend', 'Pipe Legend': 'pipeLegend', 'Symbol': 'symbol', 'Span Direction': 'spanDirection', 'Fabric': 'fabric', 'Stair Path': 'stairPath',
   'Filters': 'filters', 'Cut Profile': 'cutProfile', 'Callout': 'callout', 'Elevation (Frame)': 'elevationFrame', 'Drafting View': 'draftingView',
   'Legends': 'legends', 'Matchline': 'matchline', 'Viewports': 'viewports', 'Switch Windows': 'switchWindows', 'Close Hidden': 'closeHidden',
-  'Cascade': 'cascade', 'Tile': 'tile', 'Tab Views': 'tabViews',
+  'Cascade': 'cascade', 'Tile': 'tile', 'Tab Views': 'tabViews', 'Starting View': 'startingView',
   'Object Styles': 'objectStyles', 'Project Information': 'projectInfo', 'Project Parameters': 'projectParams', 'Shared Parameters': 'sharedParams',
   'Global Parameters': 'globalParams', 'Snaps': 'snaps', 'Transfer Standards': 'transferStandards', 'Purge Unused': 'purge', 'Numbering': 'numbering',
   'Structural Settings': 'structSettings', 'MEP Settings': 'mepSettings', 'Panel Schedule Templates': 'panelTemplates', 'Coordinates': 'coordinates',

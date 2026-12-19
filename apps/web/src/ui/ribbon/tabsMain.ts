@@ -153,7 +153,7 @@ export const TAB_GERENCIAR: RibbonTab = {
       stack(act('structuralEditType', 'small', t('Configurações estruturais', 'Structural Settings')), soonS(t('Configurações MEP', 'MEP Settings'), 'soon'), soonS(t('Modelos de tabela de painel', 'Panel Schedule Templates'), 'soon')),
       stack(act('lineWeights', 'small'), act('lineStyles', 'small'), act('penSets', 'small')),
     ),
-    panel('gerenciar-projeto', t('Gerenciar projeto', 'Manage Project'), act('manageCad', 'large', t('Gerenciar CAD', 'Manage CAD')), act('localizacao', 'large'), act('manageCad', 'large', t('Gerenciar links', 'Manage Links')), act('manageImages'), soon(t('Vista inicial', 'Starting View'), 'eye')),
+    panel('gerenciar-projeto', t('Gerenciar projeto', 'Manage Project'), act('manageCad', 'large', t('Gerenciar CAD', 'Manage CAD')), act('localizacao', 'large'), act('manageCad', 'large', t('Gerenciar links', 'Manage Links')), act('manageImages'), act('startingView')),
     panel('localizacao-proj', t('Localização do projeto', 'Project Location'), stack(act('localizacao', 'small', t('Coordenadas', 'Coordinates')), act('localizacao', 'small', t('Posição', 'Position')))),
     panel('opcoes-projeto', t('Opções de design', 'Design Options'), soon(t('Opções de design', 'Design Options'), 'designOptions'), stack(soonS(t('Adicionar ao conjunto', 'Add to Set'), 'soon'), soonS(t('Escolher para editar', 'Pick to Edit'), 'soon'))),
     panel('generativo', t('Design generativo', 'Generative Design'), soon(t('Criar estudo', 'Create Study'), 'soon'), soon(t('Explorar resultados', 'Explore Outcomes'), 'soon')),

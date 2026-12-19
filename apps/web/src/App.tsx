@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- a raiz do app junta as camadas (integração com as paletas de móveis); extrair os atalhos depois. */
 import { ManageImagesDialog, UnderlayPlaceDialog } from './ui/dialogs/UnderlayDialogs.tsx';
-import { FindReplaceDialog, ProjectInfoDialog, PurgeDialog, SavedSelectionsDialog, SelectByIdDialog, SelectionIdsDialog } from './ui/dialogs/ToolkitDialogs.tsx';
+import { FindReplaceDialog, ProjectInfoDialog, PurgeDialog, SavedSelectionsDialog, SelectByIdDialog, SelectionIdsDialog, StartingViewDialog } from './ui/dialogs/ToolkitDialogs.tsx';
+import { installStartingView } from './editor/startingViewApply.ts';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { editor } from './editor/controller.ts';
 import { transfer } from './editor/transfer.ts';
@@ -305,6 +306,8 @@ function Dialogs(): ReactElement | null {
       return <UnderlayPlaceDialog />;
     case 'manageImages':
       return <ManageImagesDialog />;
+    case 'startingView':
+      return <StartingViewDialog />;
     case 'rebar':
       return <RebarDialog />;
     case 'basePlate':
@@ -373,6 +376,9 @@ function Palco(): ReactElement {
     </main>
   );
 }
+
+// Bimline: Manage ▸ Starting View opens the project's chosen view every time a project is opened.
+installStartingView();
 
 export function App(): ReactElement {
   const propsOpen = useUi((s) => s.propsOpen);

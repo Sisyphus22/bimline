@@ -27,7 +27,7 @@ export const EXTRA_ACTION_IDS = [
   'hideInView', 'overrideGraphics', 'matchType', 'planViews', 'duplicateView', 'switchWindows', 'closeHidden', 'tileViews', 'tabViews',
   'titleBlock', 'revisions', 'findReplace', 'projectInfo', 'purgeUnused', 'selectionIds', 'selectById', 'warnings',
   'selSave', 'selLoad', 'selEdit', 'loadFamily', 'placeMass', 'wallsByFace', 'siteComponent', 'materialTag',
-  'slidingTopWindow', 'inPlaceMass', 'floorByFace', 'linkImage', 'linkPdf', 'importImage', 'importPdf', 'manageImages', 'decal',
+  'slidingTopWindow', 'inPlaceMass', 'floorByFace', 'linkImage', 'linkPdf', 'importImage', 'importPdf', 'manageImages', 'startingView', 'decal',
 ] as const;
 export type ExtraActionId = (typeof EXTRA_ACTION_IDS)[number];
 
@@ -132,6 +132,11 @@ const RAW_EXTRA: Record<ExtraActionId, ActionDef> = {
   importImage: { label: t('Imagem', 'Image'), icon: 'sheet', hint: t('Põe uma imagem sob a planta, em escala.', 'Puts a picture under the plan, at real size.'), run: () => { void startLinkImage(); } },
   importPdf: { label: t('Importar PDF', 'Import PDF'), icon: 'sheet', hint: t('Põe uma página de PDF sob a planta.', 'Puts a PDF page under the plan.'), run: () => { void startLinkPdf(); } },
   manageImages: { label: t('Gerenciar imagens', 'Manage Images'), icon: 'sheet', hint: t('Move, escala por dois pontos, oculta ou remove imagens e PDFs.', 'Move, scale by two points, hide or remove pictures and PDFs.'), run: dialog('manageImages') },
+  startingView: {
+    label: t('Vista inicial', 'Starting View'), icon: 'eye',
+    hint: t('Escolhe a vista que abre sozinha sempre que o projeto é aberto.', 'Chooses the view that opens by itself every time this project is opened.'),
+    run: dialog('startingView'),
+  },
   decal: { label: t('Decalque', 'Decal'), icon: 'sheet', hint: t('Imagem numa face: selecione o elemento e abra o Estúdio da face.', 'A picture on a face: select the element and open the Face Studio.'), run: () => { void import('./actions.ts').then((m) => (useUi.getState().selection.length ? m.ACTIONS.openFaceStudio.run() : pedirAlerta('Select a wall or other element first, then Decal opens its Face Studio, where you can put a picture on the face.'))); } },
   hideInView: { label: t('Ocultar em vista', 'Hide in View'), icon: 'hide', hint: t('Oculta os elementos selecionados nesta vista.', 'Hides the selected elements in this view.'), disabled: needSel, run: () => { hideSelectionInView(); say('Hidden in this view. Use Reveal Hidden (lightbulb) to bring them back.'); } },
   overrideGraphics: { label: t('Substituir gráficos', 'Override Graphics'), icon: 'layers', hint: t('Cores, linhas e transparência por categoria nesta vista.', 'Colours, lines and transparency per category in this view.'), run: () => { void import('./actions.ts').then((m) => m.ACTIONS.graphicsVisibility.run()); } },

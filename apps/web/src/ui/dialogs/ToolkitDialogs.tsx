@@ -1,11 +1,15 @@
 /**
  * Bimline: small Manage / Annotate dialogs that turn greyed-out Revit buttons into working ones — Find/Replace,
- * Project Information, IDs of Selection, Select by ID, saved selections (Save / Load / Edit) and Purge Unused.
+ * Project Information, IDs of Selection, Select by ID, saved selections (Save / Load / Edit), Purge Unused and Starting View.
  */
 import { useMemo, useState, type ReactElement } from 'react';
 import type { Command, Project } from '@hestia/model';
 import { editor, useProject } from '../../editor/controller.ts';
 import { useUi } from '../../editor/state.ts';
+import { useI18n } from '../../editor/i18n.ts';
+import { activeViewOf, sameView, type OpenView } from '../../editor/openViews.ts';
+import { describeStartingView, STARTING_VIEW_KIND, startingViewAsOpenView, startingViewChoices, startingViewExists, startingViewKey, storedStartingView } from '../../editor/startingView.ts';
+import { setStartingView } from '../../editor/startingViewApply.ts';
 import { Aviso, Dica, LinhaCampo, Rodape } from '../kit/index.ts';
 import { Dialog } from './Dialog.tsx';
 
@@ -242,6 +246,58 @@ export function PurgeDialog(): ReactElement {
         </div>
       ))}
       <Dica>One type of each kind is always kept. Materials and families are not purged yet.</Dica>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------- Starting View
+
+const STARTING_DEFAULT = '__default__';
+
+/** Manage ▸ Starting View: the view that opens by itself every time this project is opened. */
+export function StartingViewDialog(): ReactElement {
+  const p = useProject();
+  const lang = useI18n((s) => s.lang);
+  // The active view as text (a stable value for the store selector).
+  const activeJson = useUi((s) => { const a = activeViewOf(s); return a ? JSON.stringify(a) : null; });
+  const choices = useMemo(() => startingViewChoices(p, lang), [p, lang]);
+  const stored = storedStartingView(p);
+  const storedOk = stored ? startingViewExists(p, stored) : true;
+  const [key, setKey] = useState<string>(stored && storedOk ? startingViewKey(stored) : STARTING_DEFAULT);
+  const groups = useMemo(() => {
+    const m = new Map<string, typeof choices>();
+    for (const c of choices) m.set(c.group, [...(m.get(c.group) ?? []), c]);
+    return [...m.entries()];
+  }, [choices]);
+  const active = activeJson ? (JSON.parse(activeJson) as OpenView) : null;
+  const current = active ? choices.find((c) => sameView(startingViewAsOpenView(c.view), active)) : undefined;
+  const ok = (): void => {
+    const chosen = key === STARTING_DEFAULT ? null : (choices.find((c) => c.key === key)?.view ?? null);
+    setStartingView(chosen);
+    status(chosen ? `Starting view set: ${describeStartingView(p, chosen, lang)}. It opens every time this project is opened. Save the project to keep it.` : 'Starting view cleared: the project opens on the first floor plan.');
+    close();
+  };
+  return (
+    <Dialog title="Starting View" sub="The view that opens every time this project is opened" size="narrow" onClose={close}
+      footer={<Rodape onCancelar={close} onOk={ok} rotuloOk="OK" />}>
+      <LinhaCampo rotulo="Starting view">
+        {(id) => (
+          <select id={id} className="input" style={{ width: '100%' }} value={key} data-testid="starting-view-select" onChange={(e) => setKey(e.target.value)}>
+            <option value={STARTING_DEFAULT}>&lt;Default&gt; first floor plan</option>
+            {groups.map(([g, list]) => (
+              <optgroup key={g} label={g}>
+                {list.map((c) => <option key={c.key} value={c.key}>{STARTING_VIEW_KIND[c.group]}: {c.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        )}
+      </LinhaCampo>
+      <div style={{ display: 'flex', gap: 8, margin: '4px 0 8px' }}>
+        <button className="btn" data-testid="starting-view-current" disabled={!current} onClick={() => current && setKey(current.key)}
+          title={current ? `Use ${current.label}` : 'The view you are in now cannot be a starting view'}>Use current view</button>
+      </div>
+      {!storedOk ? <Aviso nivel="aviso">The starting view that was set has been deleted, so the project opens on the first floor plan. Pick another one.</Aviso> : null}
+      <Dica>Saved in the project file, so it travels with the project. Reloading the page (F5) still brings back the views you had open.</Dica>
     </Dialog>
   );
 }

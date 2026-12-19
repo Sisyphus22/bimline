@@ -1512,7 +1512,23 @@ export class Editor {
     useUi.setState({ selection: [], levelId: p.levels[0]?.id ?? 'lv_0', view: 'plan', planKind: 'floor', areaPlanId: null, planViewId: null, view3dViewId: null, sectionId: null, openViews: defaultOpenViews(p.levels.map((l) => l.id)), options: { ...useUi.getState().options, wallTypeId: p.defaults.wallTypeId, doorTypeId: p.defaults.doorTypeId, windowTypeId: p.defaults.windowTypeId, floorTypeId: keptFloorType(p, useUi.getState().options.floorTypeId), slabTypeId: keptSlabType(p, useUi.getState().options.slabTypeId) } });
     this.setTool('select');
     this.aquecerCorteSeInclinada(true);
+    // Bimline: Starting View and anything else that must run once the project is open (each in its own try).
+    for (const fn of this.aoAbrirProjeto) {
+      try {
+        fn(p);
+      } catch (e) {
+        console.error(e);
+      }
+    }
   }
+
+  /** Bimline: runs `fn` at the end of every project open (`load`). Returns the function that removes it. */
+  onProjectOpened(fn: (p: Project) => void): () => void {
+    this.aoAbrirProjeto.add(fn);
+    return () => this.aoAbrirProjeto.delete(fn);
+  }
+
+  private readonly aoAbrirProjeto = new Set<(p: Project) => void>();
 
   openFromText(text: string, name: string): { ok: true } | { ok: false; error: string } {
     try {
